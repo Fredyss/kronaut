@@ -36,7 +36,7 @@ import {
 } from '../testing.ts';
 
 const logger = pino({ level: 'silent' });
-const START = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const START = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let now = START;
 let test: TestDatabase;
 let approver: Member;
@@ -65,13 +65,13 @@ const env = () => ({ db, logger, providers, now: () => now });
 
 const daily = {
   mode: 'instant',
-  scheduleLocal: '2027-01-05T09:00',
+  scheduleLocal: '2055-01-05T09:00',
   scheduleTz: TZ,
   repeat: { freq: 'daily' },
 };
 
 async function nextRepeat(post: PostDto) {
-  now = Temporal.Instant.from('2027-01-05T08:00:00Z');
+  now = Temporal.Instant.from('2055-01-05T08:00:00Z');
   await advanceSeries(env());
   await advanceSeries(env());
   const rows = await owner.withActor(SYSTEM, (trx) =>

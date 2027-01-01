@@ -30,7 +30,7 @@ import { fillEvergreen } from '../evergreen/fill.ts';
 import { advanceSeries } from '../series/advance.ts';
 
 const logger = pino({ level: 'silent' });
-const MONDAY = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const MONDAY = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let now = MONDAY;
 let test: TestDatabase;
 
@@ -120,7 +120,7 @@ it('RES-01 keeps a series whose key is paused, and goes on once the key is confi
     post,
     {
       mode: 'instant',
-      scheduleLocal: '2027-01-08T09:00',
+      scheduleLocal: '2055-01-08T09:00',
       scheduleTz: TZ,
       repeat: { freq: 'daily' },
     },
@@ -138,7 +138,7 @@ it('RES-01 keeps a series whose key is paused, and goes on once the key is confi
   expect((await call('POST', `series/${seriesId}/resume`, auth)).status).toBe(200);
   const state = async () => (await call('GET', `series/${seriesId}`, ownerAuth)).json();
 
-  now = Temporal.Instant.from('2027-01-08T08:30:00Z');
+  now = Temporal.Instant.from('2055-01-08T08:30:00Z');
   await pauseGrants(owner);
   await advanceSeries(jobs());
   expect(await state()).toMatchObject({ state: 'active', stateReason: null });

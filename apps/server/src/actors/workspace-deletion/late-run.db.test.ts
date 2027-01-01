@@ -40,7 +40,7 @@ import {
 import { advanceSeries } from '../series/advance.ts';
 
 const logger = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 const feeds = feedServer();
 let test: TestDatabase;
 
@@ -93,7 +93,7 @@ describe('a run that is under way when the workspace closes', () => {
     const post = await create(ownerAuth, draft(await insertAccount('late series')));
     const answer = await scheduleCall(post, {
       mode: 'instant',
-      scheduleLocal: '2027-01-05T09:00',
+      scheduleLocal: '2055-01-05T09:00',
       scheduleTz: TZ,
       repeat: { freq: 'daily' },
     });
@@ -148,7 +148,7 @@ describe('a run that is under way when the workspace closes', () => {
     const post = await create(ownerAuth, draft(await insertAccount('late move')));
     await scheduleCall(post, {
       mode: 'instant',
-      scheduleLocal: '2027-01-05T09:00',
+      scheduleLocal: '2055-01-05T09:00',
       scheduleTz: TZ,
     });
     expect(await recomputeTimes(closingAfterTheCheck(), logger, '1999z')).toContain('checked 0');

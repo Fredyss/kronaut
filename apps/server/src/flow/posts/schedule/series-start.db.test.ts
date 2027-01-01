@@ -26,7 +26,7 @@ import {
   TZ,
 } from '../testing.ts';
 
-const now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const now = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let test: TestDatabase;
 
 beforeAll(async () => {
@@ -93,20 +93,20 @@ function requestsOn(postId: string) {
 
 describe('creating a series', () => {
   it('stores the rule and links occurrence 1', async () => {
-    const post = await repeating('2027-01-05T09:00', { freq: 'daily', interval: 2, count: 3 });
+    const post = await repeating('2055-01-05T09:00', { freq: 'daily', interval: 2, count: 3 });
     expect(post.seriesId).toMatch(/^ser_/);
     expect(await seriesOf(post)).toMatchObject({
       state: 'active',
       occurrences: 1,
-      dtstartLocal: '2027-01-05T09:00:00',
-      nextLocal: '2027-01-05T09:00:00',
+      dtstartLocal: '2055-01-05T09:00:00',
+      nextLocal: '2055-01-05T09:00:00',
       rule: { freq: 'daily', interval: 2, count: 3 },
     });
   });
 
   it('refuses a rule outside the subset and repeat outside fixed-time mode', async () => {
     const post = await create(ownerAuth, draft());
-    const body = { mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ };
+    const body = { mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ };
     const bad = await scheduleCall(post, { ...body, repeat: { freq: 'daily', byMonthDay: 3 } });
     expect(bad.status).toBe(422);
     expect((await errorOf(bad)).details).toEqual([{ path: 'body.repeat', code: 'invalid_repeat' }]);
@@ -125,7 +125,7 @@ describe('creating a series', () => {
         .execute(),
     );
     const post = await create(contributor.auth, draft());
-    const schedule = { scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ };
     const response = await requestCall(
       post,
       { schedule, repeat: { freq: 'daily' } },
@@ -149,7 +149,7 @@ describe('creating a series', () => {
         { accountId: noRepeat, publishType: 'post' },
       ],
     };
-    const once = { mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ };
+    const once = { mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ };
     // The destinations are created in one statement, so their order isn't fixed.
     const path = expect.stringMatching(/^destinations\.[012]$/);
     const blocked = expect.arrayContaining([

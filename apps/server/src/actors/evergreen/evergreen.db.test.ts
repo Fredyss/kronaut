@@ -35,7 +35,7 @@ import { addMember, decided, openRequestOf, setPolicy } from '../../steps/approv
 import { fillEvergreen } from './fill.ts';
 
 const logger = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let test: TestDatabase;
 
 beforeAll(async () => {
@@ -246,15 +246,15 @@ describe('filling free queue slots', () => {
         publish_summary: 'scheduled',
         social_account_id: accountId(channel),
         state: 'scheduled',
-        scheduled_local: '2027-01-04 17:00:00',
+        scheduled_local: '2055-01-04 17:00:00',
       }),
     ]);
-    expect(copies[0]?.scheduled_at?.toISOString()).toBe('2027-01-04T16:00:00.000Z');
+    expect(copies[0]?.scheduled_at?.toISOString()).toBe('2055-01-04T16:00:00.000Z');
     expect(await (await evergreen('GET', post)).json()).toMatchObject({
       recent: [
         {
           channelId: channel,
-          slotAt: '2027-01-04T16:00:00.000Z',
+          slotAt: '2055-01-04T16:00:00.000Z',
           copyPostId: encodePublicId('post', copies[0]?.id ?? ''),
         },
       ],
@@ -276,7 +276,7 @@ describe('filling free queue slots', () => {
     await fill();
     expect(await copiesOf(recent)).toEqual([]);
     expect(await copiesOf(other)).toEqual([
-      expect.objectContaining({ scheduled_local: '2027-01-04 17:00:00', state: 'scheduled' }),
+      expect.objectContaining({ scheduled_local: '2055-01-04 17:00:00', state: 'scheduled' }),
     ]);
   });
 
@@ -292,7 +292,7 @@ describe('filling free queue slots', () => {
     await fill();
     expect((await copiesOf(lapsed)).map((c) => c.scheduled_local)).toEqual([
       null,
-      '2027-01-04 12:00:00',
+      '2055-01-04 12:00:00',
     ]);
     expect(await copiesOf(lately)).toHaveLength(1);
   });
@@ -306,8 +306,8 @@ describe('filling free queue slots', () => {
     const newer = await pooled(channel, 'Newer');
     await usedBefore(older, channel, 40);
     await fill();
-    expect((await copiesOf(newer)).map((c) => c.scheduled_local)).toEqual(['2027-01-04 12:00:00']);
-    expect((await copiesOf(older)).map((c) => c.scheduled_local)).toEqual(['2027-01-04 17:00:00']);
+    expect((await copiesOf(newer)).map((c) => c.scheduled_local)).toEqual(['2055-01-04 12:00:00']);
+    expect((await copiesOf(older)).map((c) => c.scheduled_local)).toEqual(['2055-01-04 17:00:00']);
   });
 
   it('asks for approval bound to the slot when one is required, and schedules nothing', async () => {
@@ -329,7 +329,7 @@ describe('filling free queue slots', () => {
         .execute(),
     );
     expect(requests).toEqual([
-      { state: 'open', schedule_bound: true, shown_local: '2027-01-04 17:00:00', shown_tz: TZ },
+      { state: 'open', schedule_bound: true, shown_local: '2055-01-04 17:00:00', shown_tz: TZ },
     ]);
   });
 
@@ -384,7 +384,7 @@ describe('filling free queue slots', () => {
     await decided(await openRequestOf(pending), 'approve', ownerAuth);
     await fill();
     expect(await copiesOf(post)).toEqual([
-      expect.objectContaining({ state: 'scheduled', scheduled_local: '2027-01-04 17:00:00' }),
+      expect.objectContaining({ state: 'scheduled', scheduled_local: '2055-01-04 17:00:00' }),
     ]);
   });
 
@@ -429,11 +429,11 @@ describe('filling free queue slots', () => {
       [1, '17:00'],
     ]);
     const post = await pooled(channel);
-    const slot = Temporal.Instant.from('2027-01-04T11:00:00Z');
+    const slot = Temporal.Instant.from('2055-01-04T11:00:00Z');
     await ran(post, channel, slot, await create(ownerAuth, draft(channel)));
     const queued = await scheduleCall(await create(ownerAuth, draft(channel)), { mode: 'queue' });
     expect(((await queued.json()) as PostDto).destinations[0]?.scheduledAt).toBe(
-      '2027-01-04T16:00:00.000Z',
+      '2055-01-04T16:00:00.000Z',
     );
   });
 
@@ -457,7 +457,7 @@ describe('filling free queue slots', () => {
     const other = await pooled(channel, 'Free to reuse');
     const response = await scheduleCall(own, {
       mode: 'instant',
-      scheduleLocal: '2027-01-06T10:00',
+      scheduleLocal: '2055-01-06T10:00',
       scheduleTz: TZ,
     });
     expect(response.status).toBe(200);

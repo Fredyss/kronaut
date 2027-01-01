@@ -25,7 +25,7 @@ import {
 } from './testing.ts';
 
 const CREDITS: ProviderError = { kind: 'permanent', code: 'credits_depleted' };
-const day = Temporal.Instant.from('2027-06-01T10:00:00Z');
+const day = Temporal.Instant.from('2055-06-01T10:00:00Z');
 let test: TestDatabase;
 
 beforeAll(async () => {

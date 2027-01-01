@@ -30,7 +30,7 @@ import { advisoryLock, whileHeld } from '../../testing/lock-wait.ts';
 import { addMember } from '../approvals/testing.ts';
 
 let test: TestDatabase;
-const NOW = Temporal.Instant.from('2027-03-03T11:00:00Z');
+const NOW = Temporal.Instant.from('2055-03-03T11:00:00Z');
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -101,9 +101,9 @@ describe('the queue timetable', () => {
         { weekday: 3, time: '09:00' },
       ],
       upcoming: [
-        { at: at('2027-03-08T09:00'), local: '2027-03-08T09:00', timezone: TZ },
-        { at: at('2027-03-10T09:00'), local: '2027-03-10T09:00', timezone: TZ },
-        { at: at('2027-03-15T09:00'), local: '2027-03-15T09:00', timezone: TZ },
+        { at: at('2055-03-08T09:00'), local: '2055-03-08T09:00', timezone: TZ },
+        { at: at('2055-03-10T09:00'), local: '2055-03-10T09:00', timezone: TZ },
+        { at: at('2055-03-15T09:00'), local: '2055-03-15T09:00', timezone: TZ },
       ],
     };
     expect(await put.json()).toEqual(expected);
@@ -170,17 +170,17 @@ describe('adding to the queue', () => {
       [3, '09:00'],
     ]);
     const first = await queued(await create(ownerAuth, draft(channel)));
-    expect(first.destinations[0]?.scheduledAt).toBe(at('2027-03-08T09:00'));
-    expect(await queuedAt(channel)).toBe(at('2027-03-10T09:00'));
+    expect(first.destinations[0]?.scheduledAt).toBe(at('2055-03-08T09:00'));
+    expect(await queuedAt(channel)).toBe(at('2055-03-10T09:00'));
 
     const unscheduled = await call('POST', `posts/${first.id}/unschedule`, ownerAuth, {
       expectedVersion: first.version,
     });
     expect(unscheduled.status).toBe(200);
-    expect(await queuedAt(channel)).toBe(at('2027-03-08T09:00'));
+    expect(await queuedAt(channel)).toBe(at('2055-03-08T09:00'));
 
-    await scheduled(await create(ownerAuth, draft(channel)), '2027-03-15T09:00');
-    expect(await queuedAt(channel)).toBe(at('2027-03-17T09:00'));
+    await scheduled(await create(ownerAuth, draft(channel)), '2055-03-15T09:00');
+    expect(await queuedAt(channel)).toBe(at('2055-03-17T09:00'));
   });
 
   it('gives each channel its own slot and stores the earliest as the post time', async () => {
@@ -197,24 +197,24 @@ describe('adding to the queue', () => {
     );
     expect(post).toMatchObject({
       scheduleMode: 'local_per_destination',
-      scheduleLocal: '2027-03-04T15:00:00',
+      scheduleLocal: '2055-03-04T15:00:00',
       scheduleTz: TZ,
     });
     expect(post.destinations.map((d) => [d.accountId, d.scheduledAt])).toEqual([
-      [tuesday, at('2027-03-09T10:00')],
-      [thursday, at('2027-03-04T15:00')],
+      [tuesday, at('2055-03-09T10:00')],
+      [thursday, at('2055-03-04T15:00')],
     ]);
   });
 
   it('moves a slot in the spring-forward gap forward, as any schedule does', async () => {
     const channel = await channelWith('Night owl', [[7, '02:30']]);
-    for (const sunday of ['2027-03-07', '2027-03-14', '2027-03-21']) {
+    for (const sunday of ['2055-03-07', '2055-03-14', '2055-03-21']) {
       await scheduled(await create(ownerAuth, draft(channel)), `${sunday}T02:30`);
     }
     const post = await queued(await create(ownerAuth, draft(channel)));
-    const gap = resolveLocal(Temporal.PlainDateTime.from('2027-03-28T02:30'), TZ);
+    const gap = resolveLocal(Temporal.PlainDateTime.from('2055-03-28T02:30'), TZ);
     expect(gap.resolution).toBe('gap_forward');
-    expect(post.destinations[0]?.scheduledAt).toBe(at('2027-03-28T02:30'));
+    expect(post.destinations[0]?.scheduledAt).toBe(at('2055-03-28T02:30'));
     const row = await owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('post_destinations')
@@ -222,7 +222,7 @@ describe('adding to the queue', () => {
         .where('post_id', '=', internal(post.id))
         .executeTakeFirstOrThrow(),
     );
-    expect(row).toEqual({ scheduled_local: '2027-03-28 03:30:00', tz_resolution: 'gap_forward' });
+    expect(row).toEqual({ scheduled_local: '2055-03-28 03:30:00', tz_resolution: 'gap_forward' });
   });
 
   it('refuses an empty queue and a queue with no free slot in 8 weeks', async () => {
@@ -233,7 +233,7 @@ describe('adding to the queue', () => {
       empty,
     );
     const full = await channelWith('Fridays', [[5, '08:00']]);
-    let friday = Temporal.PlainDate.from('2027-03-05');
+    let friday = Temporal.PlainDate.from('2055-03-05');
     for (let week = 0; week < 8; week++) {
       await scheduled(await create(ownerAuth, draft(full)), `${friday}T08:00`);
       friday = friday.add({ weeks: 1 });
@@ -266,6 +266,6 @@ describe('adding to the queue', () => {
     const times = await Promise.all(
       responses.map(async (r) => ((await r.json()) as PostDto).destinations[0]?.scheduledAt),
     );
-    expect(new Set(times)).toEqual(new Set([at('2027-03-08T09:00'), at('2027-03-10T09:00')]));
+    expect(new Set(times)).toEqual(new Set([at('2055-03-08T09:00'), at('2055-03-10T09:00')]));
   });
 });

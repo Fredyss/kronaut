@@ -42,7 +42,7 @@ import {
 } from './testing.ts';
 
 const silent = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 const CANARY = 'CANARY_feed_token_7777';
 const feeds = feedServer();
 let test: TestDatabase;
@@ -126,14 +126,14 @@ describe('a check in queue mode', () => {
         origin: 'rss',
         publish_summary: 'scheduled',
         state: 'scheduled',
-        scheduled_local: '2027-01-04 09:00:00',
+        scheduled_local: '2055-01-04 09:00:00',
       },
       {
         outcome: 'scheduled',
         origin: 'rss',
         publish_summary: 'scheduled',
         state: 'scheduled',
-        scheduled_local: '2027-01-04 12:00:00',
+        scheduled_local: '2055-01-04 12:00:00',
       },
     ]);
     const texts = await owner.withActor(SYSTEM, (trx) =>

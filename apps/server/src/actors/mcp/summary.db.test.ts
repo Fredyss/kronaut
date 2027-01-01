@@ -15,7 +15,7 @@ import { join, newGroup } from '../../steps/groups/testing.ts';
 import { callTool, codeOf, detailsOf, listTools, rpc } from './testing.ts';
 
 const TOOL = 'get_analytics_summary';
-const JUNE = { from: '2026-06-01', to: '2026-06-30' };
+const JUNE = { from: '2054-06-01', to: '2054-06-30' };
 
 interface TopPost {
   readonly channelId: string;
@@ -47,7 +47,7 @@ beforeAll(async () => {
   replies.set(best.remoteId, { likes: 9, comments: 2, views: 100 });
   await pullAt(hoursAfter(best, 1));
   for (const post of [weaker, best]) {
-    await publishedAt(post, Temporal.Instant.from('2026-06-10T12:00:00Z'));
+    await publishedAt(post, Temporal.Instant.from('2054-06-10T12:00:00Z'));
   }
   reader = await insertGrant({ scopes: ['posts:read', 'analytics:read'] });
 });
@@ -130,7 +130,7 @@ describe('get_analytics_summary', () => {
   });
 
   it('answers a reversed range as REST does', async () => {
-    const reversed = { from: '2027-01-02', to: '2027-01-01' };
+    const reversed = { from: '2055-01-02', to: '2055-01-01' };
     const result = await callTool(reader, TOOL, { query: reversed });
     const response = await rest(reversed, reader);
     expect(response.status).toBe(422);
