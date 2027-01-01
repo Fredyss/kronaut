@@ -25,7 +25,7 @@ function GroupsMenu({ workspaceId, channel, groups }: LineProps & { groups: read
   const { open, toggle, root, button, panelId } = useDisclosure();
   const label = channelsText.channels_groups_edit_of({ name: channel.displayName });
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="xl:relative">
       <Button
         ref={button}
         type="button"
@@ -43,7 +43,7 @@ function GroupsMenu({ workspaceId, channel, groups }: LineProps & { groups: read
       {open ? (
         <div
           id={panelId}
-          className="absolute left-0 z-40 mt-2 max-h-[50svh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-md"
+          className="absolute left-0 z-40 mt-2 max-h-[50svh] w-64 overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-md max-xl:max-w-full"
         >
           <Suspense fallback={<p className="text-muted-foreground text-sm">{m.loading()}</p>}>
             <GroupsPanel
@@ -68,14 +68,17 @@ function GroupLine({ workspaceId, channel, editable }: LineProps & { editable: b
     return name === undefined ? [] : [{ id, name }];
   });
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-xl:relative">
       {mine.length === 0 ? null : (
         <ul
           aria-label={channelsText.channels_groups_of({ name: channel.displayName })}
           className="flex flex-wrap gap-1"
         >
           {mine.map((group) => (
-            <li key={group.id} className="rounded-full bg-secondary px-2 py-0.5 text-xs">
+            <li
+              key={group.id}
+              className="wrap-anywhere rounded-full bg-secondary px-2 py-0.5 text-xs"
+            >
               {group.name}
             </li>
           ))}

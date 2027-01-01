@@ -17,6 +17,13 @@ const draft = (ctx: DriveContext) => `Verify draft ${ctx.run}`;
 const DELAY = /^30 min after the part before$/;
 const delaySelect = (page: Page) => page.getByLabel(composeEn.compose_reply_delay({ position: 1 }));
 
+async function postPageOpen(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/posts\/[^/]+$/);
+  await expect(
+    page.getByRole('heading', { name: en.post_title({}), level: 1, exact: true }),
+  ).toBeVisible();
+}
+
 export const composer: Drive = {
   steps: [
     {
@@ -32,10 +39,7 @@ export const composer: Drive = {
       name: 'Schedule it and land on the post page',
       run: async (page) => {
         await page.getByRole('button', { name: en.compose_schedule({}) }).click();
-        await expect(page).toHaveURL(/\/posts\/[^/]+$/);
-        await expect(
-          page.getByRole('heading', { name: en.post_title({}), level: 1 }),
-        ).toBeVisible();
+        await postPageOpen(page);
       },
     },
     {
@@ -52,7 +56,7 @@ export const composer: Drive = {
         await page.getByRole('checkbox', { name: CHANNEL.displayName }).check();
         await page.getByRole('radio', { name: composeEn.compose_keep_draft({}) }).check();
         await page.getByRole('button', { name: en.compose_save_draft({}) }).click();
-        await expect(page).toHaveURL(/\/posts\/[^/]+$/);
+        await postPageOpen(page);
         await expect(page.getByRole('main')).toContainText(en.destination_state_draft({}));
       },
     },
@@ -78,7 +82,7 @@ export const composer: Drive = {
       name: 'Save it and open it again with the same delay',
       run: async (page) => {
         await page.getByRole('button', { name: en.compose_save_draft({}) }).click();
-        await expect(page).toHaveURL(/\/posts\/[^/]+$/);
+        await postPageOpen(page);
         await expect(page.getByText(DELAY)).toBeVisible();
         await page.getByRole('link', { name: en.post_action_edit({}) }).click();
         await expect(delaySelect(page)).toHaveValue('30');
