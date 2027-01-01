@@ -326,12 +326,11 @@ describe('kronaut deletions list', () => {
 
   it('shows the latest of two deletions of one channel, in whichever order they were written', async () => {
     const [first, second] = [await channel(), await channel()];
+    const day = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+    const shown = day.format(new Date(daysAgo(3)));
     await deletedDaysAgo(first.id, 30, 3);
     await deletedDaysAgo(second.id, 3, 30);
     const out = await list();
-    const shown = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
-      new Date(daysAgo(3)),
-    );
     for (const { id } of [first, second]) {
       expect(out).toContain(`${id} (facebook) in ${workspaceId}, deleted on ${shown}`);
     }
