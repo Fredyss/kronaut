@@ -47,6 +47,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
+/** @typedef {{}} Evergreen_CopiesInputs */
+/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
+/** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Fact_AudienceInputs */
 /** @typedef {{}} Fact_BoardInputs */
 /** @typedef {{}} Fact_Channel_DefaultInputs */
@@ -100,6 +105,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Rest_Cancel_KeepInputs */
 /** @typedef {{}} Rest_Cancel_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
+/** @typedef {{}} Series_ResumeInputs */
+/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
+/** @typedef {{}} Series_StopInputs */
+/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
 /** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
@@ -804,6 +814,82 @@ export const decision_refreshing = /** @type {((inputs?: Decision_RefreshingInpu
 /**
 * | output |
 * | --- |
+* | "Recent copies" |
+*
+* @param {Evergreen_CopiesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_copies = /** @type {((inputs?: Evergreen_CopiesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_CopiesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_copies(inputs)
+	if (locale === "cs") return __cs.evergreen_copies(inputs)
+	return __en.evergreen_copies(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel}, {when}" |
+*
+* @param {Evergreen_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_copy = /** @type {((inputs: Evergreen_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_copy(inputs)
+	if (locale === "cs") return __cs.evergreen_copy(inputs)
+	return __en.evergreen_copy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Evergreen" |
+*
+* @param {Evergreen_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_label(inputs)
+	if (locale === "cs") return __cs.evergreen_label(inputs)
+	return __en.evergreen_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+*
+* @param {Evergreen_Media_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_media_cleared(inputs)
+	if (locale === "cs") return __cs.evergreen_media_cleared(inputs)
+	return __en.evergreen_media_cleared(inputs)
+});
+/**
+* | reason | output |
+* | --- | --- |
+* | "owner_lost" | "Removed: its owner can no longer schedule posts." |
+* | * | "Removed: a copy couldn't be created." |
+*
+* @param {Evergreen_ReasonInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_reason = /** @type {((inputs: Evergreen_ReasonInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_ReasonInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_reason(inputs)
+	if (locale === "cs") return __cs.evergreen_reason(inputs)
+	return __en.evergreen_reason(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Audience" |
 *
 * @param {Fact_AudienceInputs} inputs
@@ -1179,7 +1265,7 @@ export const media_unavailable = /** @type {((inputs?: Media_UnavailableInputs, 
 /**
 * | output |
 * | --- |
-* | "This video can't be played here. You see only its cover." |
+* | "This video can't be played here. You see only a picture from it." |
 *
 * @param {Media_UnplayableInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1596,6 +1682,84 @@ export const rest_next = /** @type {((inputs: Rest_NextInputs, options?: { local
 	if (locale === "sk") return __sk.rest_next(inputs)
 	if (locale === "cs") return __cs.rest_next(inputs)
 	return __en.rest_next(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Next: {when} ({tz})" |
+*
+* @param {Series_NextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const series_next = /** @type {((inputs: Series_NextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_NextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.series_next(inputs)
+	if (locale === "cs") return __cs.series_next(inputs)
+	return __en.series_next(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Resume series" |
+*
+* @param {Series_ResumeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const series_resume = /** @type {((inputs?: Series_ResumeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_ResumeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.series_resume(inputs)
+	if (locale === "cs") return __cs.series_resume(inputs)
+	return __en.series_resume(inputs)
+});
+/**
+* | state | output |
+* | --- | --- |
+* | "paused" | "Paused: its owner can no longer schedule posts." |
+* | "ended" | "The series has ended." |
+* | "failed" | "Paused: a post couldn't be scheduled." |
+* | * | "The series was stopped." |
+*
+* @param {Series_StateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const series_state = /** @type {((inputs: Series_StateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_StateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.series_state(inputs)
+	if (locale === "cs") return __cs.series_state(inputs)
+	return __en.series_state(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stop series" |
+*
+* @param {Series_StopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const series_stop = /** @type {((inputs?: Series_StopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_StopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.series_stop(inputs)
+	if (locale === "cs") return __cs.series_stop(inputs)
+	return __en.series_stop(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stop this series? Posts already created stay as they are." |
+*
+* @param {Series_Stop_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const series_stop_body = /** @type {((inputs?: Series_Stop_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_Stop_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.series_stop_body(inputs)
+	if (locale === "cs") return __cs.series_stop_body(inputs)
+	return __en.series_stop_body(inputs)
 });
 /**
 * | countPlural | output |

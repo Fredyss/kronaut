@@ -328,6 +328,12 @@ SELECT pg_temp.must('TEN-04 brand_images: tenant policy, app may read and insert
          FROM pg_attribute t, aclexplode(t.attacl) a
         WHERE t.attrelid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole
           AND a.privilege_type = 'UPDATE') = 'agent_words,photo_id,words_grant_id');
+SELECT pg_temp.must('TEN-04 media_stills: tenant policy, app may only read and insert',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'media_stills'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'media_stills'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'media_stills'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'INSERT,SELECT');
 SELECT pg_temp.must('TEN-04 rss_items: tenant policy, app may read and write',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'rss_items'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'rss_items'::regclass AND polname = 'tenant_isolation')

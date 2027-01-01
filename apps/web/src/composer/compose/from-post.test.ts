@@ -119,6 +119,32 @@ describe('fromPost', () => {
     expect(effective(contents, 'acct_a')).toBe(contents.base);
   });
 
+  it('keeps the cover of a video, and refuses a post whose cover cannot be read', () => {
+    const media = [
+      { mediaId: 'v1', altText: null, position: 0, cover: { mediaId: 'm1', atMs: 900 } },
+    ];
+    const fields = {
+      items: [{ ...item('main', 'Clip'), media }],
+      destinations: [destination('acct_a', null, 'video')],
+    };
+    const clip = asset('v1', { kind: 'video', mime: 'video/mp4' });
+    const openWith = (...assets: MediaAsset[]) =>
+      fromPost(post(fields), new Map(assets.map((entry) => [entry.id, entry])), [
+        channel('acct_a', 'threads'),
+      ]);
+    expect(form(openWith(clip, asset('m1'))).contents.base.video?.cover).toMatchObject({
+      kind: 'image',
+      image: { id: 'm1', file: null, thumb: 'https://cdn/m1' },
+    });
+    expect(openWith(clip)).toEqual({ ok: false, reason: 'media_unavailable' });
+  });
+
+  it('knows the channels where a person publishes by hand', () => {
+    const byHand = { ...destination('acct_b'), deliveryMode: 'reminder' };
+    const { byHand: found } = form(open({ destinations: [destination('acct_a'), byHand] }));
+    expect([...found]).toEqual(['acct_b']);
+  });
+
   it('seeds a ready video with no file', () => {
     const clip = asset('v1', { kind: 'video', mime: 'video/mp4', durationMs: 4000 });
     const { contents, videos } = form(
@@ -131,7 +157,7 @@ describe('fromPost', () => {
         [channel('acct_a', 'threads')],
       ),
     );
-    expect(contents.base.video).toEqual({ id: 'v1', altText: 'alt v1' });
+    expect(contents.base.video).toEqual({ id: 'v1', altText: 'alt v1', cover: null });
     expect(contents.base.images).toEqual([]);
     expect(videos.get('v1')).toMatchObject({
       file: null,

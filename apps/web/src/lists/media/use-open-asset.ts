@@ -2,13 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
-import {
-  assetQuery,
-  type LibraryAsset,
-  type OpenAsset,
-  type OwnAsset,
-  usageQuery,
-} from './queries.ts';
+import type { LibraryAsset } from '../../records/media/library.ts';
+import { assetQuery, type OpenAsset, type OwnAsset, usageQuery } from './queries.ts';
 
 const USAGE_READ_AT_MOST = 50;
 

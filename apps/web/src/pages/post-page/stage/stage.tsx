@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
+import { m as common } from '../../../base/locale/i18n.ts';
+import { providerUi } from '../../../base/providers/ui.ts';
+import { VideoCover } from '../../../base/ui/video-cover.tsx';
 import { m } from '../../../i18n/post.ts';
+import { DownloadButton } from '../../../records/media/download-button.tsx';
 import { PostCard } from './card.tsx';
 import { MediaFacts } from './media.tsx';
 import { itemLabel, Parts } from './parts.tsx';
@@ -16,6 +20,34 @@ function Below({ items }: { readonly items: readonly Item[] }) {
     <p className="-mt-2 text-center text-[13px] text-muted-foreground">
       {m.content_below({ parts })}
     </p>
+  );
+}
+
+interface MainCoverProps {
+  readonly workspaceId: string;
+  readonly version: Version;
+  readonly assets: Assets;
+}
+
+function MainCover({ workspaceId, version, assets }: MainCoverProps) {
+  const cover = version.items[0]?.media.find((media) => media.cover)?.cover;
+  if (!cover) return null;
+  const asset = assets.get(cover.mediaId);
+  const url = asset?.previewUrl ?? null;
+  const network = version.provider === null ? null : providerUi(version.provider).name();
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <VideoCover picture={{ kind: 'image', url }} use={version.cover} network={network} />
+      {asset === undefined ? null : (
+        <DownloadButton
+          workspaceId={workspaceId}
+          asset={asset}
+          label={m.media_download_named({ name: common.cover_title() })}
+          variant="link"
+          className="h-auto p-0 text-[13px]"
+        />
+      )}
+    </div>
   );
 }
 
@@ -50,6 +82,7 @@ export function Stage({ workspaceId, versions, assets, loading }: StageProps) {
             <MediaFacts workspaceId={workspaceId} item={main} assets={assets} loading={loading} />
           </div>
         )}
+        {loading ? null : <MainCover workspaceId={workspaceId} version={version} assets={assets} />}
         <Parts workspaceId={workspaceId} items={rest} assets={assets} loading={loading} />
       </article>
     </div>

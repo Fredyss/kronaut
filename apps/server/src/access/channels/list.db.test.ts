@@ -12,13 +12,12 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pipeline/kernel.ts';
-import { PASSWORD } from '../../base/http/testing.ts';
+import { loginAs, PASSWORD } from '../../base/http/testing.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { authRoutes } from '../../identity/auth/routes.ts';
-import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
 import { signInRoutes } from '../../identity/auth/sign-in.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
@@ -31,6 +30,8 @@ const GRANT_TOKEN = `kro_${'e'.repeat(16)}_${'f'.repeat(32)}`;
 const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
+
+const ANY_SHAPE = { aspect: null, cover: null };
 
 let test: TestDatabase;
 let db: Database;
@@ -105,16 +106,6 @@ async function addAccount(
       .executeTakeFirstOrThrow();
     return row.id;
   });
-}
-
-async function login(label: string): Promise<string> {
-  const response = await app.request(`${BASE}/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: `${label}@example.test`, password: PASSWORD }),
-  });
-  const header = response.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
-  return header?.split(';')[0] ?? '';
 }
 
 async function get(path: string, headers: Record<string, string>): Promise<Response> {
@@ -253,8 +244,8 @@ beforeAll(async () => {
       .execute();
   });
   await root.destroy();
-  owner = await login('owner');
-  viewer = await login('viewer');
+  owner = (await loginAs(app, 'owner')).cookie;
+  viewer = (await loginAs(app, 'viewer')).cookie;
 });
 
 afterAll(async () => {
@@ -353,7 +344,7 @@ describe('channel listing', () => {
               maxBytes: 103_809_024,
               minDurationMs: 1,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: 120,
               maxPixels: 8_294_400,
             },
@@ -388,6 +379,7 @@ describe('channel listing', () => {
               aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
               maxFrameRate: null,
               maxPixels: null,
+              cover: null,
             },
             thread: null,
             comment: null,
@@ -409,7 +401,7 @@ describe('channel listing', () => {
               maxBytes: 256_000_000_000,
               minDurationMs: 3_000,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: null,
               maxPixels: null,
             },

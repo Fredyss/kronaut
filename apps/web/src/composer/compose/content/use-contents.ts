@@ -2,7 +2,7 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import type { OpenedForm } from '../from-post.ts';
-import { useImages } from '../media/use-images.ts';
+import { type FilePatch, useImages } from '../media/use-images.ts';
 import { useMedia } from '../media/use-media.ts';
 import { useVideos, type VideosState } from '../media/use-video.ts';
 import { choiceFor, type MediaFacts } from './choice.ts';
@@ -32,29 +32,36 @@ function videoIds(contents: Contents): string[] {
 
 type Edit = (change: (content: Content) => Content) => void;
 
+interface Shown {
+  readonly channelId: string | null;
+  readonly content: Content;
+}
+
 function useContentMedia(
-  content: Content,
+  { channelId, content }: Shown,
   edit: Edit,
   setContents: Dispatch<SetStateAction<Contents>>,
   videos: VideosState,
 ) {
+  const patchFile = (id: string, patch: FilePatch) =>
+    setContents((current) =>
+      editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
+    );
   const images = useImages({
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
-    patchFile: (id, patch) =>
-      setContents((current) =>
-        editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
-      ),
+    patchFile,
   });
   return useMedia({
+    channelId,
     images,
-    video: content.video?.id ?? null,
-    videoAlt: content.video?.altText ?? '',
+    video: content.video,
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
+    editVideo: (patch) =>
+      edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, ...patch } })),
+    patchFile,
     replaceVideo: (id, by) => setContents((current) => replaceVideo(current, id, by)),
-    setVideoAlt: (altText) =>
-      edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, altText } })),
   });
 }
 
@@ -97,7 +104,7 @@ export function useContents(
     setContents((current) => editContent(current, target, change));
   };
 
-  const media = useContentMedia(content, edit, setContents, videos);
+  const media = useContentMedia({ channelId: target, content }, edit, setContents, videos);
   const scope = list.filter((channel) =>
     target === null ? selected.has(channel.id) : channel.id === target,
   );
@@ -129,6 +136,7 @@ export function useContents(
     videos: videos.entries,
     mediaFor,
     choiceOf,
+    byHand: (channel: Channel) => channel.manualOnly || seed?.byHand.has(channel.id) === true,
     unusable: list
       .filter(({ id }) => selected.has(id) && keeps(id))
       .filter((channel) => choiceOf(channel).kind !== 'ok')

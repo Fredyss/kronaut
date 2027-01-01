@@ -19,7 +19,7 @@ const ROLE_LABEL: Readonly<Record<ReviewItem['role'], (() => string) | null>> = 
   comment: () => m.review_first_comment(),
 };
 
-function ItemView({ item }: { readonly item: ReviewItem }) {
+function ItemView({ item, network }: { readonly item: ReviewItem; readonly network: string }) {
   const { locale } = useLocale();
   const label = ROLE_LABEL[item.role];
   const paragraphs = docParagraphs(item.doc).filter((paragraph) => paragraph.text !== '');
@@ -42,7 +42,7 @@ function ItemView({ item }: { readonly item: ReviewItem }) {
           </p>
         ))
       )}
-      <MediaList media={item.media} />
+      <MediaList media={item.media} network={network} />
     </div>
   );
 }
@@ -70,7 +70,7 @@ export function DestinationView({ destination, outsideApproval }: DestinationPro
         <p className="text-muted-foreground text-sm">{m.review_outside_approval()}</p>
       ) : null}
       {destination.items.map((item, index) => (
-        <ItemView key={`${item.role}:${index}`} item={item} />
+        <ItemView key={`${item.role}:${index}`} item={item} network={network.name()} />
       ))}
     </section>
   );

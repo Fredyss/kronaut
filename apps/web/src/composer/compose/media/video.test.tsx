@@ -36,6 +36,7 @@ const REEL = {
     aspect: { min: { width: 9, height: 16 }, max: { width: 16, height: 9 } },
     maxFrameRate: null,
     maxPixels: null,
+    cover: null,
   },
 };
 
@@ -53,6 +54,7 @@ const THREADS_VIDEO = {
     aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
     maxFrameRate: null,
     maxPixels: null,
+    cover: null,
   },
 };
 
@@ -70,6 +72,7 @@ const MASTODON_VIDEO = {
     aspect: null,
     maxFrameRate: 30,
     maxPixels: 2_073_600,
+    cover: null,
   },
 };
 
@@ -87,6 +90,7 @@ const LINKEDIN_VIDEO = {
     aspect: null,
     maxFrameRate: null,
     maxPixels: null,
+    cover: null,
   },
 };
 

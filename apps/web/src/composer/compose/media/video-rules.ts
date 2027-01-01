@@ -1,6 +1,7 @@
 import type { ValidationIssue } from '@kronaut/compose/text';
 import { m } from '../../../base/locale/i18n.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import type { ImageFacts } from '../content/choice.ts';
 import { formatDuration, formatMegabytes } from './video-text.ts';
 
 export type VideoRules = NonNullable<Channel['postTypes'][number]['video']>;
@@ -62,6 +63,17 @@ function capIssues(rules: VideoRules, { width, height, frameRate }: VideoMeta): 
   return issues;
 }
 
+export function checkCover(rules: VideoRules | null, file: ImageFacts | null): ValidationIssue[] {
+  const limits = rules?.cover ?? null;
+  if (limits === null || file === null) return [];
+  return [
+    ...(limits.mimes.includes(file.type) ? [] : [{ code: 'cover_type_unsupported' } as const]),
+    ...(file.size > limits.maxBytes
+      ? [{ code: 'cover_too_large', limit: limits.maxBytes, actual: file.size } as const]
+      : []),
+  ];
+}
+
 export function checkVideo(rules: VideoRules | null, video: VideoMeta): ValidationIssue[] {
   if (rules === null) return [{ code: 'media_kind_unsupported' }];
   return [...fileIssues(rules, video), ...shapeIssues(rules, video), ...capIssues(rules, video)];
@@ -87,6 +99,10 @@ export function videoIssueLine(issue: ValidationIssue, channel: string, locale: 
       });
     case 'resolution_too_high':
       return m.compose_video_issue_resolution({ channel });
+    case 'cover_type_unsupported':
+      return m.compose_cover_issue_type({ channel });
+    case 'cover_too_large':
+      return m.compose_cover_issue_too_large({ channel, max: formatMegabytes(limit, locale) });
     case 'media_metadata_missing':
       return m.compose_video_issue_metadata({ channel });
     default:

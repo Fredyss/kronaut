@@ -30,12 +30,12 @@ export function CheckList<T extends string>({
             <input
               id={id}
               type="checkbox"
-              className="size-4"
+              className="size-4 shrink-0"
               checked={checked.has(item.id)}
               disabled={item.disabled === true}
               onChange={(event) => onToggle(item.id, event.currentTarget.checked)}
             />
-            <label htmlFor={id} className="text-sm">
+            <label htmlFor={id} className="wrap-anywhere text-sm">
               {item.name}
               {item.hint === undefined ? null : (
                 <span className="text-muted-foreground"> {item.hint}</span>
