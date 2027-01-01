@@ -5,6 +5,7 @@ import { enqueueMediaCheck, type MediaJob } from '../../../infrastructure/jobs/m
 import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
 import { hasDamagedThumbnail } from '../../../records/original-availability/thumbnail.ts';
+import { holdPicturesOf } from '../labelled.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
@@ -92,6 +93,7 @@ async function keepDuplicate(
   const recorders = await recordersOf(trx, job, incoming);
   const target = { workspaceId: job.workspaceId, mediaId: existing.id };
   await recordReupload(trx, recorders, target, { before: existing, after });
+  if (incoming.ai_generated) await holdPicturesOf(trx, job.workspaceId, existing.id);
   await trx
     .updateTable('media_assets')
     .set({

@@ -321,6 +321,33 @@ describe('the cover of a video in the composer', () => {
     },
   );
 
+  it.each([
+    ['damaged', /^The stored file of this video is damaged or missing(, so the moment)?/],
+    ['cleared', /^The file of this video was deleted after publishing(, so the moment)?/],
+  ])('stops the draft while it is a moment of a video that is %s', async (original, note) => {
+    let gone = false;
+    const page = await compose((call) => {
+      if (call.path === `${MEDIA}/${VIDEO_ID}` && gone) {
+        return Response.json({ ...VIDEO, original });
+      }
+      if (!JSON.stringify(call.body ?? null).includes('atMs')) return undefined;
+      gone = true;
+      const details = [{ path: MOMENT_PATH, code: `media_${original}` }];
+      const error = { code: 'unprocessable', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    });
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect((await screen.findByText(note)).textContent).toContain('remove the cover');
+    expect(screen.getByText(/^The cover can't be taken out of the video/)).toBeDefined();
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    expect(screen.getByText(note).textContent).toContain('You can save the draft as it is.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+  });
+
   it('sends the first draft again when it may be saved, even if there was no turn since', async () => {
     const answers = [
       () => Response.error(),
