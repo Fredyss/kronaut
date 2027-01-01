@@ -1,10 +1,11 @@
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import type { BrandImage, MediaStore } from '@kronaut/media';
+import { type BrandImage, type MediaStore, storageKey } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { ALT_TEXT_MAX, type MediaAssetDto } from '../dto.ts';
 import { drawnImage, ingestImage } from '../ingest.ts';
+import { lockStorageKeys } from '../key-lock.ts';
 import { recorderOf, recordMedia } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 import type { Gathered } from './gather.ts';
@@ -65,8 +66,10 @@ export async function saveImage(
   const { brand, request, photoId, styleVersion } = gathered;
   const { layout, format } = request;
   const words = await wordsOf(trx, workspaceId, basedOn);
-  const label = await labelOf(trx, workspaceId, photoId);
   const prepared = drawnImage(image.bytes, `${brand.slug}-${layout}-${format}.jpg`);
+  // Before the photo: a label on its video waits for the photo, and whoever has this key may wait for that label.
+  await lockStorageKeys(trx, [storageKey(workspaceId, prepared.sha256)]);
+  const label = await labelOf(trx, workspaceId, photoId);
   const recorder = await recorderOf(trx, workspaceId, ctx);
   const asset = await ingestImage(trx, store, { workspaceId, ...label, recorder }, prepared);
   const mediaId = internalId('media', asset.id);
