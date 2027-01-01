@@ -16,6 +16,8 @@ interface Page {
 
 interface Session {
   readonly queryClient: QueryClient;
+  // Before each page that opens. A page with unsaved work can stay after the session has ended.
+  forgetEnded(): void;
   signOut(): void;
 }
 
@@ -37,6 +39,7 @@ export function createSession(client: Client, page: Page): Session {
   recallChanges();
   let isOver = false;
   let keepsState = false;
+  let endedAt: number | undefined;
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
     mutationCache: new MutationCache({
@@ -66,18 +69,22 @@ export function createSession(client: Client, page: Page): Session {
     forgetChanges();
     page.loadAnew(to);
   }
+  const knownAt = () => {
+    const account = queryClient.getQueryState(ME_KEY);
+    return account?.data === undefined ? undefined : account.dataUpdatedAt;
+  };
   function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (isOver || !isUnauthenticated(error) || meta?.authAttempt === true) return;
-    if (queryClient.getQueryData(ME_KEY) === undefined) return;
+    const known = knownAt();
+    if (known === undefined || known === endedAt) return;
     if (runOnceFree(checkSession)) return;
     // Such a request isn't sent again when it crossed a new cookie, so its 401 alone doesn't end the session.
     if (meta?.isProof === true) {
       checkSession();
       return;
     }
-    const reason = lostReason() ?? 'expired';
-    queryClient.clear();
-    page.toSignIn(reason);
+    endedAt = known;
+    page.toSignIn(lostReason() ?? 'expired');
   }
   const untilSure = async () => {
     try {
@@ -100,6 +107,9 @@ export function createSession(client: Client, page: Page): Session {
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   return {
     queryClient,
+    forgetEnded: () => {
+      if (endedAt !== undefined && knownAt() === endedAt) queryClient.clear();
+    },
     signOut: () => {
       signedOut();
       end({ href: '/login', keepsState: false });

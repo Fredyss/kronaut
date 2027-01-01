@@ -2,7 +2,16 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ME_KEY } from '../../base/api/me.ts';
-import { clearToasts, jpeg, mount, pickFiles, warmComposer } from './testing.tsx';
+import {
+  clearToasts,
+  jpeg,
+  MEDIA_ASSET,
+  MEDIA_ID,
+  mount,
+  pickFiles,
+  post,
+  warmComposer,
+} from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -14,6 +23,9 @@ afterEach(() => {
 });
 
 const ENDED = 'Your session has expired. Sign in again.';
+const isOfChannels = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+  queryKey.includes('channels');
+const GENERIC = 'Something went wrong. Try again.';
 const refused = (status: number, code: string) =>
   Response.json({ error: { code, message: '' } }, { status });
 
@@ -22,6 +34,7 @@ async function saving() {
   const server = { isOver: false };
   const app = mount(({ method, path }) => {
     if (path === '/v1/me' && server.isOver) return refused(401, 'unauthenticated');
+    if (path.endsWith('/channels') && server.isOver) return refused(401, 'unauthenticated');
     return method === 'POST' ? answer.promise.then((response) => response.clone()) : undefined;
   });
   fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
@@ -67,4 +80,69 @@ it.each(['a post', 'a picture'])('says why %s was refused to who stays', async (
   await press('Keep editing');
   expect((await screen.findByRole('alert')).textContent).toContain(ENDED);
   expect(screen.getByLabelText('Text')).toHaveProperty('value', 'Hello');
+});
+
+it('keeps the channels and their choice for who stays, and says there too why', async () => {
+  const { queryClient, server, mutations, publish, fail, press } = await saving();
+  await publish();
+  server.isOver = true;
+  await fail(401, 'unauthenticated');
+  await press('Keep editing');
+  await act(() => queryClient.refetchQueries({ predicate: isOfChannels }));
+  await waitFor(() => expect(screen.getAllByText(ENDED)).toHaveLength(2));
+  expect(screen.queryByText(GENERIC)).toBeNull();
+  const ticked = screen.getByRole('checkbox', { name: /Ada on Bluesky/ });
+  expect(ticked).toHaveProperty('checked', true);
+  await press('Publish now');
+  await waitFor(() => expect(mutations()).toHaveLength(2));
+});
+
+const POST_ID = 'post_01jbcdefghjkmnpqrstvwxyz01';
+const DOC = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }],
+};
+const SAVED = post('draft', 'draft');
+const DRAFT = {
+  ...{ ...SAVED, id: POST_ID, destinations: SAVED.destinations.slice(0, 1) },
+  items: [{ position: 0, role: 'main', doc: DOC, media: [] }],
+};
+
+it.each([
+  ['an opened post', `/compose?post=${POST_ID}`],
+  ['a picture of the library', `/compose?image=${MEDIA_ID}`],
+])('keeps what was typed when the session ends at %s', async (_, url) => {
+  let isOver = false;
+  const { queryClient, router } = mount(({ path }) => {
+    if (isOver) return refused(401, 'unauthenticated');
+    if (path.endsWith(POST_ID)) return Response.json(DRAFT);
+    return path.endsWith(MEDIA_ID) ? Response.json(MEDIA_ASSET) : undefined;
+  }, url);
+  fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
+  isOver = true;
+  await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+  const keep = await screen.findByRole('button', { name: 'Keep editing' });
+  expect(screen.getByLabelText('Text')).toHaveProperty('value', 'Hello');
+  fireEvent.click(keep);
+  await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+  await act(() => router.preloadRoute({ to: '/media' }));
+  expect(queryClient.getQueryData(ME_KEY)).toBeDefined();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.getByLabelText('Text')).toHaveProperty('value', 'Hello');
+
+  fireEvent.click(screen.getByRole('link', { name: 'Media' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  expect(queryClient.getQueryData(ME_KEY)).toBeUndefined();
+});
+
+it('asks anew when the session works again and ends once more', async () => {
+  const { queryClient, server, press } = await saving();
+  const ask = () => act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+  for (const isOver of [true, false, true]) {
+    server.isOver = isOver;
+    await ask();
+    if (isOver) await press('Keep editing');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  }
 });
