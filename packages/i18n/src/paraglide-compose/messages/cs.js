@@ -46,6 +46,7 @@
 /** @typedef {{}} Compose_Cover_Moment_WaitInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
 /** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{}} Compose_Cover_ReplacedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
 /** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
@@ -100,6 +101,7 @@
 /** @typedef {{}} Compose_InsertInputs */
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
+/** @typedef {{}} Compose_Issue_Moment_GoneInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
@@ -161,7 +163,9 @@
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_Cleared_MomentInputs */
 /** @typedef {{}} Compose_Video_DamagedInputs */
+/** @typedef {{}} Compose_Video_Damaged_MomentInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -393,6 +397,10 @@ export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInpu
 	return /** @type {LocalizedString} */ (`Odebrat úvodní obrázek`)
 };
 
+export const compose_cover_replaced = /** @type {(inputs: Compose_Cover_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento obrázek nahradí poškozený úvodní obrázek v celém příspěvku. Pokud je nesprávný nebo ho nejde nahrát, nahrajte jiný.`)
+};
+
 export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Zobrazí se na: ${i?.channels}`)
 };
@@ -615,6 +623,10 @@ export const compose_insert_saved_text = /** @type {(inputs: Compose_Insert_Save
 
 export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Group_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skupina, přes kterou jste tento kanál vybrali, se mezitím změnila, proto se kanál teď považuje za vybraný ručně.`)
+};
+
+export const compose_issue_moment_gone = /** @type {(inputs: Compose_Issue_Moment_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úvodní obrázek nejde z videa získat, protože soubor videa je poškozený, nebo už není uložený. Úvodní obrázek odeberte, použijte vlastní obrázek, nebo přidejte video znovu.`)
 };
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
@@ -865,8 +877,16 @@ export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedIn
 	return /** @type {LocalizedString} */ (`Soubor tohoto videa byl po zveřejnění smazán. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte video znovu.`)
 };
 
+export const compose_video_cleared_moment = /** @type {(inputs: Compose_Video_Cleared_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor tohoto videa byl po zveřejnění smazán, proto z vybraného okamžiku nejde udělat úvodní obrázek. Pokud chcete koncept uložit, úvodní obrázek odeberte, nebo použijte vlastní obrázek. Pokud ho chcete zveřejnit, přidejte video znovu.`)
+};
+
 export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Uložený soubor tohoto videa je poškozený nebo chybí. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte video znovu.`)
+};
+
+export const compose_video_damaged_moment = /** @type {(inputs: Compose_Video_Damaged_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor tohoto videa je poškozený nebo chybí, proto z vybraného okamžiku nejde udělat úvodní obrázek. Pokud chcete koncept uložit, úvodní obrázek odeberte, nebo použijte vlastní obrázek. Pokud ho chcete zveřejnit, přidejte video znovu.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

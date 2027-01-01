@@ -5,7 +5,7 @@ import { m } from '../../../../base/locale/i18n.ts';
 import { VideoCoverImage, type VideoCoverPicture } from '../../../../base/ui/video-cover.tsx';
 import { m as composeText } from '../../../../i18n/compose.ts';
 import type { Channel } from '../../../../records/channels/queries.ts';
-import type { Cover } from '../../content/contents.ts';
+import type { Cover, PickedImage } from '../../content/contents.ts';
 import { IMAGE_TYPES } from '../media.ts';
 import { AiField } from '../media-fields.tsx';
 import type { VideoSlot } from '../use-media.ts';
@@ -42,6 +42,16 @@ function ChannelNotes({ channels }: { readonly channels: CoverChannels }) {
         <li key={note}>{note}</li>
       ))}
     </ul>
+  );
+}
+
+function FileNote({ image }: { readonly image: PickedImage }) {
+  if (image.damaged) return <p className="text-sm">{composeText.compose_cover_damaged()}</p>;
+  if (image.replaced !== true) return null;
+  return (
+    <p role="status" className="text-sm">
+      {composeText.compose_cover_replaced()}
+    </p>
   );
 }
 
@@ -168,9 +178,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
           <p className="text-muted-foreground text-xs">{composeText.compose_cover_hint()}</p>
         ) : null}
         <ChannelNotes channels={channels} />
-        {image?.damaged === true ? (
-          <p className="text-sm">{composeText.compose_cover_damaged()}</p>
-        ) : null}
+        {image === null ? null : <FileNote image={image} />}
       </div>
       {cover === null ? null : (
         <VideoCoverImage

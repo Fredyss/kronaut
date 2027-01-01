@@ -48,6 +48,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Cover_Moment_WaitInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
 /** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{}} Compose_Cover_ReplacedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
 /** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
@@ -102,6 +103,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_InsertInputs */
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
+/** @typedef {{}} Compose_Issue_Moment_GoneInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
@@ -163,7 +165,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_Cleared_MomentInputs */
 /** @typedef {{}} Compose_Video_DamagedInputs */
+/** @typedef {{}} Compose_Video_Damaged_MomentInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -905,6 +909,21 @@ export const compose_cover_remove = /** @type {((inputs?: Compose_Cover_RemoveIn
 	if (locale === "sk") return __sk.compose_cover_remove(inputs)
 	if (locale === "cs") return __cs.compose_cover_remove(inputs)
 	return __en.compose_cover_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, upload another one." |
+*
+* @param {Compose_Cover_ReplacedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_replaced = /** @type {((inputs?: Compose_Cover_ReplacedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_ReplacedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_replaced(inputs)
+	if (locale === "cs") return __cs.compose_cover_replaced(inputs)
+	return __en.compose_cover_replaced(inputs)
 });
 /**
 * | output |
@@ -1717,6 +1736,21 @@ export const compose_issue_group_changed = /** @type {((inputs?: Compose_Issue_G
 	if (locale === "sk") return __sk.compose_issue_group_changed(inputs)
 	if (locale === "cs") return __cs.compose_issue_group_changed(inputs)
 	return __en.compose_issue_group_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image for it or add the video ag..." |
+*
+* @param {Compose_Issue_Moment_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_issue_moment_gone = /** @type {((inputs?: Compose_Issue_Moment_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Issue_Moment_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_issue_moment_gone(inputs)
+	if (locale === "cs") return __cs.compose_issue_moment_gone(inputs)
+	return __en.compose_issue_moment_gone(inputs)
 });
 /**
 * | output |
@@ -2637,6 +2671,21 @@ export const compose_video_cleared = /** @type {((inputs?: Compose_Video_Cleared
 /**
 * | output |
 * | --- |
+* | "The file of this video was deleted after publishing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for ..." |
+*
+* @param {Compose_Video_Cleared_MomentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_cleared_moment = /** @type {((inputs?: Compose_Video_Cleared_MomentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Cleared_MomentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_cleared_moment(inputs)
+	if (locale === "cs") return __cs.compose_video_cleared_moment(inputs)
+	return __en.compose_video_cleared_moment(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The stored file of this video is damaged or missing. You can save the draft as it is. To publish it, add the video again." |
 *
 * @param {Compose_Video_DamagedInputs} inputs
@@ -2648,6 +2697,21 @@ export const compose_video_damaged = /** @type {((inputs?: Compose_Video_Damaged
 	if (locale === "sk") return __sk.compose_video_damaged(inputs)
 	if (locale === "cs") return __cs.compose_video_damaged(inputs)
 	return __en.compose_video_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this video is damaged or missing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for ..." |
+*
+* @param {Compose_Video_Damaged_MomentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_damaged_moment = /** @type {((inputs?: Compose_Video_Damaged_MomentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Damaged_MomentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_damaged_moment(inputs)
+	if (locale === "cs") return __cs.compose_video_damaged_moment(inputs)
+	return __en.compose_video_damaged_moment(inputs)
 });
 /**
 * | output |
