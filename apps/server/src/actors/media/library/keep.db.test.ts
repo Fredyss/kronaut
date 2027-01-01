@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -69,6 +70,17 @@ describe('keeping the file of a video', () => {
     expect((await assetOf(await setKept(video, true))).kept).toBe(true);
     expect(await rowOf(video)).toEqual(row);
     expect(await actionsOf(video)).toEqual(['media.kept']);
+  });
+
+  it('doesn’t wait for a post that is being written with it', async () => {
+    const video = await waiting();
+    const status = await fx.db.withTenant(a.workspaceId, asUser(a), async (post) => {
+      const row = post.selectFrom('media_assets').select('id').where('id', '=', video.uuid);
+      await row.forKeyShare().execute();
+      const request = setKept(video, true).then((response) => response.status);
+      return await Promise.race([request, setTimeout(5_000)]);
+    });
+    expect(status).toBe(200);
   });
 
   it('is taken back with the wait from the beginning, and a second time changes nothing', async () => {
