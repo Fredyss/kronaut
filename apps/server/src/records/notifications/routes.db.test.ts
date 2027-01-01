@@ -187,6 +187,24 @@ describe('notifications.list', () => {
     expect(scoped.unread).toBe(1);
   });
 
+  it('names no channel whose name was deleted', async () => {
+    await notify();
+    const rename = (display_name: string) =>
+      owner.withActor(CLI, (trx) =>
+        trx
+          .updateTable('social_accounts')
+          .set({ display_name })
+          .where('id', '=', decodePublicId('socialAccount', accountA))
+          .execute(),
+      );
+    await rename('');
+    try {
+      expect((await list('?limit=1')).items[0]).toMatchObject({ accountLabel: null });
+    } finally {
+      await rename('Account A');
+    }
+  });
+
   it('refuses a grant', async () => {
     expect((await call('GET', 'notifications', grantAuth)).status).toBe(401);
   });

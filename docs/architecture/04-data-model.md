@@ -63,6 +63,7 @@
 - `0098_authenticator_secrets`: the global table `user_totp_seeds` (ADR-0109) holds the sealed secrets of authenticator apps, read and added by the broker only, own rows only. `users.totp_seed_id` says which one is in use. The secrets move there as they are, and the four old columns on `users` are emptied; a later release drops them. The app role loses its rights on those four, so **a new column on `users` needs its own `GRANT`** from now on. `auth_login_lookup` loses its one-argument version. So a server from before this migration can sign nobody in, instead of taking a person for one without a second factor. `second_factor_clear` deletes the person's secrets, and `purge_instance_retention` those older than a day that nobody uses.
 - `0099_video_covers`: `item_media` gains `cover_asset_id`, the cover of a video ([ADR-0129](../adr/0129-a-video-can-have-a-cover.md)), and the tenant table `media_stills` keeps which moment of which video a picture was taken from. A video marked as AI-made marks its pictures too, also later. `trg_agent_words` on `item_media` looks at the cover as well.
 - `0100_video_cover_index`: a partial index on `item_media (workspace_id, cover_asset_id)`, built concurrently, for finding the posts that use a picture as a cover.
+- `0101_meta_deletion_copies`: a deletion request through Meta takes the copies too (ADR-0132). A finished attempt may lose its link and nothing else (`trg_attempt_guard`). The broker may clear the name and the links on destinations, items and attempts, and delete the numbers of a channel and its posts.
 
 **Conventions**
 
@@ -104,7 +105,7 @@
 | Rate + inbound | `rate_buckets` (logged), `inbound_events` (provider webhooks, deduped) |
 | Outbound | `webhook_endpoints` (secret + `previous_secret`, sealed together under one KEK; failure counters; ADR-0069), `webhook_events`, `webhook_deliveries` (claim lease in `next_attempt_at` while `delivering`, from migration 42), `notifications` |
 | Audit (ADR-0015) | `audit_events` (monthly partitions, insert-only; `maintain_audit_partitions`, ADR-0045), `audit_seals` |
-| Analytics (Phase 2) | `post_metric_snapshots` (per destination and metric: `value` bigint or NULL, `observed_at`, provider + API version), `account_daily_metrics` (per channel, UTC day and metric), `destination_metric_pulls` (`next_pull_at`, step, attempts, `week_read_at`), `account_metric_pulls` (`checked_on`, attempts, `retry_after`). Written only when a value changes; NULL means missing, never 0 (ADR-0037). A provider's `dataRetention` purge deletes a lapsed channel's rows (ADR-0060) |
+| Analytics (Phase 2) | `post_metric_snapshots` (per destination and metric: `value` bigint or NULL, `observed_at`, provider + API version), `account_daily_metrics` (per channel, UTC day and metric), `destination_metric_pulls` (`next_pull_at`, step, attempts, `week_read_at`), `account_metric_pulls` (`checked_on`, attempts, `retry_after`). Written only when a value changes; NULL means missing, never 0 (ADR-0037). A provider's `dataRetention` purge deletes a lapsed channel's rows (ADR-0060), a deletion request through Meta those of its channels at once (ADR-0132) |
 
 **DB-enforced invariants** (triggers or constraints, each covered by a CI test):
 

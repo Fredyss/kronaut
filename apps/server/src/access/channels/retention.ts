@@ -5,7 +5,7 @@ import { askBroker } from '../../base/broker/ask.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
-import { type PurgeDeps, purgeLapsedData } from './data-retention.ts';
+import { type PurgeDeps, purgeLapsedData, REQUESTED } from './data-retention.ts';
 import { credentialsDue, retentionRules } from './retention-rules.ts';
 
 const WALK = { task: CRON_TASKS.credentialRetention, closed: 'visit' } as const;
@@ -76,8 +76,9 @@ export async function purgeDisconnectedCredentials(
   return await sweepCron(deps, WALK, counts, async (workspaceId) => {
     counts.workspaces++;
     counts.credentials += await purgeWorkspace(deps, { workspaceId, batch, correlationId });
-    for (const rule of rules) {
-      const purge = { workspaceId, rule, batch: ACCOUNT_BATCH, correlationId };
+    const reasons = [REQUESTED, ...rules.map((rule) => ({ what: 'all', rule }) as const)];
+    for (const reason of reasons) {
+      const purge = { workspaceId, reason, batch: ACCOUNT_BATCH, correlationId };
       counts.purgedAccounts += await purgeLapsedData(deps, purge);
     }
   });

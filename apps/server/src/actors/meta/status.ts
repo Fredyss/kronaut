@@ -39,5 +39,5 @@ export function statusText(locale: Locale, status: DeletionStatus | null): strin
   if (status === null) return m.meta_status_unknown({});
   if (status.completedAt === null) return m.meta_status_received({});
   if (status.matched === 0) return m.meta_status_none({});
-  return m.meta_status_completed({ count: status.matched });
+  return `${m.meta_status_completed({ count: status.matched })} ${m.meta_status_kept({})}`;
 }
