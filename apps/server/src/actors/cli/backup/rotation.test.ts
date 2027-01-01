@@ -1,6 +1,13 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { archiveName, needsCatchUp, parseArchiveName, planRotation } from './rotation.ts';
+import {
+  archiveName,
+  fromFuture,
+  listNameOf,
+  needsCatchUp,
+  parseArchiveName,
+  planRotation,
+} from './rotation.ts';
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
 
@@ -37,7 +44,7 @@ describe('archive names', () => {
 describe('planRotation', () => {
   it('keeps the newest 7 plus one archive from each of the 4 older ISO weeks', () => {
     const names = nightly(60);
-    const plan = planRotation(names, NOW);
+    const plan = planRotation(names);
     expect(plan.keep).toEqual([
       'kronaut-20261026T033000Z.age',
       'kronaut-20261025T033000Z.age',
@@ -65,7 +72,7 @@ describe('planRotation', () => {
       'kronaut-20260101T033000Z.age',
       'kronaut-20251231T033000Z.age',
     ];
-    const plan = planRotation(names, NOW);
+    const plan = planRotation(names);
     expect(plan.remove).toEqual(['kronaut-20251231T033000Z.age']);
   });
 
@@ -76,7 +83,7 @@ describe('planRotation', () => {
       'kronaut-20261026T020000Z.age',
       'kronaut-20261025T120000Z.age',
     ];
-    const plan = planRotation(names, NOW);
+    const plan = planRotation(names);
     expect(plan.keep).toEqual([
       'kronaut-20261026T033000Z.age',
       'kronaut-20261025T120000Z.age',
@@ -97,10 +104,23 @@ describe('planRotation', () => {
   });
 
   it('deletes nothing when there are fewer than 7 archives', () => {
-    expect(planRotation(nightly(6), NOW).remove).toEqual([]);
+    expect(planRotation(nightly(6)).remove).toEqual([]);
   });
 
-  it('never touches unknown files and removes only stale .partial files', () => {
+  it('removes the media list of each archive that goes, and one whose archive is missing', () => {
+    const archives = nightly(9);
+    const lists = archives.map(listNameOf);
+    const orphan = listNameOf('kronaut-20261026T010000Z.age');
+    const { keep, remove } = planRotation([...archives, ...lists, orphan, 'mine.media']);
+    expect(keep).toHaveLength(8);
+    expect(remove).toEqual([
+      'kronaut-20261019T033000Z.age',
+      'kronaut-20261019T033000Z.media',
+      orphan,
+    ]);
+  });
+
+  it('never touches unknown files and leaves .partial files alone', () => {
     const unknown = [
       'notes.txt',
       'last-backup.json',
@@ -109,23 +129,24 @@ describe('planRotation', () => {
       'kronaut-20261301T000000Z.age',
       'kronaut-20261301T000000Z.age.partial',
       '.kronaut-export-abc123',
-    ];
-    const names = [
-      ...nightly(10),
-      ...unknown,
       'kronaut-20261025T033000Z.age.partial',
-      'kronaut-20261026T033000Z.age.partial',
     ];
-    const { keep, remove } = planRotation(names, NOW);
-    expect(remove).toEqual([
-      'kronaut-20261019T033000Z.age',
-      'kronaut-20261017T033000Z.age',
-      'kronaut-20261025T033000Z.age.partial',
-    ]);
-    for (const name of [...unknown, 'kronaut-20261026T033000Z.age.partial']) {
+    const names = [...nightly(10), ...unknown];
+    const { keep, remove } = planRotation(names);
+    expect(remove).toEqual(['kronaut-20261019T033000Z.age', 'kronaut-20261017T033000Z.age']);
+    for (const name of unknown) {
       expect(keep).not.toContain(name);
       expect(remove).not.toContain(name);
     }
+  });
+});
+
+describe('fromFuture', () => {
+  it('names backups dated more than a day ahead, not one made by hand meanwhile', () => {
+    const now = Temporal.Instant.from('2026-10-01T03:30:00Z');
+    const ahead = archiveName(now.add({ hours: 25 }));
+    const names = [archiveName(now), archiveName(now.add({ hours: 24 })), ahead, 'notes.txt'];
+    expect(fromFuture(names, now)).toEqual([ahead]);
   });
 });
 
