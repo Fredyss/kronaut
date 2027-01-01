@@ -125,6 +125,15 @@ async function queued(task: string): Promise<Record<string, string>[]> {
   return rows.map(({ payload }) => payload);
 }
 
+async function waitsFor(requestId: string): Promise<number> {
+  const { rows } = await root.withActor(SYSTEM, (trx) =>
+    sql<{ seconds: number }>`
+      select extract(epoch from run_at - now())::float8 as seconds from graphile_worker._private_jobs
+       where key = ${`emptied:${requestId}`}`.execute(trx),
+  );
+  return rows[0]?.seconds ?? Number.NaN;
+}
+
 // The request as the worker handles it, and the log's own job after it.
 async function handle(requestId: string): Promise<number | null> {
   const matched = await runMetaLifecycle({ db, broker: broker.client, logger }, requestId);
@@ -141,11 +150,22 @@ async function statusOf(id: string): Promise<string | undefined> {
   return row?.status;
 }
 
+function deletedRow(id: string) {
+  return root.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['occurred_at as at', 'actor_kind', 'surface'])
+      .where('resource_id', '=', id)
+      .where('action', '=', 'channel.data_deleted')
+      .executeTakeFirstOrThrow(),
+  );
+}
+
 // What the log knows and the database does not, as after a restore.
 function deletedAfterTheBackup(...channelIds: string[]): Promise<void> {
-  return log.logged((record) =>
-    record({ kind: 'channel.data_deleted', workspaceId, requestId: randomUUID(), channelIds }),
-  );
+  const deletedAt = new Date().toISOString();
+  const entry = { workspaceId, requestId: randomUUID(), deletedAt, channelIds };
+  return log.note({ kind: 'channel.data_deleted', ...entry });
 }
 
 function kronaut(...args: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -182,6 +202,7 @@ describe('the deletion log and Meta', () => {
         kind: 'channel.data_deleted',
         workspaceId,
         requestId,
+        deletedAt: (await deletedRow(mine.id)).at.toISOString(),
         channelIds: [mine.id],
         confirmed: true,
       },
@@ -210,6 +231,25 @@ describe('the deletion log and Meta', () => {
     expect((await readLog([log.path])).entries).toMatchObject([{ channelIds: [mine.id] }]);
   });
 
+  it('queues the line when the broker emptied a channel and its answer was lost', async () => {
+    const mine = await channel();
+    const requestId = await askedByMeta(mine);
+    const lost: BrokerClient = {
+      call: async (name, input) => {
+        await broker.client.call(name, input);
+        return { kind: 'unknown' };
+      },
+    };
+    await expect(runMetaLifecycle({ db, broker: lost, logger }, requestId)).rejects.toThrow();
+    expect(await statusOf(mine.id)).toBe('disconnected');
+    expect(await waitsFor(requestId)).toBeGreaterThan(50);
+    const job = { requestId: randomUUID(), workspaceId, accountId: mine.id };
+    await expect(emptyChannel({ db, broker: lost }, job)).rejects.toThrow();
+    expect(await waitsFor(job.requestId)).toBeGreaterThan(50);
+    await emptyChannel({ db, broker: broker.client }, job);
+    expect(await waitsFor(job.requestId), 'an answer replaces the wait').toBeLessThan(1);
+  });
+
   it('writes down what was emptied while another workspace keeps failing', async () => {
     const mine = await channel();
     const requestId = await askedByMeta(mine);
@@ -231,7 +271,7 @@ describe('the deletion log and Meta', () => {
     const mine = await channel();
     const requestId = await askedByMeta(mine);
     await runMetaLifecycle({ db, broker: broker.client, logger }, requestId);
-    const broken: DeletionLog = { ...log, logged: () => Promise.reject(new Error('disk full')) };
+    const broken: DeletionLog = { ...log, note: () => Promise.reject(new Error('disk full')) };
     await expect(logEmptied({ db, log: broken, logger }, requestId)).rejects.toThrow(
       'the lines of 1 workspaces',
     );
@@ -244,7 +284,7 @@ describe('the deletion log and Meta', () => {
     );
     expect(row).toEqual({ subject_id: null, completed_at: expect.any(Date) });
     await logEmptied({ db, log, logger }, requestId);
-    expect((await readLog([log.path])).entries).toMatchObject([{ requestId, confirmed: true }]);
+    expect((await readLog([log.path])).entries).toMatchObject([{ requestId }]);
   });
 });
 
@@ -275,38 +315,24 @@ describe('kronaut deletions list', () => {
     expect(out.match(/channel delete-data/g)).toHaveLength(1);
   });
 
-  it('leaves out a deletion older than the audit log, which may have forgotten it', async () => {
+  it('marks a deletion older than the audit log, which may have forgotten it', async () => {
     const [old, recent] = [await channel(), await channel()];
     const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     await log.ensure();
     for (const [{ id }, days] of [
-      [old, 366],
-      [recent, 364],
+      [old, 401],
+      [recent, 399],
+      [recent, 402],
     ] as const) {
-      const line = { entry: randomUUID(), at: daysAgo(days), workspaceId };
+      const line = { entry: randomUUID(), at: daysAgo(0), deletedAt: daysAgo(days), workspaceId };
       const wiped = { kind: 'channel.data_deleted', requestId: randomUUID(), channelIds: [id] };
       await appendFile(log.path, `${JSON.stringify({ ...line, ...wiped })}\n`);
     }
     const out = await list();
-    expect(out).not.toContain(old.id);
-    expect(out).toContain(recent.id);
-  });
-
-  it('asks to check what is unconfirmed, unless another line confirms it', async () => {
-    const mine = await channel();
-    const stop = log.logged(async (record) => {
-      await record({
-        kind: 'channel.data_deleted',
-        workspaceId,
-        requestId: randomUUID(),
-        channelIds: [mine.id],
-      });
-      throw new Error('the server stopped');
-    });
-    await expect(stop).rejects.toThrow('the server stopped');
-    expect(await list()).toContain(`${commandFor(mine.id)}  # unconfirmed, check first`);
-    await deletedAfterTheBackup(mine.id);
-    expect(await list()).not.toContain('unconfirmed');
+    expect(out).toMatch(new RegExp(`${old.id} .*so long ago that the database may have forgotten`));
+    expect(out).toContain(`${commandFor(old.id)}  # unconfirmed, check first`);
+    expect(out).not.toMatch(new RegExp(`${recent.id} .*so long ago`));
+    expect(out).toContain(`${commandFor(recent.id)}\n`);
   });
 });
 
@@ -337,16 +363,17 @@ describe('kronaut channel delete-data', () => {
     const [job] = await forMine();
     const requestId = job?.requestId ?? '';
     const again = { requestId, workspaceId, accountId: mine.id };
-    await emptyChannel({ db, broker: broker.client, logger }, again);
+    await emptyChannel({ db, broker: broker.client }, again);
     expect(await statusOf(mine.id)).toBe('disconnected');
     expect(await statusOf(sibling)).toBe('active');
+    expect(await deletedRow(mine.id)).toMatchObject({ actor_kind: 'cli', surface: 'cli' });
     expect(await queued('emptied_log')).toContainEqual({ requestId });
     await logEmptied({ db, log, logger }, requestId);
     expect((await readLog([log.path])).entries.at(-1)).toMatchObject({ channelIds: [mine.id] });
     expect(await list()).not.toContain(BACK);
 
     await reconnectAccount(root, mine.id, mine.subjectId);
-    await emptyChannel({ db, broker: broker.client, logger }, again);
+    await emptyChannel({ db, broker: broker.client }, again);
     expect(await statusOf(mine.id), 'a second run of the same job').toBe('active');
     expect(await list(), 'the database knows a later deletion').not.toContain(BACK);
   });
@@ -354,7 +381,7 @@ describe('kronaut channel delete-data', () => {
   it('works for a channel without a person, which no request from Meta would find', async () => {
     const mine = await channel('facebook', false);
     const job = { requestId: randomUUID(), workspaceId, accountId: mine.id };
-    await emptyChannel({ db, broker: broker.client, logger }, job);
+    await emptyChannel({ db, broker: broker.client }, job);
     expect(await statusOf(mine.id)).toBe('disconnected');
   });
 

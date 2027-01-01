@@ -23,6 +23,7 @@ type Input = BrokerInput<'meta.apply'>;
 interface Step {
   readonly trx: TenantDb;
   readonly request: Pick<Input, 'workspaceId' | 'requestId'>;
+  readonly operator?: boolean;
   readonly account: Awaited<ReturnType<typeof matching>>[number];
 }
 
@@ -44,9 +45,16 @@ function matching(trx: TenantDb, { workspaceId, provider, subjectId }: Input) {
     .execute();
 }
 
-function audit({ trx, request, account }: Step, action: string, reason?: string): Promise<void> {
-  const { workspaceId, requestId: correlationId } = request;
-  return auditChannel(trx, { workspaceId, accountId: account.id, action, correlationId, reason });
+function audit(step: Step, action: string, reason?: string): Promise<void> {
+  const { trx, request, account, operator } = step;
+  const event = {
+    workspaceId: request.workspaceId,
+    accountId: account.id,
+    action,
+    reason,
+    operator,
+  };
+  return auditChannel(trx, { ...event, correlationId: request.requestId });
 }
 
 async function deleteData(step: Step): Promise<void> {
@@ -123,7 +131,7 @@ export async function applyRequest(
   );
 }
 
-// For one channel that a restore brought back. Whoever it belongs to now, nothing else of theirs is touched.
+// The operator's command for one channel that a restore brought back. Whoever it belongs to now, nothing else of theirs is touched.
 export async function emptyChannel(
   { db }: MetaDeps,
   request: BrokerInput<'meta.empty_channel'>,
@@ -140,7 +148,7 @@ export async function emptyChannel(
       if (account === undefined) return {};
       if (!takesMetaCallbacks(account.provider)) throw new InvalidRequest('not a network of Meta');
       const handled = await handledBefore(trx, request);
-      if (!handled.has(account.id)) await deleteData({ trx, request, account });
+      if (!handled.has(account.id)) await deleteData({ trx, request, account, operator: true });
       return {};
     }),
   );

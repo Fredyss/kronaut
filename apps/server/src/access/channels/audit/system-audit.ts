@@ -11,6 +11,7 @@ export interface ChannelAudit extends SystemAudit {
   readonly accountId: string;
   readonly action: string;
   readonly reason?: string | undefined;
+  readonly operator?: boolean | undefined;
 }
 
 export async function auditChannel(trx: TenantDb, event: ChannelAudit): Promise<void> {
@@ -18,7 +19,7 @@ export async function auditChannel(trx: TenantDb, event: ChannelAudit): Promise<
     .insertInto('audit_events')
     .values({
       ...systemColumns(event),
-      surface: 'worker',
+      ...(event.operator ? { actor_kind: 'cli', surface: 'cli' } : { surface: 'worker' }),
       action: event.action,
       resource_kind: 'social_account',
       resource_id: event.accountId,

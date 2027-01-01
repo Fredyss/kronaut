@@ -20,6 +20,7 @@ const LineSchema = z.union([
   Entry.extend({
     kind: z.literal('channel.data_deleted'),
     requestId: z.uuid(),
+    deletedAt: At,
     channelIds: z.array(z.uuid()).min(1),
   }),
   z.strictObject({ log: z.uuid(), at: At, afterImport: z.boolean().optional() }),

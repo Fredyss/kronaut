@@ -38,6 +38,7 @@
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -310,6 +311,10 @@ export const deletions_back_requested = /** @type {(inputs: Deletions_Back_Reque
 
 export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) in ${i?.workspaceId}, deleted on ${i?.date}`)
+};
+
+export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`so long ago that the database may have forgotten it: check whether it was connected again since`)
 };
 
 export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {

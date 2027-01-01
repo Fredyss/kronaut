@@ -84,10 +84,10 @@ function channelLine({
   provider,
   workspaceId,
   at,
-  confirmed,
+  recent,
 }: DeletionsReview['channels'][number]): string {
   const line = messages.deletions_channel({ id, provider, workspaceId, date: moment(locale, at) });
-  return noted(line, confirmed ? null : messages.deletions_unconfirmed({}));
+  return noted(line, recent ? null : messages.deletions_channel_old({}));
 }
 
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.
@@ -100,8 +100,8 @@ function commands({ closed, back, channels }: DeletionsReview): string[] {
       command(`kronaut workspace undo-deletion ${id}`, undo === 'undone'),
     ),
     ...back.map(({ id, confirmed }) => command(`kronaut workspace delete ${id}`, confirmed)),
-    ...channels.map(({ workspaceId, id, confirmed }) =>
-      command(`kronaut channel delete-data ${workspaceId} ${id}`, confirmed),
+    ...channels.map(({ workspaceId, id, recent }) =>
+      command(`kronaut channel delete-data ${workspaceId} ${id}`, recent),
     ),
   ];
 }

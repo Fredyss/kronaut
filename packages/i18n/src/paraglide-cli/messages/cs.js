@@ -38,6 +38,7 @@
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -311,6 +312,10 @@ export const deletions_back_requested = /** @type {(inputs: Deletions_Back_Reque
 
 export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) v ${i?.workspaceId}, smazáno ${i?.date}`)
+};
+
+export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tak dávno, že to databáze už nemusí vědět: ověřte, jestli kanál mezitím někdo znovu nepřipojil`)
 };
 
 export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {

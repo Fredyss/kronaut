@@ -33,7 +33,7 @@ export interface ReadLogs {
 
 interface Collected {
   readonly heads: LogHead[];
-  readonly entries: Map<string, DeletionEntry & Written>;
+  readonly entries: Map<string, (DeletionEntry | ChannelEntry) & Written>;
   readonly confirmed: Set<string>;
   readonly aborted: Set<string>;
   readonly unreadable: UnreadableLine[];
@@ -66,7 +66,10 @@ export async function readLog(paths: readonly string[]): Promise<ReadLogs> {
   for (const path of paths) collect(all, path, await readFile(path, 'utf8'));
   const entries = [...all.entries.values()]
     .filter(({ id }) => all.confirmed.has(id) || !all.aborted.has(id))
-    .map((entry) => ({ ...entry, confirmed: all.confirmed.has(entry.id) }))
+    .map((entry) => ({
+      ...entry,
+      confirmed: entry.kind === 'channel.data_deleted' || all.confirmed.has(entry.id),
+    }))
     .sort((a, b) => a.at.localeCompare(b.at));
   return { heads: all.heads, entries, unreadable: all.unreadable };
 }

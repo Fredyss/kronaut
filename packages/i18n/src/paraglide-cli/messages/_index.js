@@ -40,6 +40,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -741,6 +742,21 @@ export const deletions_channel = /** @type {((inputs: Deletions_ChannelInputs, o
 	if (locale === "sk") return __sk.deletions_channel(inputs)
 	if (locale === "cs") return __cs.deletions_channel(inputs)
 	return __en.deletions_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "so long ago that the database may have forgotten it: check whether it was connected again since" |
+*
+* @param {Deletions_Channel_OldInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_channel_old = /** @type {((inputs?: Deletions_Channel_OldInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Channel_OldInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_channel_old(inputs)
+	if (locale === "cs") return __cs.deletions_channel_old(inputs)
+	return __en.deletions_channel_old(inputs)
 });
 /**
 * | output |

@@ -9,16 +9,16 @@ export interface ChannelBack {
   readonly id: string;
   readonly provider: string;
   readonly at: Temporal.Instant;
-  readonly confirmed: boolean;
+  readonly recent: boolean;
 }
 
-// The audit log tells whether the database knows of a deletion. It is kept for 400 days, and a line can be
-// written up to about 30 days after the deletion it names.
-const LINE_DAYS = 365;
+// The audit log tells whether the database knows of a deletion, and is kept this long.
+const AUDIT_DAYS = 400;
 
 // The channel is still empty, or the database knows the deletion itself or a later one.
 async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]> {
-  const { workspaceId, requestId, channelIds, at, confirmed } = entry;
+  const { workspaceId, requestId, channelIds, deletedAt } = entry;
+  const at = Temporal.Instant.from(deletedAt);
   const rows = await db.withTenant(workspaceId, { kind: 'cli' }, (trx) =>
     trx
       .selectFrom('social_accounts as a')
@@ -45,7 +45,7 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
               .where((known) =>
                 known.or([
                   known('e.correlation_id', '=', requestId),
-                  known('e.occurred_at', '>=', sql<Date>`${at}::timestamptz`),
+                  known('e.occurred_at', '>=', sql<Date>`${deletedAt}::timestamptz`),
                 ]),
               ),
           ),
@@ -54,19 +54,19 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
       .orderBy('a.id')
       .execute(),
   );
-  return rows.map((row) => ({ ...row, workspaceId, at: Temporal.Instant.from(at), confirmed }));
+  const oldest = Temporal.Now.instant().subtract({ hours: AUDIT_DAYS * 24 });
+  const recent = Temporal.Instant.compare(at, oldest) >= 0;
+  return rows.map((row) => ({ ...row, workspaceId, at, recent }));
 }
 
 export async function channelsBack(
   db: Database,
   entries: readonly LoggedWipe[],
 ): Promise<ChannelBack[]> {
-  const oldest = Temporal.Now.instant().subtract({ hours: LINE_DAYS * 24 });
   const found = new Map<string, ChannelBack>();
   for (const entry of entries) {
-    if (Temporal.Instant.compare(entry.at, oldest) < 0) continue;
     for (const channel of await unknownTo(db, entry)) {
-      if (!found.get(channel.id)?.confirmed) found.set(channel.id, channel);
+      if (!found.get(channel.id)?.recent) found.set(channel.id, channel);
     }
   }
   return [...found.values()];

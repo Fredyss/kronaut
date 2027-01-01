@@ -41,7 +41,7 @@ const META_LIFECYCLE_ATTEMPTS = 8;
 // From the tenth try on the job waits six hours each time, so it goes on for about 30 days.
 const EMPTIED_LOG_ATTEMPTS = 125;
 
-// How long a queued revoke waits for the broker's answer to the call that ends the channel.
+// How long a queued revoke or line of the deletion log waits for the broker, whose answer may be lost.
 export const LOST_ANSWER_SECONDS = 60;
 
 export async function enqueueRevoke(
@@ -70,13 +70,18 @@ export async function enqueueMetaLifecycle(trx: TenantDb, requestId: string): Pr
 }
 
 // Everything the job needs stands in the audit log, so it can wait until the deletion log takes lines again.
-export async function enqueueEmptiedLog(trx: TenantDb, requestId: string): Promise<void> {
+export async function enqueueEmptiedLog(
+  trx: TenantDb,
+  requestId: string,
+  delaySeconds = 0,
+): Promise<void> {
   const payload = JSON.stringify({ requestId });
   await sql`
     select graphile_worker.add_job(${JOBS.emptiedLog}, ${payload}::json,
+      run_at := now() + make_interval(secs => ${delaySeconds}),
       max_attempts := ${EMPTIED_LOG_ATTEMPTS},
       job_key := ${`emptied:${requestId}`},
-      job_key_mode := 'preserve_run_at')
+      job_key_mode := 'replace')
   `.execute(trx);
 }
 

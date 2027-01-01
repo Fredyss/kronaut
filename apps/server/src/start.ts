@@ -111,7 +111,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
     [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
-    [JOBS.emptyChannel]: emptyChannelTask({ db, broker: boot.broker, logger }),
+    [JOBS.emptyChannel]: emptyChannelTask({ db, broker: boot.broker }),
     [JOBS.emptiedLog]: emptiedLogTask({ db, log: boot.deletionLog, logger }),
     [JOBS.shortLinks]: shortLinksTask(boot),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
