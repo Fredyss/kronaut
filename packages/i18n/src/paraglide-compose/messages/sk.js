@@ -342,7 +342,7 @@ export const compose_cover_chosen = /** @type {(inputs: Compose_Cover_ChosenInpu
 };
 
 export const compose_cover_damaged = /** @type {(inputs: Compose_Cover_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený súbor tohto titulného obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť tam, kde sa titulný obrázok zobrazí, nahrajte ten istý obrázok znova, vyberte iný alebo ho odstráňte.`)
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto titulného obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť tam, kde sa titulný obrázok zobrazí, pridajte obrázok znova, vyberte iný alebo titulný obrázok odstráňte.`)
 };
 
 export const compose_cover_hint = /** @type {(inputs: Compose_Cover_HintInputs) => LocalizedString} */ () => {
@@ -398,7 +398,7 @@ export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInpu
 };
 
 export const compose_cover_replaced = /** @type {(inputs: Compose_Cover_ReplacedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tento obrázok nahradí poškodený titulný obrázok v celom príspevku. Ak je nesprávny alebo sa nedá nahrať, nahrajte iný.`)
+	return /** @type {LocalizedString} */ (`Tento obrázok nahradí poškodený titulný obrázok v celom príspevku. Ak je nesprávny alebo sa nedá nahrať, pridajte obrázok znova.`)
 };
 
 export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
@@ -626,7 +626,7 @@ export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Gro
 };
 
 export const compose_issue_moment_gone = /** @type {(inputs: Compose_Issue_Moment_GoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Titulný obrázok sa z videa nedá vybrať, pretože súbor videa je poškodený alebo už nie je uložený. Titulný obrázok odstráňte, použite vlastný obrázok alebo pridajte video znova.`)
+	return /** @type {LocalizedString} */ (`Titulný obrázok sa z videa nedá získať, pretože súbor videa je poškodený alebo už nie je uložený. Titulný obrázok odstráňte, použite vlastný obrázok, alebo pridajte video znova a potom ešte raz vyberte moment.`)
 };
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
@@ -878,7 +878,7 @@ export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedIn
 };
 
 export const compose_video_cleared_moment = /** @type {(inputs: Compose_Video_Cleared_MomentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Súbor tohto videa bol po uverejnení vymazaný, preto sa z vybraného momentu nedá urobiť titulný obrázok. Ak chcete koncept uložiť, titulný obrázok odstráňte alebo použite vlastný obrázok. Ak ho chcete uverejniť, pridajte video znova.`)
+	return /** @type {LocalizedString} */ (`Súbor tohto videa bol po uverejnení vymazaný, preto sa z neho nedá získať moment vybraný ako titulný obrázok. Ak chcete koncept uložiť, odstráňte tento titulný obrázok zo všetkých verzií príspevku alebo použite vlastný obrázok. Ak chcete koncept uverejniť, pridajte video znova. Potom môžete znova vybrať aj moment.`)
 };
 
 export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
@@ -886,7 +886,7 @@ export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedIn
 };
 
 export const compose_video_damaged_moment = /** @type {(inputs: Compose_Video_Damaged_MomentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený súbor tohto videa je poškodený alebo chýba, preto sa z vybraného momentu nedá urobiť titulný obrázok. Ak chcete koncept uložiť, titulný obrázok odstráňte alebo použite vlastný obrázok. Ak ho chcete uverejniť, pridajte video znova.`)
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto videa je poškodený alebo chýba, preto sa z neho nedá získať moment vybraný ako titulný obrázok. Ak chcete koncept uložiť, odstráňte tento titulný obrázok zo všetkých verzií príspevku alebo použite vlastný obrázok. Ak chcete koncept uverejniť, pridajte video znova. Potom môžete znova vybrať aj moment.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

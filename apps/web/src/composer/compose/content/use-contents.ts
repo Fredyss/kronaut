@@ -32,11 +32,16 @@ function videoIds(contents: Contents): string[] {
   return [...new Set(all.flatMap((content) => (content.video === null ? [] : [content.video.id])))];
 }
 
+function savedOf({ base, customized }: Contents, channels: readonly Channel[]): Content[] {
+  return [base, ...channels.flatMap(({ id }) => customized.get(id) ?? [])];
+}
+
 type Edit = (change: (content: Content) => Content) => void;
 
 interface Shown {
   readonly target: ContentKey;
   readonly content: Content;
+  readonly saved: readonly Content[];
 }
 
 interface ContentsChange {
@@ -46,7 +51,7 @@ interface ContentsChange {
 }
 
 function useContentMedia(
-  { target, content }: Shown,
+  { target, content, saved }: Shown,
   { edit, setContents, copies }: ContentsChange,
   videos: VideosState,
 ) {
@@ -68,6 +73,8 @@ function useContentMedia(
     channelId: target,
     images,
     video: content.video,
+    hasMoment: (id) =>
+      saved.some(({ video }) => video?.id === id && video.cover?.kind === 'moment'),
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
     editVideo: (patch) =>
@@ -97,10 +104,9 @@ export function useContents(
     return { images: content.images.map((image) => image.facts), video: content.video !== null };
   };
   const choiceOf = (channel: Channel) => choiceFor(channel, mediaFor(channel.id));
+  const fits = (channel: Channel) => choiceOf(channel).kind === 'ok';
   const tabs = list.filter(
-    (channel) =>
-      selected.has(channel.id) &&
-      (choiceOf(channel).kind === 'ok' || contents.customized.has(channel.id)),
+    (channel) => selected.has(channel.id) && (fits(channel) || contents.customized.has(channel.id)),
   );
   const signatures = useSignatures(seed);
   const settings = useSettings(seed);
@@ -116,7 +122,8 @@ export function useContents(
     setContents((current) => editContent(current, target, change));
   };
 
-  const media = useContentMedia({ target, content }, { edit, setContents, copies }, videos);
+  const saved = savedOf(contents, tabs.filter(fits));
+  const media = useContentMedia({ target, content, saved }, { edit, setContents, copies }, videos);
   const scope = list.filter((channel) =>
     target === null ? selected.has(channel.id) : channel.id === target,
   );
@@ -152,7 +159,7 @@ export function useContents(
     byHand: (channel: Channel) => channel.manualOnly || seed?.byHand.has(channel.id) === true,
     unusable: list
       .filter(({ id }) => selected.has(id) && keeps(id))
-      .filter((channel) => choiceOf(channel).kind !== 'ok')
+      .filter((channel) => !fits(channel))
       .map(({ id }) => id),
   };
 }
