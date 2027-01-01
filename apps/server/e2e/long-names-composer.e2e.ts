@@ -19,14 +19,13 @@ const BEST = {
   ],
 };
 
-async function openComposer(page: Page, change: object = {}): Promise<void> {
+const TIKTOK = { id: 'tt', provider: 'tiktok', needsConsent: true };
+
+async function openComposer(page: Page, change: object = {}, other = TIKTOK): Promise<void> {
   const text = { id: 'text', name: NAME.slice(0, 60), channelCount: 1, doc: DOC };
   const signature = { id: text.id, name: text.name, doc: DOC };
   const more = { savedTextId: text.id, channelSettings: [] };
-  await routeChannels(page, [
-    { signature, insights: true, ...change },
-    { id: 'tt', provider: 'tiktok', needsConsent: true },
-  ]);
+  await routeChannels(page, [{ signature, insights: true, ...change }, other]);
   const answers = {
     brands: { items: [{ id: 'long', name: NAME, slug: 'long', archivedAt: null }] },
     groups: { items: [{ id: 'long', name: NAME, channelIds: ['ch0', 'tt'], ...more }] },
@@ -100,6 +99,18 @@ test('breaks a long channel name in the reasons why a post was not saved', async
     .last()
     .click();
   await expectReadable(page.getByRole('alert').getByText(NAME));
+});
+
+test('breaks a long channel name in the counter of a text', async ({ page }) => {
+  await openComposer(page, {}, { ...TIKTOK, provider: 'bluesky', needsConsent: false });
+  await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Hello');
+  for (const index of [0, 1]) await page.getByRole('checkbox', { name: NAME }).nth(index).check();
+  const counters = page.getByRole('listitem').filter({ hasText: /\d\/300$/ });
+  await expect(counters).toHaveCount(2);
+  for (const index of [0, 1]) {
+    await expect(counters.nth(index)).toContainText(NAME);
+    await expectReadable(counters.nth(index));
+  }
 });
 
 test('breaks a long channel name in the reasons why a channel is off', async ({ page }) => {

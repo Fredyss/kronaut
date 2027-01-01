@@ -49,7 +49,7 @@ export function Usage({ item, entries, format, list }: UsageProps) {
           <li
             key={entry.key}
             className={cn(
-              'flex items-center gap-1.5',
+              'wrap-anywhere flex items-center gap-1.5',
               entry.near && NEAR,
               entry.over && 'text-destructive',
             )}
