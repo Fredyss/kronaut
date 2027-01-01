@@ -22,6 +22,7 @@ import {
 } from '../../../flow/posts/testing.ts';
 import { close, undo } from '../../../flow/workspace-deletion/deletion.ts';
 import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
+import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { checkOriginals } from '../../../records/original-availability/stored-files.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
 import { uploadAgain as sameFile } from './testing/files.ts';
@@ -132,6 +133,22 @@ describe('whoever takes the video', () => {
     const change = () => call('PATCH', `posts/${id}`, ownerAuth, body).then(answerOf);
     expect(await clearingFirst(change)).toEqual([tally({ cleared: 1 }), 'ok']);
     expect(await now(clip)).toBe('cleared');
+  });
+});
+
+describe('the first step', () => {
+  it('takes the key of the file before the video, so it never queues for the row with a delete', async () => {
+    let before: string | undefined;
+    const counts = await whileHeld(
+      owner,
+      (trx) => lockStorageKeys(trx, [clip.key]),
+      () => run(),
+      async () => {
+        before = await now(clip);
+      },
+    );
+    expect(before).toBe('waits');
+    expect(counts).toEqual(tally({ cleared: 1 }));
   });
 });
 

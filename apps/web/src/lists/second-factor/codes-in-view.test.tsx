@@ -11,6 +11,7 @@ import {
   click,
   failure,
   KEY,
+  meIn,
   NONE,
   openPage,
   PHONE,
@@ -174,9 +175,62 @@ describe('recovery codes on the screen (AUTH-07)', () => {
   });
 });
 
+describe('another account that comes under the page (AUTH-07)', () => {
+  it('waits until the codes of the person before are saved', async () => {
+    let id = 'usr_1';
+    const { askAgain, loadPage } = openPage('/second-factor?add=passkey', {
+      ...{ factor: { ...NONE, ...RIGHT }, me: () => meIn('en', { ...NONE, ...RIGHT }, id) },
+      replies: { passkeys: () => Response.json({ id: 'pky_1', recoveryCodes: CODES }) },
+    });
+    await click('Create the passkey');
+    await screen.findByRole('heading', { name: 'Save your recovery codes' });
+    id = 'usr_2';
+    await act(askAgain);
+    expect(screen.getByRole('heading', { name: 'Save your recovery codes' })).toBeDefined();
+    expect(loadPage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    expect(loadPage).not.toHaveBeenCalled();
+    await click('Done');
+    await waitFor(() => expect(loadPage).toHaveBeenCalledTimes(1));
+  });
+
+  async function othersCodes() {
+    let me = async () => meIn('en', BOTH);
+    const { askAgain, ...page } = openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE], me: () => me() },
+      replies: {
+        'passkeys/pky_1/remove': () => Response.json({ recoveryCodes: CODES }),
+        logout: () => new Response(null, { status: 204 }),
+      },
+    });
+    await removePhone();
+    await screen.findByText(CODES[9] ?? '');
+    me = async () => meIn('en', BOTH, 'usr_2');
+    await act(askAgain);
+    me = () => new Promise(() => undefined);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    return page;
+  }
+
+  it('loads anew after them, and does not say that a session has expired', async () => {
+    const { history, loadPage } = await othersCodes();
+    await click('Done');
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith(undefined, false));
+    expect(history.location.pathname).toBe('/settings/account');
+  });
+
+  it('signs out for real while they are still there', async () => {
+    const { sent, loadPage } = await othersCodes();
+    await click('Ada');
+    await click('Sign out');
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith('/login', false));
+    expect(sent.at(-1)?.path).toBe('logout');
+  });
+});
+
 describe('signing out (AUTH-07)', () => {
   it('waits until new codes are saved, and says why', async () => {
-    const { sent } = openPage('/settings/account', {
+    const { sent, loadPage } = openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE] },
       replies: {
         'passkeys/pky_1/remove': () => Response.json({ recoveryCodes: CODES }),
@@ -191,9 +245,8 @@ describe('signing out (AUTH-07)', () => {
     expect(sent.some(({ path }) => path === 'logout')).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Sign out');
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('logout'));
-    // Leaving holds back every change until the sign-in page is there, also in the next test.
-    expect(await screen.findByLabelText('Email')).toBeTruthy();
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login', false));
+    expect(sent.at(-1)?.path).toBe('logout');
   });
 });
 

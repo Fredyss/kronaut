@@ -12,7 +12,6 @@ import { fillEvergreen } from '../../actors/evergreen/fill.ts';
 import { finishPutBack } from '../../actors/media/video/process-finish.ts';
 import { advanceSeries } from '../../actors/series/advance.ts';
 import { holdOriginals } from '../../records/original-availability/original.ts';
-import { stillDamaged } from '../../records/original-availability/stored-files.ts';
 import { restartWaits } from '../../records/original-availability/wait.ts';
 import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { isQueueFree, lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
@@ -93,18 +92,18 @@ async function untilWaiting(count: number): Promise<void> {
   });
 }
 
-// The request comes while another post changes the video's row, and after an edit that waits for that post and for a
+// The request comes while another post changes the video's row, and after a delete that waits for that post and for a
 // draft. The draft stays open until the request has ended or 5 seconds are over.
-async function afterAnEditThatWaits<T>(
+async function afterADeleteThatWaits<T>(
   mediaId: string,
   request: () => Promise<T>,
 ): Promise<T | 'waited'> {
-  let edited: Promise<unknown> | undefined;
+  let deleted: Promise<unknown> | undefined;
   const outcome = await owner.withActor(SYSTEM, async (draft) => {
     await row(mediaId)(draft).forKeyShare().execute();
     const [requested] = await owner.withActor(SYSTEM, async (post) => {
       await row(mediaId)(post).forNoKeyUpdate().execute();
-      edited = owner.withActor(SYSTEM, hold(mediaId));
+      deleted = owner.withActor(SYSTEM, hold(mediaId));
       await untilWaiting(1);
       const started = request();
       await untilWaiting(2);
@@ -113,7 +112,7 @@ async function afterAnEditThatWaits<T>(
     if (requested === undefined) throw new Error('no request');
     return await Promise.race([requested, setTimeout(5_000, 'waited' as const)]);
   });
-  await edited;
+  await deleted;
   return outcome;
 }
 
@@ -250,35 +249,10 @@ describe('an upload that turns out to be a video there already', () => {
     expect(held).toBe(false);
     expect(outcome).toBe('duplicate');
   });
-
-  it('is not queued behind an edit that waits for a draft', async () => {
-    const outcome = await afterAnEditThatWaits(first, finish);
-    expect(outcome).toBe('duplicate');
-  });
-});
-
-describe('a look at marked files that are good again', () => {
-  it('is not queued behind an edit that waits for a draft', async () => {
-    const mediaIds = [idOf(second), idOf(first)];
-    await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .updateTable('media_assets')
-        .set({ damaged_at: sql<Date>`now()` })
-        .where('id', 'in', mediaIds)
-        .execute(),
-    );
-    const store = { check: async () => ({ state: 'good' }) } as unknown as MediaStore;
-    const outcome = await afterAnEditThatWaits(second, () =>
-      db.withTenant(workspaceId, SYSTEM, (trx) =>
-        stillDamaged(trx, store, { workspaceId, mediaIds }),
-      ),
-    );
-    expect(outcome).toEqual(new Set());
-  });
 });
 
 describe('a change to all videos that wait to be cleared', () => {
-  it('is not queued behind an edit that waits for a draft', async () => {
+  it('is not queued behind a delete that waits for a draft', async () => {
     await owner.withActor(SYSTEM, (trx) =>
       trx
         .updateTable('media_assets')
@@ -286,7 +260,7 @@ describe('a change to all videos that wait to be cleared', () => {
         .where('id', 'in', [idOf(first), idOf(second)])
         .execute(),
     );
-    const outcome = await afterAnEditThatWaits(second, async () => {
+    const outcome = await afterADeleteThatWaits(second, async () => {
       await db.withTenant(workspaceId, SYSTEM, (trx) => restartWaits(trx, workspaceId));
       return 'restarted';
     });

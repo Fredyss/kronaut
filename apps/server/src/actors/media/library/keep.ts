@@ -9,7 +9,7 @@ import { MediaError } from '../errors.ts';
 import { type AssetTarget, auditMedia } from '../media-audit.ts';
 import { findLibraryAsset, LibraryAssetSchema } from '../preview.ts';
 import { ASSET_PARAMS, ASSET_PATH, assetTarget } from './asset-params.ts';
-import { lockAsset } from './library-edit.ts';
+import { lockToEdit } from './library-edit.ts';
 
 const KEEP_PATH = `${ASSET_PATH}/keep`;
 
@@ -47,7 +47,7 @@ async function setKept(
   target: AssetTarget,
   kept: boolean,
 ): Promise<void> {
-  await lockAsset(trx, target);
+  await lockToEdit(trx, target);
   const row = await trx
     .selectFrom('media_assets')
     .select(['kind', 'kept_at', ...ORIGINAL_COLUMNS])

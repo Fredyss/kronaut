@@ -338,6 +338,32 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
     return media.call(media.a, 'POST', 'posts', { body: { items }, key: randomUUID() });
   }
 
+  it('locks its video together with one whose wait it ends, in the order of the ids', async () => {
+    const [early = '', late = ''] = [await addVideo(media, file), await addVideo(media, file)].sort(
+      (a, b) => (uuidOf({ id: a }) < uuidOf({ id: b }) ? -1 : 1),
+    );
+    const { tenant } = context();
+    const row = (id: string) => sql`from media_assets where id = ${uuidOf({ id })}`;
+    await tenant((trx) =>
+      sql`update media_assets set free_since = now() where id = ${uuidOf({ id: late })}`.execute(
+        trx,
+      ),
+    );
+    let saving: Promise<Response> | undefined;
+    await tenant(async (trx) => {
+      await sql`select ${row(late)} for no key update`.execute(trx);
+      const items = [
+        { doc: doc('Main'), media: [{ mediaId: early, cover: { atMs: 1700 } }] },
+        { doc: doc('Reply'), media: [{ mediaId: late }] },
+      ];
+      saving = media.call(media.a, 'POST', 'posts', { body: { items }, key: randomUUID() });
+      await waiting(trx, 1);
+      const free = await sql`select ${row(early)} for no key update skip locked`.execute(trx);
+      expect(free.rows).toHaveLength(0);
+    });
+    expect((await saving)?.status).toBe(201);
+  });
+
   it('waits for an upload of the same picture before it holds any medium', async () => {
     const [older, clip] = [await addVideo(media, file), await addVideo(media, file)];
     const [picture = ''] = await (

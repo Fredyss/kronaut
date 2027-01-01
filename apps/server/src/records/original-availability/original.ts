@@ -56,11 +56,12 @@ export function shownOriginal(row: ShownRow): OriginalState | null {
 // For whatever starts to use the media. Waits out whoever holds a row FOR UPDATE, as a library delete does until it
 // commits, and keeps the next one waiting until this transaction ends. So an update that takes the original away has to
 // lock the row FOR UPDATE first; a plain one would pass. A video that waits to be cleared starts its wait again. A
-// deleted medium is left out.
+// deleted medium is left out. `moments` are those of the videos that a cover is taken out of.
 export async function holdOriginals(
   trx: TenantDb,
   workspaceId: string,
   assetIds: readonly string[],
+  moments: readonly string[] = [],
 ): Promise<ReadonlyMap<string, Kept | null>> {
   if (assetIds.length === 0) return new Map();
   const rows = await trx
@@ -73,6 +74,7 @@ export async function holdOriginals(
     .forKeyShare()
     .execute();
   const waiting = rows.filter((row) => row.free_since !== null).map((row) => row.id);
-  await waitAgain(trx, workspaceId, waiting);
+  const taken = moments.filter((id) => rows.some((row) => row.id === id));
+  await waitAgain(trx, workspaceId, waiting, taken);
   return new Map(rows.map((row) => [row.id, originalOf(row)]));
 }

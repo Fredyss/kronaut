@@ -101,7 +101,7 @@ export async function stillDue(
   workspaceId: string,
   video: StoredVideo,
 ): Promise<boolean> {
-  await lockVideo(trx, { workspaceId, mediaId: video.id });
+  await lockVideo(trx, { workspaceId, mediaId: video.id, key: video.key });
   const [now] = await storedVideos(trx, asking(workspaceId, [video]));
   return now?.due === true;
 }

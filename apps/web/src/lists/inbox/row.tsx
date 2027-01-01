@@ -22,7 +22,7 @@ interface RowProps {
 function Channel({ item }: { readonly item: NeedsActionItem }) {
   return (
     <p className="flex min-w-0 flex-wrap gap-x-2 text-[13px] text-muted-foreground">
-      <span className="truncate">{item.accountLabel}</span>
+      {item.accountLabel === '' ? null : <span className="truncate">{item.accountLabel}</span>}
       {item.accountHandle === null ? null : <span className="truncate">{item.accountHandle}</span>}
       <span>{providerUi(item.provider).name()}</span>
     </p>
@@ -65,11 +65,12 @@ function Status({ item, formats }: Omit<RowProps, 'workspaceId'>) {
 
 export function InboxRow({ workspaceId, item, formats }: RowProps) {
   const headingId = useId();
+  const name = item.accountLabel === '' ? providerUi(item.provider).name() : item.accountLabel;
   const reconnect = item.state === 'blocked' && item.reason !== null && RECONNECT.has(item.reason);
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 border-t py-5 first:border-t-0 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
       <div className="self-start">
-        <ChannelAvatar provider={item.provider} name={item.accountLabel} locale={formats.locale} />
+        <ChannelAvatar provider={item.provider} name={name} locale={formats.locale} />
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
         <h2 id={headingId} className="min-w-0 font-medium leading-snug">
@@ -96,7 +97,7 @@ export function InboxRow({ workspaceId, item, formats }: RowProps) {
         <StandingNotice
           workspaceId={workspaceId}
           covered={coveredBy([item])}
-          channelName={() => item.accountLabel}
+          channelName={() => name}
         />
       </div>
     </li>

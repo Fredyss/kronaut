@@ -146,7 +146,7 @@ export async function notificationItems(
       provider: payload.provider,
       reason: payload.reason,
       state: payload.state ?? null,
-      accountLabel: row.display_name,
+      accountLabel: row.display_name === '' ? null : row.display_name,
       accountHandle: row.handle,
       excerpt: row.post_id === null ? null : (excerptFor.get(row.post_id) ?? null),
     });

@@ -5,36 +5,28 @@ import { type RawBuilder, sql } from 'kysely';
 // more (PRD-020). Only the task media_clearing starts it. Whatever needs the video in between empties it.
 export const WAIT_AGAIN = { free_since: null } as const;
 
-// For whoever changes the rows of several videos that posts can use: the weaker lock on all of them first, then the
-// stronger one, both by id. So they never queue behind an edit in the library that waits for a post with these videos.
-export async function lockMediaToChange(
-  trx: TenantDb,
-  workspaceId: string,
-  mediaIds: readonly string[],
-): Promise<void> {
-  if (mediaIds.length === 0) return;
-  const videos = trx
-    .selectFrom('media_assets')
-    .select('id')
-    .where('workspace_id', '=', workspaceId)
-    .where('id', 'in', mediaIds)
-    .orderBy('id');
-  await videos.forKeyShare().execute();
-  await videos.forNoKeyUpdate().execute();
-}
-
+// For a transaction that holds all these videos FOR KEY SHARE. Those it takes moments of are locked together with those
+// whose wait ends: it locks them anyway afterwards, and one that came after the others could be out of order.
 export async function waitAgain(
   trx: TenantDb,
   workspaceId: string,
-  mediaIds: readonly string[],
+  waiting: readonly string[],
+  moments: readonly string[],
 ): Promise<void> {
-  if (mediaIds.length === 0) return;
-  await lockMediaToChange(trx, workspaceId, mediaIds);
+  if (waiting.length === 0) return;
+  await trx
+    .selectFrom('media_assets')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', 'in', [...waiting, ...moments])
+    .orderBy('id')
+    .forNoKeyUpdate()
+    .execute();
   await trx
     .updateTable('media_assets')
     .set(WAIT_AGAIN)
     .where('workspace_id', '=', workspaceId)
-    .where('id', 'in', mediaIds)
+    .where('id', 'in', waiting)
     .execute();
 }
 
@@ -47,8 +39,8 @@ const waiting = (trx: TenantDb, workspaceId: string) =>
     .orderBy('id');
 
 // Every video of the workspace that waits, so it is never held up by one that is still being converted. Whoever calls
-// it holds the workspace's row or that of its clearing settings, so no clock is started meanwhile. Its locks
-// go as in lockMediaToChange.
+// it holds the workspace's row or that of its clearing settings, so no clock is started meanwhile. The weaker lock on all
+// of them comes first, so it never queues behind a delete in the library that waits for a post with one of these videos.
 async function changeWaits(
   trx: TenantDb,
   workspaceId: string,

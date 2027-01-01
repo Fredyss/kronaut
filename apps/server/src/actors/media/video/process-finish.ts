@@ -74,25 +74,20 @@ async function recordersOf(
 }
 
 // After the upload, and in a lock that lets posts use the video: a draft with both can hold it and wait for the upload.
-// The weaker lock comes first, so the upload never queues behind an edit in the library that waits for such a draft.
-async function lockStored(trx: TenantDb, { workspaceId, id }: MediaJob, key: string) {
-  const stored = trx
-    .selectFrom('media_assets')
-    .select(['id', 'ai_generated', 'ai_locked', 'deleted_at', ...ORIGINAL_COLUMNS])
-    .where('workspace_id', '=', workspaceId)
-    .where('storage_key', '=', key)
-    .where('id', '<>', id);
-  await stored.forKeyShare().execute();
-  return await stored.forNoKeyUpdate().executeTakeFirst();
-}
-
 async function keepDuplicate(
   trx: TenantDb,
   job: MediaJob,
   key: string,
   incoming: Processing,
 ): Promise<boolean> {
-  const existing = await lockStored(trx, job, key);
+  const existing = await trx
+    .selectFrom('media_assets')
+    .select(['id', 'ai_generated', 'ai_locked', 'deleted_at', ...ORIGINAL_COLUMNS])
+    .where('workspace_id', '=', job.workspaceId)
+    .where('storage_key', '=', key)
+    .where('id', '<>', job.id)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
   if (existing === undefined) return false;
   const after = {
     ai_generated: existing.ai_generated || incoming.ai_generated,
