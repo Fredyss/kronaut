@@ -209,7 +209,7 @@ export function ChannelList({ channels, workspaceId, cardFor }: ChannelListProps
     <div className="flex flex-col gap-6">
       {groupByBrand(channels, brands).map(({ brand, items }) => (
         <section key={brand?.id ?? ''} className="flex flex-col gap-3">
-          <h2 className="font-medium text-muted-foreground text-sm">
+          <h2 className="wrap-anywhere font-medium text-muted-foreground text-sm">
             {brand === null ? m.brand_none() : brand.name}
           </h2>
           <Cards channels={items} workspaceId={workspaceId} cardFor={cardFor} />
