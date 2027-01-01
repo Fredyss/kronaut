@@ -56,7 +56,7 @@ export function useMedia(target: MediaTarget) {
     cover: video?.cover ?? null,
     setCover: (next: Cover | null) => editVideo({ cover: next }),
     patchFile,
-    maxSize: images.maxSize,
+    images,
   });
   const { locale } = useLocale();
   const [problems, setProblems] = useState<readonly string[]>([]);

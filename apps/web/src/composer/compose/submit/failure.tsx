@@ -24,6 +24,16 @@ function variantIndex(path: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+const MOMENT_PATH = /\.cover\.atMs$/;
+const FILE_GONE: ReadonlySet<string> = new Set(['media_cleared', 'media_damaged']);
+
+function detailMessage({ path, code }: { readonly path: string; readonly code: string }): string {
+  if (isStalePick({ path, code })) return composeText.compose_issue_group_changed();
+  // A moment needs the file even for a draft, so adding the video again isn't the only way out.
+  if (MOMENT_PATH.test(path) && FILE_GONE.has(code)) return composeText.compose_issue_moment_gone();
+  return issueMessage(code);
+}
+
 type ChannelName = (target: SubmitTarget | undefined) => string | null;
 
 function uploadLine({ image, cause }: SubmitError, channel: string | null): string {
@@ -136,9 +146,7 @@ export function Failure({
         <ul className="list-disc pl-5">
           {details.map((detail) => {
             const channel = channelName(detail.path);
-            const message = isStalePick(detail)
-              ? composeText.compose_issue_group_changed()
-              : issueMessage(detail.code);
+            const message = detailMessage(detail);
             return (
               <li key={`${detail.path}|${detail.code}`}>
                 {channel === null ? message : m.compose_issue_on_channel({ channel, message })}

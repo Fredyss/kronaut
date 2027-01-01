@@ -8,6 +8,7 @@ import {
   hasDamagedThumbnail,
   POSTER_TRANSFORM,
 } from '../../../records/original-availability/thumbnail.ts';
+import { holdPicturesOf } from '../labelled.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
@@ -100,6 +101,7 @@ async function keepDuplicate(
   const recorders = await recordersOf(trx, job, incoming);
   const target = { workspaceId: job.workspaceId, mediaId: existing.id };
   await recordReupload(trx, recorders, target, { before: existing, after });
+  if (incoming.ai_generated) await holdPicturesOf(trx, job.workspaceId, existing.id);
   await trx
     .updateTable('media_assets')
     .set({
