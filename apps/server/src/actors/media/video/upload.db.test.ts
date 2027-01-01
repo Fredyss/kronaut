@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
@@ -234,6 +235,24 @@ describe('complete', () => {
     expect(await jobs(media.id)).toEqual(expected);
     expect(await completed(a, media.id)).toEqual(done);
     expect(await jobs(media.id)).toEqual(expected);
+  });
+
+  it.each([
+    ['is repeated', 200, (id: string) => complete(a, id)],
+    ['gets a late part', 409, (id: string) => put(a, id, 2, new Uint8Array(TAIL))],
+  ] as const)('doesn’t wait for a post that uses the video when it %s', async (_, status, send) => {
+    const { media } = await create(a);
+    await putAll(a, media.id);
+    await completed(a, media.id);
+    const answered = await asOwner(async (post) => {
+      const used = post.selectFrom('media_assets').where('id', '=', decodeMedia(media.id));
+      await used.select('id').forKeyShare().execute();
+      return await Promise.race([
+        send(media.id).then((answer) => answer.status),
+        setTimeout(5_000),
+      ]);
+    });
+    expect(answered).toBe(status);
   });
 });
 
