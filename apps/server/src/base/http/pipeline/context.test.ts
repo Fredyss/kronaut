@@ -61,6 +61,7 @@ function fresh(restricted: boolean) {
     shared: null,
     sharedCheck: null,
     unusedReads: 0,
+    undo: [],
   };
 }
 
@@ -161,6 +162,14 @@ describe('preauthorize', () => {
     const run = { input, logger: pino({ level: 'silent' }), bound };
     await expect(execute({ ...run, ctx: scopedContext(state), state })).rejects.toThrow(
       'route probe.read used the database before authorizing',
+    );
+  });
+});
+
+describe('what has to follow a rollback', () => {
+  it('is refused on a route without the one transaction of a repeatable write', () => {
+    expect(() => context(false).onRollback(async () => undefined)).toThrow(
+      'route probe.read has no transaction to follow',
     );
   });
 });

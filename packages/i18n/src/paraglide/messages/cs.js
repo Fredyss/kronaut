@@ -75,6 +75,8 @@
 /** @typedef {{}} Compose_Add_To_QueueInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Cover_Issue_Too_LargeInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Cover_Issue_TypeInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
 /** @typedef {{}} Compose_Error_ConflictInputs */
@@ -128,6 +130,12 @@
 /** @typedef {{}} Compose_When_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, channel: NonNullable<unknown>, cost: NonNullable<unknown> }} Compose_X_CostInputs */
 /** @typedef {{ price: NonNullable<unknown>, linkPrice: NonNullable<unknown> }} Compose_X_Cost_RatesInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_By_HandInputs */
+/** @typedef {{ ratio: NonNullable<unknown> }} Cover_PartInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_PartsInputs */
+/** @typedef {{}} Cover_TitleInputs */
+/** @typedef {{}} Cover_UnavailableInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_UnusedInputs */
 /** @typedef {{}} Destination_State_Awaiting_ManualInputs */
 /** @typedef {{}} Destination_State_BlockedInputs */
 /** @typedef {{}} Destination_State_CanceledInputs */
@@ -165,11 +173,6 @@
 /** @typedef {{}} Error_UnavailableInputs */
 /** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
-/** @typedef {{}} Evergreen_CopiesInputs */
-/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
-/** @typedef {{}} Evergreen_LabelInputs */
-/** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
@@ -185,6 +188,12 @@
 /** @typedef {{}} Issue_Aspect_Out_Of_RangeInputs */
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
+/** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_Too_LargeInputs */
+/** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Too_SlowInputs */
+/** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
+/** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
@@ -405,12 +414,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
 /** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
-/** @typedef {{}} Series_ResumeInputs */
 /** @typedef {{ freq: NonNullable<unknown>, count: NonNullable<unknown>, days: NonNullable<unknown>, day: NonNullable<unknown> }} Series_RuleInputs */
-/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
-/** @typedef {{}} Series_StopInputs */
-/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
@@ -829,6 +833,14 @@ export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_
 	return /** @type {LocalizedString} */ (`První komentář je pro ${i?.channel} příliš dlouhý (${i?.count}/${i?.max})`)
 };
 
+export const compose_cover_issue_too_large = /** @type {(inputs: Compose_Cover_Issue_Too_LargeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: úvodní obrázek může mít nejvýš ${i?.max}.`)
+};
+
+export const compose_cover_issue_type = /** @type {(inputs: Compose_Cover_Issue_TypeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: formát úvodního obrázku tam nepřijmou. Použijte JPEG nebo okamžik z videa.`)
+};
+
 export const compose_date = /** @type {(inputs: Compose_DateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Datum`)
 };
@@ -1049,6 +1061,30 @@ export const compose_x_cost_rates = /** @type {(inputs: Compose_X_Cost_RatesInpu
 	return /** @type {LocalizedString} */ (`Ceny X API: ${i?.price} za příspěvek, ${i?.linkPrice} za příspěvek s odkazem.`)
 };
 
+export const cover_by_hand = /** @type {(inputs: Cover_By_HandInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tento příspěvek se v síti ${i?.network} zveřejní ručně a úvodní obrázek se nastaví tam.`)
+};
+
+export const cover_part = /** @type {(inputs: Cover_PartInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Úvodní obrázek oříznutý na ${i?.ratio}`)
+};
+
+export const cover_parts = /** @type {(inputs: Cover_PartsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Co z něj ukáže ${i?.network}:`)
+};
+
+export const cover_title = /** @type {(inputs: Cover_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úvodní obrázek`)
+};
+
+export const cover_unavailable = /** @type {(inputs: Cover_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento obrázek nejde zobrazit.`)
+};
+
+export const cover_unused = /** @type {(inputs: Cover_UnusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.network} dostane video bez tohoto úvodního obrázku.`)
+};
+
 export const destination_state_awaiting_manual = /** @type {(inputs: Destination_State_Awaiting_ManualInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Čeká, až ho zveřejníte vy`)
 };
@@ -1197,27 +1233,6 @@ export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_Type
 	return /** @type {LocalizedString} */ (`Tento typ souboru není podporovaný.`)
 };
 
-export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Poslední kopie`)
-};
-
-export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
-};
-
-export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nadčasový příspěvek`)
-};
-
-export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
-};
-
-export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
-	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyřazen: jeho vlastník už nemůže plánovat příspěvky.`);
-	return /** @type {LocalizedString} */ (`Vyřazen: kopii se nepodařilo vytvořit.`)
-};
-
 export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skrýt na týden`)
 };
@@ -1280,6 +1295,30 @@ export const issue_board_gone = /** @type {(inputs: Issue_Board_GoneInputs) => L
 
 export const issue_business_account_required = /** @type {(inputs: Issue_Business_Account_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pinterest dovoluje Kronautu zveřejňovat jen za firemní účty. Přepněte tento účet na Pinterestu na firemní a pak ho znovu připojte.`)
+};
+
+export const issue_cover_after_the_end = /** @type {(inputs: Issue_Cover_After_The_EndInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Okamžik pro úvodní obrázek je až za koncem videa. Vyberte jiný.`)
+};
+
+export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor úvodního obrázku je pro tuto síť příliš velký.`)
+};
+
+export const issue_cover_too_many_moments = /** @type {(inputs: Issue_Cover_Too_Many_MomentsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najednou jste vybrali příliš mnoho různých okamžiků pro úvodní obrázky.`)
+};
+
+export const issue_cover_too_slow = /** @type {(inputs: Issue_Cover_Too_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Získání úvodního obrázku z videa trvalo příliš dlouho. Vyberte jiný okamžik, nebo nahrajte obrázek.`)
+};
+
+export const issue_cover_type_unsupported = /** @type {(inputs: Issue_Cover_Type_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tato síť nepřijímá formát úvodního obrázku.`)
+};
+
+export const issue_cover_unreadable = /** @type {(inputs: Issue_Cover_UnreadableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento okamžik se z videa nepodařilo získat. Vyberte jiný, nebo nahrajte obrázek.`)
 };
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {
@@ -2196,14 +2235,6 @@ export const series_count = /** @type {(inputs: Series_CountInputs) => Localized
 	return /** @type {LocalizedString} */ (`Končí po ${i?.count} příspěvcích`)
 };
 
-export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Další: ${i?.when} (${i?.tz})`)
-};
-
-export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Obnovit sérii`)
-};
-
 export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
 	if (i?.freq === "daily" && countPlural === "one") return /** @type {LocalizedString} */ (`Každý den`);
@@ -2215,21 +2246,6 @@ export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedSt
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Každý měsíc, ${i?.day}. den`);
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Každé ${i?.count} měsíce, ${i?.day}. den`);
 	return /** @type {LocalizedString} */ (`Každých ${i?.count} měsíců, ${i?.day}. den`)
-};
-
-export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
-	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Pozastaveno: vlastník série už nemůže plánovat.`);
-	if (i?.state === "ended") return /** @type {LocalizedString} */ (`Série skončila.`);
-	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Pozastaveno: příspěvek se nepodařilo naplánovat.`);
-	return /** @type {LocalizedString} */ (`Série byla zastavena.`)
-};
-
-export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zastavit sérii`)
-};
-
-export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zastavit tuto sérii? Již vytvořené příspěvky zůstanou, jak jsou.`)
 };
 
 export const series_until = /** @type {(inputs: Series_UntilInputs) => LocalizedString} */ (i) => {

@@ -1,5 +1,5 @@
 import { Icon } from '../../base/ui/icon.tsx';
-import type { LibraryKind } from './queries.ts';
+import type { LibraryKind } from '../../records/media/library.ts';
 
 export function KindIcon({
   kind,

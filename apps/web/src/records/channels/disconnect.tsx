@@ -52,7 +52,7 @@ export function DisconnectConfirm(props: ConfirmProps) {
       className="flex basis-full flex-col gap-3 rounded-lg border border-destructive/40 p-3 text-sm"
     >
       <legend className="sr-only">{channelsText.channels_disconnect()}</legend>
-      <p>{channelsText.channels_disconnect_body({ name })}</p>
+      <p className="wrap-anywhere">{channelsText.channels_disconnect_body({ name })}</p>
       {ui.disconnectNote === undefined ? null : (
         <p className="text-muted-foreground">{ui.disconnectNote()}</p>
       )}

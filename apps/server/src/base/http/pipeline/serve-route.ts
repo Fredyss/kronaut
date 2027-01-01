@@ -1,10 +1,10 @@
 import type { Route } from '@kronaut/contract';
-import { bind, type TenantTarget, tenantOf } from '../caller/bind.ts';
+import { type Binding, bind, type TenantTarget, tenantOf } from '../caller/bind.ts';
 import { checkSameOrigin } from '../caller/same-host.ts';
 import { parseInput, readLimited } from '../input.ts';
 import { DEFAULT_RATE_LIMITS, limitRate } from '../rate-limit/limit.ts';
 import type { SessionInfo } from '../request.ts';
-import { createContext, preauthorize, type RequestState } from './context.ts';
+import { createContext, preauthorize, type RequestState, replaceCaller } from './context.ts';
 import { parseCookies } from './cookies.ts';
 import { dispatchRoute } from './dispatch.ts';
 import { type Execution, execute, type Outcome } from './execute.ts';
@@ -24,6 +24,7 @@ interface Authorized extends FoundRequest {
   readonly session: SessionInfo | null;
   readonly target: TenantTarget | null;
   readonly state: RequestState;
+  readonly recheckKey: (() => Promise<void>) | null;
 }
 
 interface Prepared {
@@ -35,30 +36,26 @@ interface Prepared {
   readonly raw: Uint8Array;
   readonly target: TenantTarget | null;
   readonly setCookies: readonly string[];
+  readonly recheckKey: Authorized['recheckKey'];
   readonly execution: Execution;
+}
+
+async function identify(
+  { deps, keyLookup }: Kernel,
+  { request, now, logger, matched, via, clientIp }: FoundRequest,
+  cookies: ReadonlyMap<string, string>,
+): Promise<Binding> {
+  const { route } = matched.bound;
+  const asked = { route, request, cookies, now, logger, via, clientIp, keyLookup };
+  return await bind(deps.db, route, matched.params, await deps.authenticate(deps, asked));
 }
 
 export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Response> {
   const { deps } = kernel;
-  const { request, now, logger, matched } = req;
+  const { request, now, matched } = req;
   const bound = matched.bound.route;
   const cookies = parseCookies(request.headers.get('cookie'));
-  const candidates = await deps.authenticate(deps, {
-    route: bound,
-    request,
-    cookies,
-    now,
-    logger,
-    via: req.via,
-    clientIp: req.clientIp,
-    keyLookup: kernel.keyLookup,
-  });
-  const { authn, principal, accessScope, session } = await bind(
-    deps.db,
-    bound,
-    matched.params,
-    candidates,
-  );
+  const { authn, principal, accessScope, session } = await identify(kernel, req, cookies);
   await limitRate(
     { db: deps.db, ipKey: deps.keys.rateIp, limits: deps.rateLimits ?? DEFAULT_RATE_LIMITS },
     {
@@ -81,8 +78,16 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
     shared: null,
     sharedCheck: null,
     unusedReads: 0,
+    undo: [],
   };
-  const authorized = { ...req, cookies, session, target, state };
+  const recheckKey =
+    authn.kind === 'grant'
+      ? async () => {
+          const again = await identify(kernel, req, cookies);
+          replaceCaller({ route: bound, target, now, state }, again.principal, again.accessScope);
+        }
+      : null;
+  const authorized = { ...req, cookies, session, target, state, recheckKey };
   return await finish(kernel, await prepare(kernel, authorized));
 }
 

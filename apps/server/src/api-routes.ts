@@ -13,6 +13,7 @@ import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
 import { mediaRoutes } from './actors/media/routes.ts';
 import type { Staging } from './actors/media/staging.ts';
+import { createStills } from './actors/media/stills/stills.ts';
 import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-routes.ts';
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { onboardingRoutes } from './actors/onboarding/routes.ts';
@@ -182,7 +183,11 @@ export function apiRoutes({
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
-    ...postRoutes({ providers, previews: assetPreviews(signer) }),
+    ...postRoutes({
+      providers,
+      previews: assetPreviews(signer),
+      stills: createStills({ db: http.db, store }),
+    }),
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
     ...approvalRoutes({ providers }),
