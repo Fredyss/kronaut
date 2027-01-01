@@ -28,7 +28,7 @@ export function refreshApproval(
   workspaceId: string,
   postId: string,
 ): Promise<void> {
-  // Scheduling reads the damaged files of a post again.
+  // A refusal can name a damaged file that the page shows without its note.
   void refreshPostMedia(queryClient);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: postKey(workspaceId, postId) }),
