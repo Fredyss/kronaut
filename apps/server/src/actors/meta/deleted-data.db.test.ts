@@ -153,12 +153,14 @@ async function linksOf(destinationId: string) {
 }
 
 // A person's save holds one destination, the deletion waits for it, and then the save goes on.
+// Of two that block each other, Postgres ends the one that looks first. The person waits longer, so that is the run.
 function whileSaving<T>(destinationId: string, run: () => Promise<T>, next: RawBuilder<unknown>) {
   let saving: TenantDb | undefined;
   return whileHeld(
     fixture.owner,
     async (trx) => {
       saving = trx;
+      await sql`set local deadlock_timeout = '1min'`.execute(trx);
       await sql`select 1 from post_destinations where id = ${destinationId} for update`.execute(
         trx,
       );
