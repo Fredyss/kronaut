@@ -58,7 +58,7 @@ async function ok(...args: string[]): Promise<string> {
 }
 
 function keys(appId: string) {
-  return fixture.db.withActor(SYSTEM, (trx) => loadSigningKeys(trx, fixture.keyring, appId));
+  return fixture.brokerDb.withActor(SYSTEM, (trx) => loadSigningKeys(trx, fixture.keyring, appId));
 }
 
 function keyRow(appId: string, kid: string) {
@@ -166,7 +166,7 @@ describe('provider app keys CLI', () => {
 
     const refused = await cli('provider-app', 'key', 'delete', appId, oldKid);
     expect(refused.code).toBe(1);
-    expect(output.at(-1)).toContain('still signs for connected credentials');
+    expect(output.at(-1)).toContain('still signs for the credentials of channels');
     expect(await keyRow(appId, oldKid)).toMatchObject({ status: 'retiring' });
 
     await fixture.owner.withActor(SYSTEM, (trx) =>
@@ -249,7 +249,7 @@ describe('provider app keys CLI', () => {
       );
       expect(row).toMatchObject({ provider, instance_host: '', client_id: clientId });
       expect(row.client_secret_ciphertext?.toString('utf8')).not.toContain(secret);
-      const loaded = await fixture.db.withActor(SYSTEM, (trx) =>
+      const loaded = await fixture.brokerDb.withActor(SYSTEM, (trx) =>
         loadProviderApp(trx, fixture.keyring, { id: appId }, { publicBaseUrl: PUBLIC_URL }),
       );
       expect(loaded?.app.clientSecret).toBe(secret);
@@ -290,7 +290,7 @@ describe('provider app keys CLI', () => {
     expect(row.bot_token_ciphertext?.equals(row.client_secret_ciphertext ?? Buffer.alloc(0))).toBe(
       false,
     );
-    const loaded = await fixture.db.withActor(SYSTEM, (trx) =>
+    const loaded = await fixture.brokerDb.withActor(SYSTEM, (trx) =>
       loadProviderApp(trx, fixture.keyring, { id: appId }, { publicBaseUrl: PUBLIC_URL }),
     );
     expect(loaded?.app).toMatchObject({ clientSecret: secret, botToken: token });

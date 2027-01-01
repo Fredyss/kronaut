@@ -6,7 +6,7 @@ import { logExists, type ReadLogs, readLog } from '../../infrastructure/deletion
 import { dataDir, locale, messages, stderrLogger, withDatabase } from './context.ts';
 import { type DeletionsReview, reviewDeletions } from './deletions.ts';
 import { CommandError, UsageError } from './errors.ts';
-import { moment } from './format.ts';
+import { moment, section } from './format.ts';
 
 type Logs = ReadLogs & { readonly live: LogHead | null };
 
@@ -38,11 +38,6 @@ function sinceOf(value: string | undefined): Temporal.Instant | null {
   } catch {
     throw new UsageError((m) => m.deletions_since_invalid({}));
   }
-}
-
-function section(title: string, lines: readonly string[]): string {
-  const shown = lines.length === 0 ? [messages.deletions_none({})] : lines;
-  return [title, ...shown.map((line) => `  ${line}`)].join('\n');
 }
 
 function noted(line: string, note: string | null): string {

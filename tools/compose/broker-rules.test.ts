@@ -162,6 +162,7 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
   });
 
   it('fails when a KEK, the owner login or the operator login goes where it should not', () => {
+    expect(secret('app', 'kek_1')).toEqual(['app mounts kek_1']);
     expect(secret('media', 'kek_2')).toEqual(['media mounts kek_2']);
     expect(secret('app', 'migration_database_url')).toHaveLength(1);
     expect(secret('app', 'operator_database_url')).toHaveLength(1);

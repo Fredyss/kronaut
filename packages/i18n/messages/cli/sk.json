@@ -78,7 +78,7 @@
       }
     }
   ],
-  "key_in_use": "kľúč {kid} ešte podpisuje prístupové údaje pripojených kanálov; pred zmazaním kľúča ich musíte znova pripojiť alebo odpojiť",
+  "key_in_use": "kľúč {kid} ešte podpisuje prístupové údaje kanálov; zmazať ho môžete, až keď tieto kanály znova pripojíte alebo keď budú 30 dní odpojené",
   "expected_one_archive": "zadajte práve jeden súbor archívu",
   "backup_mode": "očakáva sa `backup run` alebo `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME musí mať tvar HH:MM (24-hodinový čas)",
@@ -199,7 +199,7 @@
   "deletions_file_unreadable": "súbor {path} sa nedá prečítať",
   "deletions_receipts": "Natrvalo odstránené:",
   "deletions_closed": "Zatvorené, ešte neodstránené:",
-  "deletions_none": "nič",
+  "list_none": "nič",
   "deletions_after": "{id}, odstráni sa po {date}",
   "deletions_undone": "podľa záznamu zrušené",
   "deletions_unconfirmed": "nepotvrdené, najprv overte",
@@ -212,5 +212,10 @@
   "deletions_repeat": "Po obnove ich zopakujte týmito príkazmi v tomto poradí. Kým nepridáte --yes, každý len povie, čo by urobil:",
   "deletions_log_incomplete": "Záznam o odstráneniach na tomto serveri nesiaha po prvé odstránenie. Staršie môžu byť len v kópii pri zálohách: pridajte --file <priečinok so zálohami>/{file}",
   "deletions_line_unreadable": "{path}: riadok {line} sa nedá prečítať",
-  "restore_deletions": "čo sa odstránilo po zálohe, je späť. Po `kronaut migrate` a pred `kronaut release` spustite `kronaut deletions list`, a ak je dátový zväzok nový, pridajte --file <priečinok so zálohami>/{file}. Odstránenie, ktoré niekto zrušil až po zálohe, môžete znova zrušiť do {date}, aj keď je uverejňovanie pozastavené"
+  "restore_deletions": "čo sa odstránilo po zálohe, je späť. Po `kronaut migrate` a pred `kronaut release` spustite `kronaut deletions list`, a ak je dátový zväzok nový, pridajte --file <priečinok so zálohami>/{file}. Odstránenie, ktoré niekto zrušil až po zálohe, môžete znova zrušiť do {date}, aj keď je uverejňovanie pozastavené",
+  "broker_review_webhooks": "Webhooky podľa servera, na ktorý idú (celú adresu ukazujú Nastavenia → Webhooky):",
+  "broker_review_shorteners": "Skracovače odkazov podľa adresy, na ktorú ide ich kľúč:",
+  "broker_review_server_apps": "Serverové aplikácie:",
+  "broker_review_own_apps": "Vlastné aplikácie pracovných priestorov:",
+  "broker_review_incomplete": "niektoré pracovné priestory sa nepodarilo prečítať, takže zoznam vyššie nie je úplný; ktoré to sú, píše sa v riadkoch pred ním"
 }

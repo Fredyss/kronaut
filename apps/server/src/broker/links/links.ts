@@ -1,6 +1,6 @@
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { readClicks } from '../../broker-steps/shorten/clicks.ts';
 import { type LinkMakerDeps, makeLinks } from '../../broker-steps/shorten/make-links.ts';
-import { readClicks } from '../../records/short-links/clicks.ts';
 
 const JOB_BUDGET_MS = 30_000;
 

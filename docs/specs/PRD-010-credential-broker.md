@@ -122,7 +122,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 | `provider_app_keys` | nobody at runtime; the operator | the sealed columns | nothing |
 | `link_shorteners` | everything | the sealed columns | nothing |
 | `short_links` | everything | nothing hidden | nothing |
-| `webhook_endpoints` | insert, delete, `url`, the secret columns, `previous_secret_expires_at` | the sealed columns | `description`, `events`, `enabled`, `disabled_reason`, failure counters (the broker resets these with the URL) |
+| `webhook_endpoints` | insert, delete, `url`, the secret columns, `previous_secret_expires_at` | the sealed columns | `description`, `events`, `enabled`, `disabled_reason`, `paused_at` (a person confirms the webhook after a restore), `updated_at`, failure counters (the broker resets these with the URL) |
 | `destination_sends` (new) | everything | `provider_state` | nothing |
 | `destination_resends` (new) | everything | everything | nothing |
 | `destination_covers` (new, ADR-0129) | the tries, the times, the doubt, a cover that waits, and any change to one that has ended, besides `told_at` | nothing hidden | `state` and `reason` to end one that waits, `ends_as` during a try, `told_at`; a new row only for a cover that has ended, of a video that was never found |
