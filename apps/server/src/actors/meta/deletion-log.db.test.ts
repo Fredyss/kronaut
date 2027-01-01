@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { appendFile, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
@@ -168,6 +168,15 @@ function deletedAfterTheBackup(...channelIds: string[]): Promise<void> {
   return log.note({ kind: 'channel.data_deleted', ...entry });
 }
 
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+async function deletedDaysAgo(id: string, ...days: number[]): Promise<void> {
+  for (const day of days) {
+    const entry = { workspaceId, requestId: randomUUID(), deletedAt: daysAgo(day) };
+    await log.note({ kind: 'channel.data_deleted', ...entry, channelIds: [id] });
+  }
+}
+
 function kronaut(...args: string[]): Promise<{ code: number; out: string; err: string }> {
   const env = {
     PATH: process.env.PATH ?? '',
@@ -315,19 +324,23 @@ describe('kronaut deletions list', () => {
     expect(out.match(/channel delete-data/g)).toHaveLength(1);
   });
 
+  it('shows the latest of two deletions of one channel, in whichever order they were written', async () => {
+    const [first, second] = [await channel(), await channel()];
+    await deletedDaysAgo(first.id, 30, 3);
+    await deletedDaysAgo(second.id, 3, 30);
+    const out = await list();
+    const shown = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
+      new Date(daysAgo(3)),
+    );
+    for (const { id } of [first, second]) {
+      expect(out).toContain(`${id} (facebook) in ${workspaceId}, deleted on ${shown}`);
+    }
+  });
+
   it('marks a deletion older than the audit log, which may have forgotten it', async () => {
     const [old, recent] = [await channel(), await channel()];
-    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-    await log.ensure();
-    for (const [{ id }, days] of [
-      [old, 401],
-      [recent, 399],
-      [recent, 402],
-    ] as const) {
-      const line = { entry: randomUUID(), at: daysAgo(0), deletedAt: daysAgo(days), workspaceId };
-      const wiped = { kind: 'channel.data_deleted', requestId: randomUUID(), channelIds: [id] };
-      await appendFile(log.path, `${JSON.stringify({ ...line, ...wiped })}\n`);
-    }
+    await deletedDaysAgo(old.id, 401);
+    await deletedDaysAgo(recent.id, 399, 402);
     const out = await list();
     expect(out).toMatch(new RegExp(`${old.id} .*so long ago that the database may have forgotten`));
     expect(out).toContain(`${commandFor(old.id)}  # unconfirmed, check first`);

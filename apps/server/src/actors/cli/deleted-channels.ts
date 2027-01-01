@@ -59,6 +59,7 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
   return rows.map((row) => ({ ...row, workspaceId, at, recent }));
 }
 
+// Each channel once, with its latest deletion.
 export async function channelsBack(
   db: Database,
   entries: readonly LoggedWipe[],
@@ -66,7 +67,10 @@ export async function channelsBack(
   const found = new Map<string, ChannelBack>();
   for (const entry of entries) {
     for (const channel of await unknownTo(db, entry)) {
-      if (!found.get(channel.id)?.recent) found.set(channel.id, channel);
+      const other = found.get(channel.id);
+      if (other === undefined || Temporal.Instant.compare(channel.at, other.at) > 0) {
+        found.set(channel.id, channel);
+      }
     }
   }
   return [...found.values()];
