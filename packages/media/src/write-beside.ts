@@ -6,6 +6,8 @@ import { isErrno, lstatOrNull } from './stat-or-null.ts';
 const FILE_MODE = 0o640;
 
 export const TEMPORARY_NAME = /^[0-9a-f]{32}$/;
+// Of a plain copy for a video tool, so the end of the change-over doesn't wait for it.
+export const LENT_PREFIX = 'lent-';
 
 async function writeAll(handle: FileHandle, chunk: Uint8Array): Promise<void> {
   let offset = 0;
@@ -43,9 +45,10 @@ export async function writeBeside<T>(
   tmpDir: string,
   chunks: AsyncIterable<Uint8Array>,
   place: (tmpPath: string) => Promise<T>,
+  { prefix = '', mode }: { readonly prefix?: string; readonly mode?: number } = {},
 ): Promise<T> {
-  const tmpPath = join(tmpDir, randomBytes(16).toString('hex'));
-  await writeNew(tmpPath, chunks);
+  const tmpPath = join(tmpDir, `${prefix}${randomBytes(16).toString('hex')}`);
+  await writeNew(tmpPath, chunks, mode);
   try {
     return await place(tmpPath);
   } finally {

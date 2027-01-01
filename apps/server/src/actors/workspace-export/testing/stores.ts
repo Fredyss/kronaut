@@ -10,6 +10,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     has: unused,
     check: async () => ({ state: 'good', form: 'newest' }),
     allowsPlain: async () => true,
+    formAt: unused,
     renew: unused,
     list: unused,
     arrivedAt: unused,

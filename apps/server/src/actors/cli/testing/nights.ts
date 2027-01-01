@@ -23,6 +23,7 @@ export type Last = ReadonlyMap<string, MediaCopy>;
 interface Night {
   readonly to?: string;
   readonly room?: boolean | 'for what can’t wait';
+  // The versions of the media key that the database names.
   readonly versions?: readonly number[];
   readonly beforeCopying?: () => Promise<void>;
   readonly lastRunDay?: number;
@@ -58,13 +59,18 @@ export async function nights() {
   const hashes = new Map<string, Uint8Array>();
   const damaged = new Set<string>();
   const unreadable = new Set<string>();
+  const broken = new Set<string>();
 
   const files = storedFilesIn(mediaDir);
   const opened: { readonly bytesRead: number }[] = [];
   const watched: StoredFiles = {
     ...files,
+    async stat(key) {
+      if (broken.has(key)) throw new Error('EIO');
+      return await files.stat(key);
+    },
     async open(key) {
-      if (unreadable.has(key)) throw new Error('EIO');
+      if (unreadable.has(key) || broken.has(key)) throw new Error('EIO');
       const file = await files.open(key);
       if (file !== null) opened.push(file.stream as ReadStream);
       return file;
@@ -86,10 +92,12 @@ export async function nights() {
     const staging = await stageCopies(backupDir, logger);
     const run = {
       stagingDir: staging.dir,
-      ...{ backupDir, last, recipient: to, encrypter: backupEncrypter(to) },
+      ...{ backupDir, recipient: to, encrypter: backupEncrypter(to) },
+      last: new Map(last),
       files: watched,
       known: {
-        ...{ recipient: to, versions },
+        recipient: to,
+        knowsKey: async (version: number) => versions.has(version),
         async rowsOf(keys: readonly string[]) {
           if (options.isDatabaseGone) throw new Error('database gone');
           return new Map(
@@ -118,11 +126,13 @@ export async function nights() {
       for (const key of failed) run.unsafe.add(key);
     }
     await staging.discard();
-    return { copies, counts, replaced: run.replaced, unsafe: run.unsafe };
+    return { copies, counts, replaced: run.replaced, unsafe: run.unsafe, left: run.last };
   }
 
   return {
-    ...{ work, backupDir, identity, logs, damaged, unreadable, livePath, sourceFor, night },
+    ...{ work, backupDir, identity, logs, livePath, sourceFor, night },
+    // The rows call these damaged, the disk doesn’t read those, and can’t even look at the last.
+    ...{ damaged, unreadable, broken },
     pathOf: (copy: MediaCopy) =>
       join(backupDir, 'media-copies', copy.name.slice(0, 2), `${copy.name}.age`),
     // How much of the stored files was read since the last call.

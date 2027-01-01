@@ -50,8 +50,9 @@ async function openCommand(args: readonly string[]): Promise<void> {
   const { out } = values;
   if (out === undefined) throw new UsageError((m) => m.option_required({ option: '--out' }));
   const deps = { mediaKeysDir: mediaKeysDir(process.env), logger: stderrLogger };
-  const count = await openFiles(deps, from, out);
-  process.stdout.write(`${messages.media_open_done({ count, out })}\n`);
+  const { files, kept } = await openFiles(deps, from, out);
+  process.stdout.write(`${messages.media_open_done({ count: files, out })}\n`);
+  if (kept > 0) process.stdout.write(`${messages.media_open_kept({ count: kept })}\n`);
 }
 
 export async function mediaCommand(args: readonly string[]): Promise<void> {

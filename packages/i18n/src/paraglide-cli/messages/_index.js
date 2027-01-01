@@ -88,6 +88,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_ModeInputs */
 /** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
 /** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
@@ -1472,6 +1473,22 @@ export const media_open_failed = /** @type {((inputs: Media_Open_FailedInputs, o
 	if (locale === "sk") return __sk.media_open_failed(inputs)
 	if (locale === "cs") return __cs.media_open_failed(inputs)
 	return __en.media_open_failed(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} media file was there already and stays as it is" |
+* | * | "{count} media files were there already and stay as they are" |
+*
+* @param {Media_Open_KeptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_open_kept = /** @type {((inputs: Media_Open_KeptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Open_KeptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_open_kept(inputs)
+	if (locale === "cs") return __cs.media_open_kept(inputs)
+	return __en.media_open_kept(inputs)
 });
 /**
 * | output |

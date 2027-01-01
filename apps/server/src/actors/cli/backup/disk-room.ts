@@ -2,7 +2,7 @@ import type { StoredFiles } from '@kronaut/media';
 import type { Logger } from 'pino';
 import { CommandError } from '../errors.ts';
 import { gigabytes } from '../format.ts';
-import { listMedia, logUnreadable } from './live-media.ts';
+import { listMedia } from './live-media.ts';
 import { isIntact } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 
@@ -34,7 +34,8 @@ async function planCopies({ backupDir, files, last, logger }: RoomNeeds): Promis
   const copies = new Map<string, number>();
   let allBytes = 0;
   for (const key of keys) {
-    const live = await files.stat(key).catch(logUnreadable(logger, key));
+    // One that can't be looked at is left to the copying, which knows whether it is a damaged one.
+    const live = await files.stat(key).catch(() => null);
     if (live === null) continue;
     allBytes += live.bytes;
     const copy = last.get(key);

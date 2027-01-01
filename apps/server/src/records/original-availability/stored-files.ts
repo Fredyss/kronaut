@@ -250,9 +250,9 @@ async function isGoodAgain(
 }
 
 // The same answer for a request that only shows it, and here a good file loses its mark, unless it isn't under the newest
-// key: then the daily look encrypts it. The files are read outside a
-// transaction, so many people who look at one damaged file don't use up the connections to the database. Each good one
-// has a transaction of its own, so nobody waits for a row with another one in hand.
+// key: then the daily job encrypts it. The files are read outside a transaction, so many people who look at one damaged
+// file don't use up the connections to the database. Each good one has a transaction of its own, so nobody waits for a
+// row with another one in hand.
 export async function damagedAmong(
   ctx: Pick<RequestContext, 'tenant'>,
   store: MediaStore,
@@ -263,9 +263,10 @@ export async function damagedAmong(
 ): Promise<ReadonlySet<string>> {
   const damaged = new Set<string>();
   for (const file of marked) {
-    const { state } = await store.check(file.key, file.sha256);
+    const found = await store.check(file.key, file.sha256);
     const good =
-      state === 'good' && (await ctx.tenant((trx) => isGoodAgain(trx, store, workspaceId, file)));
+      found.state === 'good' &&
+      (await ctx.tenant((trx) => isGoodAgain(trx, store, workspaceId, file)));
     if (!good) damaged.add(file.id);
   }
   return damaged;

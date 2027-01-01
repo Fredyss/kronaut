@@ -26,8 +26,10 @@ describe('openFolder', () => {
     await writeFile(join(root, 'media', TWO), await readFile(join(root, 'media', 'ff', TWO)));
     await rm(join(root, 'media', 'ff'), { recursive: true });
     await writeFile(join(root, 'media', THREE), 'plain already');
+    await writeFile(join(root, 'media', 'ab'.repeat(32)), '');
     await writeFile(join(root, 'media', 'notes.txt'), 'x');
-    expect(await open()).toEqual({ files: 3, failed: new Map() });
+    expect(await open()).toEqual({ files: 4, kept: 0, failed: new Map() });
+    expect(await open()).toEqual({ files: 0, kept: 4, failed: new Map() });
     expect(await readFile(join(root, 'plain', ONE))).toEqual(big);
     expect((await readFile(join(root, 'plain', TWO))).toString()).toBe('two');
     expect((await readFile(join(root, 'plain', THREE))).toString()).toBe('plain already');
@@ -47,7 +49,19 @@ describe('openFolder', () => {
     expect(await readdir(join(root, 'plain'))).toEqual([TWO]);
     await mkdir(join(root, 'plain'), { recursive: true });
     await writeFile(join(root, 'plain', TWO), 'mine');
-    expect([...(await open()).failed.keys()].sort()).toEqual([ONE, TWO]);
+    const second = await open();
+    expect([second.files, second.kept, [...second.failed.keys()]]).toEqual([0, 1, [ONE]]);
+    expect(await readdir(join(root, 'plain'))).toEqual([TWO]);
     expect((await readFile(join(root, 'plain', TWO))).toString()).toBe('mine');
+  });
+
+  it('never takes an encrypted file for one that it wrote, as in one and the same folder', async () => {
+    await putBytes(createLocalStore(join(root, 'media'), TEST_SEALING), ONE, Buffer.from('one'));
+    const folder = join(root, 'media', '0a');
+    const { files, kept, failed } = await openFolder({
+      ...{ from: folder, to: folder, keys: TEST_SEALING.keys },
+    });
+    expect([files, kept, [...failed.keys()]]).toEqual([0, 0, [ONE]]);
+    expect(failed.get(ONE)?.message).toContain('not a plain one');
   });
 });

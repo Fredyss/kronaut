@@ -32,8 +32,13 @@ exists() {
   [ -e "$dir/$1" ]
 }
 
+# Under another name first: a full disk would leave a part of a secret, and the next run would keep it as a good one.
 write() {
-  printf '%s\n' "$2" > "$dir/$1"
+  if ! { printf '%s\n' "$2" > "$dir/.new" && mv "$dir/.new" "$dir/$1"; }; then
+    rm -f "$dir/.new"
+    echo "error: cannot write $1. Is the disk full?" >&2
+    exit 1
+  fi
   echo "created $1"
 }
 
@@ -91,7 +96,11 @@ add_media_key=$(cat <<'EOF'
   fi
   version=$((${newest:-0} + 1))
   umask 077
-  printf "%s\n" "$key" > "$version"
+  if ! { printf "%s\n" "$key" > .new && mv .new "$version"; }; then
+    rm -f .new
+    echo "error: cannot write media_keys/$version. Is the disk full?" >&2
+    exit 1
+  fi
   echo "created media_keys/$version"
 EOF
 )

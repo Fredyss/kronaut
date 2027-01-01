@@ -10,9 +10,11 @@ import { linkNew, writeBeside } from './write-beside.ts';
 
 type Wrong = { readonly state: 'damaged' } | { readonly state: 'away'; readonly cause: unknown };
 
-// The right bytes under the newest key or an older one, or not encrypted at all.
-export type FileCheck =
-  { readonly state: 'good'; readonly form: 'newest' | 'older' | 'plain' } | Wrong;
+// Under the newest key or an older one, or not encrypted at all.
+export type FileForm = 'newest' | 'older' | 'plain';
+
+// Good means the right bytes.
+export type FileCheck = { readonly state: 'good'; readonly form: FileForm } | Wrong;
 
 // Left: whoever was asked said no, or the file went away meanwhile.
 export type Renewal =
@@ -68,7 +70,7 @@ export async function lookAt(
 }
 
 // A process that is still on an older key leaves the files of a newer one as they are.
-export function formOf({ keys }: Sealing, version: number | null): 'newest' | 'older' | 'plain' {
+export function formOf({ keys }: Sealing, version: number | null): FileForm {
   if (version === null) return 'plain';
   return version >= keys.newest.version ? 'newest' : 'older';
 }

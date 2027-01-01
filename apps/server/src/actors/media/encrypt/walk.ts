@@ -12,9 +12,14 @@ const task = CRON_TASKS.mediaEncrypt;
 interface Run {
   readonly deps: FolderDeps;
   readonly signal: AbortSignal;
+  readonly which: Which;
   readonly counts: Record<'files' | 'encrypted' | 'damaged' | 'away' | 'failed', number>;
   full: boolean;
 }
+
+// Every file, or those whose first bytes don't say that they are under the newest key: a file that can't be read has to
+// be marked.
+export type Which = 'all' | 'behind';
 
 export interface EncryptResult {
   // Where the next run goes on, or null at the end.
@@ -24,12 +29,20 @@ export interface EncryptResult {
   readonly detail: string;
 }
 
+async function isDue({ which, deps }: Run, key: string): Promise<boolean> {
+  return which === 'all' || (await deps.store.formAt(key)) !== 'newest';
+}
+
 // False when the time or the disk space is over. A file that fails doesn't keep the others from their turn.
 async function handled(run: Run, file: ListedFile): Promise<boolean> {
   const { deps, signal, counts } = run;
   if (signal.aborted) return false;
   if (!isExpected(file)) return true;
   try {
+    if (!(await isDue(run, file.key))) {
+      counts.files += 1;
+      return true;
+    }
     const state = await renewFile(deps, file, signal);
     counts.files += 1;
     if (state !== 'current' && state !== 'left') counts[state] += 1;
@@ -49,7 +62,7 @@ async function handled(run: Run, file: ListedFile): Promise<boolean> {
 // the wrong one, and nothing is marked.
 export async function encryptFiles(
   deps: FolderDeps,
-  from: FilePlace | null,
+  { from, which }: { readonly from: FilePlace | null; readonly which: Which },
   signal: AbortSignal,
 ): Promise<EncryptResult> {
   const counts = { files: 0, encrypted: 0, damaged: 0, away: 0, failed: 0 };
@@ -61,7 +74,7 @@ export async function encryptFiles(
     if (!signal.aborted) throw err;
     return { next: from ?? { workspaceId: '', key: '' }, failed: null, detail: detail() };
   }
-  const run: Run = { deps: { ...deps, store }, signal, counts, full: false };
+  const run: Run = { deps: { ...deps, store }, signal, which, counts, full: false };
   const walk = {
     deps,
     task,

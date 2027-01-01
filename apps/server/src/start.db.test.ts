@@ -184,7 +184,7 @@ describe('startServer', () => {
         async () =>
           expect(await lastRun(CRON_TASKS.mediaEncrypt)).toMatchObject({
             outcome: 'ok',
-            detail: '{"done":true}',
+            detail: expect.stringMatching(/"done":true|"failed":0/),
           }),
         { timeout: 10_000, interval: 100 },
       );

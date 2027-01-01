@@ -1,5 +1,17 @@
+import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buffer } from 'node:stream/consumers';
@@ -172,6 +184,39 @@ describe('a server that is still on an older key', () => {
   it('is told apart by the one on the newer key', async () => {
     await putOlder();
     expect(await store.check(KEY, SHA256)).toEqual({ state: 'good', form: 'older' });
+  });
+});
+
+describe('the first bytes of a file', () => {
+  it.each([
+    ['plain', putPlain, 'plain'],
+    ['under an older key', putOlder, 'older'],
+    ['under the newest key', () => store.put(KEY, BYTES, SHA256), 'newest'],
+    ['plain with other bytes', () => putPlain(randomBytes(20)), 'plain'],
+    ['empty', () => putPlain(Buffer.alloc(0)), null],
+    ['not there', async () => undefined, null],
+  ] as const)('say that it is %s', async (_name, put, form) => {
+    await put();
+    expect(await store.formAt(KEY)).toBe(form);
+  });
+
+  it('say nothing when they are cut off, and nothing about what is no file', async () => {
+    await putOlder();
+    await truncate(pathOf(), 20);
+    expect(await store.formAt(KEY)).toBeNull();
+    await rm(pathOf());
+    await mkdir(pathOf());
+    expect(await store.formAt(KEY)).toBeNull();
+  });
+
+  it('are not read through a link, and a pipe keeps nobody waiting', async () => {
+    await putPlain(BYTES);
+    await rename(pathOf(), `${pathOf()}.kept`);
+    await symlink(`${pathOf()}.kept`, pathOf());
+    expect(await store.formAt(KEY)).toBeNull();
+    await rm(pathOf());
+    execFileSync('mkfifo', [pathOf()]);
+    expect(await store.formAt(KEY)).toBeNull();
   });
 });
 

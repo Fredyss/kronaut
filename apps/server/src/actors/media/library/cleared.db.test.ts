@@ -3,10 +3,11 @@ import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { storedFilesIn } from '@kronaut/media';
 import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { collectMedia } from '../gc.ts';
 import { mediaGetRoute } from '../routes.ts';
@@ -149,6 +150,26 @@ describe('downloading a stored file', () => {
     const read = mediaGetRoute.response.parse(await (await get(image, '')).json());
     expect(read.original).toBe('stored');
     expect(read.previewUrl).toContain(key);
+  });
+
+  it.each([
+    ['', false],
+    [', also with a mark', true],
+  ])('is refused for a plain file that nobody is served%s', async (_also, marked) => {
+    const image = await fx.ingest(a, pngFixture({ width: marked ? 13 : 12, height: 5 }));
+    const { key, file } = await damage(image);
+    await fx.store.delete(key);
+    await storedFilesIn(fx.root).putUnchecked(key, file);
+    if (!marked) {
+      await tenant((trx) =>
+        sql`update media_assets set damaged_at = null where storage_key = ${key}`.execute(trx),
+      );
+    }
+    const allows = vi.spyOn(fx.store, 'allowsPlain').mockResolvedValue(false);
+    onTestFinished(() => allows.mockRestore());
+    await expectError(await get(image, '/download'), 409, 'media_damaged');
+    allows.mockResolvedValue(true);
+    expect((await get(image, '/download')).status).toBe(200);
   });
 
   it('is refused until the upload is converted', async () => {

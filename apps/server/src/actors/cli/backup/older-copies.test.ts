@@ -16,7 +16,10 @@ function copyOf(sha256: Buffer, mediaSeal?: string): MediaCopy {
   };
 }
 
-const known = (versions: number[]) => ({ recipient: RECIPIENT, versions: new Set(versions) });
+const known = (versions: number[]) => ({
+  recipient: RECIPIENT,
+  knowsKey: async (version: number) => versions.includes(version),
+});
 
 describe('an older copy of a file that was encrypted since', () => {
   const [first, second] = [newMark(1), newMark(2)];
@@ -53,21 +56,26 @@ describe('an older copy of a file that was encrypted since', () => {
       { last: copyOf(OTHER, first), mark: newMark(1), media: known([1]) },
       null,
     ],
+    [
+      'plain, of a file under no known key',
+      { last: copyOf(PHOTO), mark: second, media: known([1]) },
+      null,
+    ],
     ['under a newer key', { last: copyOf(OTHER, second), mark: first, media: known([1, 2]) }, null],
     [
       'encrypted, while the file is plain',
       { last: copyOf(OTHER, first), mark: undefined, media: known([1]) },
       null,
     ],
-  ])('that is %s', (_name, { last, mark, media, ...row }, expected) => {
+  ])('that is %s', async (_name, { last, mark, media, ...row }, expected) => {
     const live = { sha256: PHOTO, ...row, mediaSeal: mark };
-    expect(rewrittenSince(last, live, media)).toBe(expected);
+    expect(await rewrittenSince(last, live, media)).toBe(expected);
   });
 
-  it('says nothing for a copy under another backup key', () => {
+  it('says nothing for a copy under another backup key', async () => {
     const last = { ...copyOf(PHOTO), name: copyName('age1other', KEY, PHOTO) };
     const live = { sha256: PHOTO, mediaSeal: newMark(1) };
-    expect(rewrittenSince(last, live, known([1]))).toBeNull();
+    expect(await rewrittenSince(last, live, known([1]))).toBeNull();
   });
 });
 

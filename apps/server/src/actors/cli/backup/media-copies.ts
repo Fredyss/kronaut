@@ -109,10 +109,12 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
   const root = copiesDir(backupDir);
   await makeDir(root);
   const dir = await mkdtemp(join(root, STAGING_PREFIX));
+  // By name only: there can be several hundred thousand, and their paths would take most of the memory of a run.
   const placed: string[] = [];
+  let listed: string | undefined;
   const place = async (name: string, isNew: boolean): Promise<void> => {
     await makeDir(shardDir(backupDir, name));
-    if (isNew) placed.push(copyPath(backupDir, name));
+    if (isNew) placed.push(name);
     await moveFile(join(dir, `${name}${COPY_SUFFIX}`), copyPath(backupDir, name));
   };
   // The next run reads the copy that stays and tries again, so it must not cost the backup of the database.
@@ -134,10 +136,10 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
     // list would stop the clean-up, while a list without an archive goes with the next rotation.
     async publish(list, replaced) {
       await linkFile(list.from, list.to).catch((error: unknown) => {
-        if (!isErrno(error, 'EEXIST')) placed.push(list.to);
+        if (!isErrno(error, 'EEXIST')) listed = list.to;
         throw error;
       });
-      placed.push(list.to);
+      listed = list.to;
       const failed: string[] = [];
       for (const file of await readdir(dir)) {
         const name = file.slice(0, -COPY_SUFFIX.length);
@@ -154,10 +156,12 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
     // another run may already count on these copies. It knows them by the list, which goes last.
     async undo(archive, requireLock) {
       if (!(await isGone(archive))) return;
-      for (const path of placed.reverse()) {
+      const take = async (path: string): Promise<void> => {
         await requireLock();
         await tryRemove(path, logger);
-      }
+      };
+      for (const name of placed.reverse()) await take(copyPath(backupDir, name));
+      if (listed !== undefined) await take(listed);
     },
     discard: async () => void (await tryRemove(dir, logger)),
   };

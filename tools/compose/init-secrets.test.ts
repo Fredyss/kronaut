@@ -9,6 +9,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -103,6 +104,19 @@ describe('init-secrets.sh', () => {
     const made = BROKER_FILES.map(secret);
     run();
     expect(BROKER_FILES.map(secret)).toEqual(made);
+  });
+
+  it.each([
+    ['postgres_password', '.new'],
+    ['media_keys/1', 'media_keys/.new'],
+  ])('leaves no part of a secret on a full disk, and says so: %s', (name, unfinished) => {
+    stub('uname', 'echo Darwin');
+    mkdirSync(join(root, 'secrets/media_keys'), { recursive: true });
+    symlinkSync('/dev/full', join(root, 'secrets', unfinished));
+    expect(() => said()).toThrow(`error: cannot write ${name}. Is the disk full?`);
+    expect(existsSync(join(root, 'secrets', name))).toBe(false);
+    run();
+    expect(secret(name)).not.toBe('');
   });
 
   describe('the media keys', () => {

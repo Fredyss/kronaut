@@ -169,7 +169,7 @@ describe('what the change-over waits for beside the stored files', () => {
   });
 
   it('is no copy that a video tool works on, no foreign file and nothing encrypted', async () => {
-    const { encrypting, staging, sealing } = await openMediaFolder(app, places);
+    const { encrypting, staging, sealing, store } = await openMediaFolder(app, places);
     await stagePart(staging, { key: upload, part: 1 }, BYTES);
     await put('media', '.staging', upload, 'source');
     await put('media', '.staging', upload, 'master.mp4');
@@ -179,6 +179,8 @@ describe('what the change-over waits for beside the stored files', () => {
     const zip = { keys: sealing.keys, name: `export:${EXPORT}`, mode: 0o600 };
     await writeSealed(join(root, 'exports', `${EXPORT}.zip`), zip, toChunks(BYTES));
     expect(await encrypting.holdsPlain()).toBe(false);
+    await putBytes(store, KEY, BYTES);
+    expect(await store.withFile(KEY, () => encrypting.holdsPlain())).toBe(false);
   });
 });
 

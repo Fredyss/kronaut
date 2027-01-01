@@ -6,6 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { flipLastByte, KEY, type Last, type Nights, nights, only } from '../testing/nights.ts';
 
 const OTHER = `${'cd'.repeat(32)}.mp4`;
+const NEWER = {
+  ...TEST_SEALING,
+  keys: mediaKeys(new Map([[2, Buffer.alloc(32, 'newer')]])),
+};
+const WAITING = { room: 'for what can’t wait', versions: [1, 2] } as const;
 
 describe('copies of encrypted media files', () => {
   it('copies files that were encrypted since the last backup once more, and says so once', async () => {
@@ -32,12 +37,12 @@ describe('copies of encrypted media files', () => {
     await encryptAnew(KEY, plain);
     await encryptAnew(OTHER, plain);
     const first = await night(0);
-    await encryptAnew(KEY, plain);
+    await encryptAnew(KEY, plain, NEWER);
     const damaged = await readFile(livePath(OTHER));
     damaged[60_000] = (damaged[60_000] ?? 0) ^ 1;
     await writeFile(livePath(OTHER), damaged);
     await utimes(livePath(OTHER), new Date(), new Date(1_700_000_000_000));
-    const second = await night(1, first.copies);
+    const second = await night(1, first.copies, { versions: [1, 2] });
     expect(logs).toMatchObject([
       { level: 50, key: OTHER, msg: expect.stringContaining('has other bytes') },
       { level: 30, files: 1, msg: expect.stringContaining('encrypted') },
@@ -85,12 +90,6 @@ describe('copies of encrypted media files', () => {
     expect(only(copies).mediaSeal).toBe(sealMark(await readFile(livePath(KEY))));
     expect(await content(only(copies))).toEqual(await readFile(livePath(KEY)));
   });
-
-  const NEWER = {
-    ...TEST_SEALING,
-    keys: mediaKeys(new Map([[2, Buffer.alloc(32, 'newer')]])),
-  };
-  const WAITING = { room: 'for what can’t wait', versions: [1, 2] } as const;
 
   it('makes the older copy of a waiting file anew as soon as it turns out damaged', async () => {
     const { logs, livePath, pathOf, store, night, encryptAnew, content } = await nights();

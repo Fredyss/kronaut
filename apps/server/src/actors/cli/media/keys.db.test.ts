@@ -19,6 +19,7 @@ import { exportArchive } from '../backup/export.ts';
 import { importArchive } from '../backup/import.ts';
 import type { Manifest } from '../backup/manifest.ts';
 import { type PgTools, spawnPgTools } from '../backup/pg-tools.ts';
+import { forgetMediaKeys } from '../backup/target.ts';
 import { dockerLauncher, psql } from '../testing.ts';
 import { forgetKey, openFiles } from './files.ts';
 
@@ -244,12 +245,22 @@ describe('the media keys in a backup', () => {
     const others = join(root, 'others');
     await mkdir(others);
     await writeFile(join(others, '1'), await readFile(join(keysDir, '1')));
-    const restored = await restore(file, others, [2]);
+    const restored = await restore(file, others, [2, 2]);
     expect(restored.state).toEqual({ media_keys: { 1: first }, media_encrypted: null });
     expect(restored.forgotten).toEqual([{ version: 2 }]);
     const failed = restore(file, others, [2], 'drop function forget_media_key');
     await expect(failed).rejects.toThrow(/the database is restored .* forget_media_key/);
   });
+});
+
+it('a database from before there were media keys has none to drop', async () => {
+  const { url } = await emptyDatabase();
+  await psql(
+    POSTGRES_IMAGE,
+    url,
+    'create table instance_state (); insert into instance_state default values',
+  );
+  await expect(forgetMediaKeys(url, [1])).resolves.toBeUndefined();
 });
 
 const forget = (version: number) => forgetKey({ db: operator, mediaKeysDir: keysDir }, version);
@@ -329,8 +340,14 @@ describe('kronaut media', () => {
     await addKey(1);
     await putBytes(await storeIn(mediaDir), ONE, PHOTO);
     const out = join(root, 'plain');
-    expect(await openFiles({ mediaKeysDir: keysDir, logger }, mediaDir, out)).toBe(1);
+    const open = () => openFiles({ mediaKeysDir: keysDir, logger }, mediaDir, out);
+    expect(await open()).toEqual({ files: 1, kept: 0 });
     expect(await readFile(join(out, ONE))).toEqual(PHOTO);
+    expect(await open()).toEqual({ files: 0, kept: 1 });
+    const command = ['media', 'open', mediaDir, '--out', out];
+    expect(await kronaut(command)).toBe(
+      `0 media files written to ${out}\n1 media file was there already and stays as it is\n`,
+    );
     await addKey(1, join(root, 'others'));
     await putBytes(await storeIn(mediaDir, join(root, 'others')), TWO, PHOTO);
     await expect(

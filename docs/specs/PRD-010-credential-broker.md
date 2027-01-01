@@ -468,7 +468,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 ## Running it
 
-- **Container `broker`:** hardened like the others, networks `db` and a new `broker_egress`, no published port. Secrets: `broker_database_url` and `kek_*`, nothing else. It gets the public and media URLs as settings.
+- **Container `broker`:** hardened like the others, networks `db` and a new `broker_egress`, no published port. Secrets: `broker_database_url` and `kek_*`, and since [PRD-020](PRD-020-storage-after-publishing.md) the folder `media_keys`, read-only, to open the files it sends. Nothing else. It gets the public and media URLs as settings.
 - **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, takes at most 64 connections, follows no link, and refuses to start if something other than a socket is in the way.
 - **Image:** contains `/run/kronaut-broker`, owned by the container user, so the shared volume starts with the right owner.
 - **`init-secrets.sh`** makes three files from one new password, also on an existing instance, where it keeps what is there: `postgres_broker_password` for the Postgres container's user, `broker_login_password` and `broker_database_url` for Kronaut's user. The script gives `postgres_*` files to Postgres alone, so `migrate` couldn't read that one.

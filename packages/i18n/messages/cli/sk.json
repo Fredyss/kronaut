@@ -247,6 +247,17 @@
       }
     }
   ],
+  "media_open_kept": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediálny súbor tam už bol a ostáva, ako je",
+        "countPlural=few": "{count} mediálne súbory tam už boli a ostávajú, ako sú",
+        "countPlural=*": "{count} mediálnych súborov tam už bolo a ostáva, ako je"
+      }
+    }
+  ],
   "media_open_none": "v priečinku {from} sa nenašiel žiadny súbor médií. Skontrolujte cestu a či priečinok môže čítať uid 65532",
   "media_open_failed": [
     {

@@ -86,6 +86,7 @@
 /** @typedef {{}} Media_ModeInputs */
 /** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
 /** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
@@ -526,6 +527,13 @@ export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) =>
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor se nedal otevřít; jeho název je v záznamu výše. Počet zapsaných souborů: ${i?.files}`);
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory se nedaly otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: ${i?.files}`);
 	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů se nedalo otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: ${i?.files}`)
+};
+
+export const media_open_kept = /** @type {(inputs: Media_Open_KeptInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor tam už byl a zůstává, jak je`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory tam už byly a zůstávají, jak jsou`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů tam už bylo a zůstává, jak je`)
 };
 
 export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {

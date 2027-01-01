@@ -12,9 +12,12 @@ import {
 } from './object-file.ts';
 import { removeFilesBefore } from './old-files.ts';
 import { placesIn } from './places.ts';
+import { startOf } from './plain-files.ts';
+import { kindOf, readHeader } from './sealed/layout.ts';
 import { isErrno, lstatOrNull } from './stat-or-null.ts';
 import {
   type FileCheck,
+  type FileForm,
   formOf,
   lookAt,
   missing,
@@ -24,7 +27,7 @@ import {
   renewObject,
   type StoredObject,
 } from './stored-object.ts';
-import { writeBeside } from './write-beside.ts';
+import { LENT_PREFIX, writeBeside } from './write-beside.ts';
 
 export interface MediaStore {
   put(key: string, data: ObjectData, sha256: Uint8Array): Promise<{ bytes: number }>;
@@ -35,6 +38,8 @@ export interface MediaStore {
   has(key: string): Promise<boolean>;
   // Reads the whole file. Damaged means other bytes; one that is missing or can't be read is away.
   check(key: string, sha256: Uint8Array, signal?: AbortSignal): Promise<FileCheck>;
+  // What the first bytes alone say, so it is quick and proves nothing. Null when they can't be read or say nothing.
+  formAt(key: string): Promise<FileForm | null>;
   // Whether a plain file is still given to anyone.
   allowsPlain(): Promise<boolean>;
   // Encrypts a good file that is plain or under an older key with the newest one. It only opens one that has it.
@@ -102,6 +107,13 @@ export function createLocalStore(root: string, sealing: Sealing): MediaStore {
         : found;
     },
 
+    async formAt(key) {
+      const start = await startOf(pathFor(key)).catch(() => null);
+      const kind = start === null ? 'unknown' : kindOf(start);
+      if (start === null || kind === 'unknown') return null;
+      return formOf(sealing, kind === 'plain' ? null : readHeader(start).version);
+    },
+
     async renew(key, sha256, renewing = {}) {
       await places.makeTmp();
       return await renewObject(tmpDir, { object: objectOf(key), sha256 }, renewing);
@@ -122,7 +134,7 @@ export function createLocalStore(root: string, sealing: Sealing): MediaStore {
         return await use(path);
       }
       await places.makeTmp();
-      return await writeBeside(tmpDir, stream, use);
+      return await writeBeside(tmpDir, stream, use, { prefix: LENT_PREFIX });
     },
 
     async delete(key) {

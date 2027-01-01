@@ -29,7 +29,8 @@ export interface Staging {
   // A part opens only as the part it was received as.
   receive(target: UploadPart, bytes: ObjectData): Promise<string>;
   place(tempPath: string, target: UploadPart): Promise<void>;
-  // The size of each part that is there and whole.
+  // The size of each part that is there and whole, also of a plain one. It never asks the database, so a caller may hold
+  // a transaction.
   parts(key: string): Promise<ReadonlyMap<number, number>>;
   // All parts one after another, as the file that was uploaded.
   joined(key: string): AsyncIterable<Uint8Array>;
@@ -91,13 +92,16 @@ function damagedIsMissing(error: unknown): null {
 }
 
 function reader(root: string, sealing: Sealing) {
-  const open = async (target: UploadPart): Promise<OpenedObject | null> =>
-    await openObject(pathOf(root, target), { ...sealing, name: nameOf(target) });
+  const open = async (
+    target: UploadPart,
+    allowsPlain = sealing.allowsPlain,
+  ): Promise<OpenedObject | null> =>
+    await openObject(pathOf(root, target), { ...sealing, allowsPlain, name: nameOf(target) });
 
   const parts = async (key: string): Promise<ReadonlyMap<number, number>> => {
     const sizes = new Map<number, number>();
     for (const part of await numbersIn(directoryIn(root, key))) {
-      const opened = await open({ key, part }).catch(damagedIsMissing);
+      const opened = await open({ key, part }, async () => true).catch(damagedIsMissing);
       if (opened === null) continue;
       if (opened.stream instanceof Readable) opened.stream.destroy();
       sizes.set(part, opened.size);

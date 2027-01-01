@@ -242,6 +242,16 @@
       }
     }
   ],
+  "media_open_kept": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file was there already and stays as it is",
+        "countPlural=*": "{count} media files were there already and stay as they are"
+      }
+    }
+  ],
   "media_open_none": "no media file was found in {from}. Check the path, and that uid 65532 can read the folder",
   "media_open_failed": [
     {

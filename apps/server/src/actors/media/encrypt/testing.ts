@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Actor } from '@kronaut/db';
+import type { Actor, TenantDb } from '@kronaut/db';
 import {
   createLocalStore,
   fingerprintOf,
@@ -12,11 +12,13 @@ import {
 import { TEST_SEALING } from '@kronaut/media/testing';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
-import { type Mock, vi } from 'vitest';
+import { expect, type Mock, vi } from 'vitest';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
+import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import type { Encrypting } from '../../../infrastructure/media-keys/media-folder.ts';
 import { knownMediaKeys } from '../../../infrastructure/media-keys/media-keys.ts';
-import type { Kept, LookSetup } from '../check/testing.ts';
+import { type Kept, type LookSetup, startLook } from '../check/testing.ts';
+import type { Tenant } from '../testing/db.ts';
 import { type MediaEncryptDeps, mediaEncryptTask } from './task.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -37,6 +39,10 @@ export interface ChangeOver {
   // The newest version that every file has, as the database knows it.
   encrypted(): Promise<number | null>;
   lastRun(): Promise<{ readonly outcome: string; readonly detail: string }>;
+  // Of a last run that went well.
+  detail(): Promise<Record<string, unknown>>;
+  // The next part that is queued.
+  waiting(): Promise<readonly unknown[]>;
 }
 
 export function changeOverOf(s: LookSetup, version = 1): ChangeOver {
@@ -53,6 +59,13 @@ export function changeOverOf(s: LookSetup, version = 1): ChangeOver {
   const told = vi.fn(async () => undefined);
   const encrypting: Encrypting = { version, holdsPlain: async () => false, tellMediaServer: told };
   const pathOf = ({ key }: Kept) => join(root, key.slice(0, 2), key);
+  const lastRun = async () => {
+    const [run] = await s.query(sql<{ outcome: string; detail: string }>`
+      select outcome, detail from cron_runs where task = ${CRON_TASKS.mediaEncrypt}
+       order by id desc limit 1`);
+    if (run === undefined) throw new Error('the job never ran');
+    return run;
+  };
   return {
     store,
     told,
@@ -84,12 +97,63 @@ export function changeOverOf(s: LookSetup, version = 1): ChangeOver {
         select media_encrypted from instance_state`);
       return rows[0]?.media_encrypted ?? null;
     },
-    async lastRun() {
-      const [run] = await s.query(sql<{ outcome: string; detail: string }>`
-        select outcome, detail from cron_runs where task = ${CRON_TASKS.mediaEncrypt}
-         order by id desc limit 1`);
-      if (run === undefined) throw new Error('the job never ran');
-      return run;
+    lastRun,
+    async detail() {
+      const { outcome, detail } = await lastRun();
+      expect(outcome).toBe('ok');
+      return JSON.parse(detail) as Record<string, unknown>;
+    },
+    waiting: () =>
+      s.query(sql<unknown>`
+        select payload->'from' as "from", (payload->>'version')::int as version,
+               payload->>'failed' as failed
+          from graphile_worker._private_jobs where key = 'media_encrypt'`),
+  };
+}
+
+export interface ChangeOverSetup {
+  readonly s: LookSetup;
+  readonly over: ChangeOver;
+  readonly a: Tenant;
+  readonly b: Tenant;
+  clear(): Promise<void>;
+  plainImage(tenant?: Tenant): Promise<Kept>;
+  // In the order in which a run comes to them.
+  twoImages(): Promise<[Kept, Kept]>;
+}
+
+export async function startChangeOver(
+  test: Parameters<typeof startLook>[0],
+  label: string,
+): Promise<ChangeOverSetup> {
+  const s = await startLook(test, label);
+  const { a, b } = s.fx;
+  await installJobQueue(test.ownerUrl, s.owner);
+  const over = changeOverOf(s);
+  const plainImage = async (tenant = a) => {
+    const image = await s.image(tenant);
+    await over.plain(image);
+    return image;
+  };
+  return {
+    ...{ s, over, a, b, plainImage },
+    async clear() {
+      await s.query(sql`truncate media_assets, brand_logos cascade`);
+      await s.query(sql`delete from cron_runs`);
+      await s.query(
+        sql`select graphile_worker.remove_job(key) from graphile_worker.jobs where key is not null`,
+      );
+      await s.closed(a, null);
+      await s.closed(b, null);
+      await over.reset();
+    },
+    async twoImages() {
+      const [one, two] = [await plainImage(), await plainImage()];
+      return one.key < two.key ? [one, two] : [two, one];
     },
   };
 }
+
+// The lock that the final delete of a workspace holds while it removes the files.
+export const finalDelete = (workspaceId: string) => (trx: TenantDb) =>
+  sql`select 1 from workspaces where id = ${workspaceId} for update`.execute(trx);

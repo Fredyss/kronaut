@@ -1,69 +1,40 @@
 import { randomBytes } from 'node:crypto';
 import { truncate } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, mediaKeys, NoRoomError } from '@kronaut/media';
 import { putBytes, TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
-import {
-  checkFile,
-  damagedAmong,
-  markedOriginals,
-  stillDamaged,
-} from '../../../records/original-availability/stored-files.ts';
 import { advisoryLock, whileHeld } from '../../../testing/lock-wait.ts';
-import { type Kept, type LookSetup, startLook } from '../check/testing.ts';
+import type { LookSetup } from '../check/testing.ts';
 import type { Tenant } from '../testing/db.ts';
-import { type ChangeOver, changeOverOf } from './testing.ts';
+import {
+  type ChangeOver,
+  type ChangeOverSetup,
+  changeOverOf,
+  finalDelete,
+  startChangeOver,
+} from './testing.ts';
 
 let s: LookSetup;
 let over: ChangeOver;
 let a: Tenant;
 let b: Tenant;
+let plainImage: ChangeOverSetup['plainImage'];
+let twoImages: ChangeOverSetup['twoImages'];
+let setup: ChangeOverSetup;
 
 beforeAll(async () => {
-  const test = await startTestDatabase();
-  s = await startLook(test, 'encrypt');
-  ({ a, b } = s.fx);
-  await installJobQueue(test.ownerUrl, s.owner);
-  over = changeOverOf(s);
+  setup = await startChangeOver(await startTestDatabase(), 'encrypt');
+  ({ s, over, a, b, plainImage, twoImages } = setup);
 });
 
 afterAll(async () => {
   await s?.stop();
 });
 
-beforeEach(async () => {
-  await s.query(sql`truncate media_assets, brand_logos cascade`);
-  await s.query(sql`delete from cron_runs`);
-  await s.query(
-    sql`select graphile_worker.remove_job(key) from graphile_worker.jobs where key is not null`,
-  );
-  await s.closed(a, null);
-  await s.closed(b, null);
-  await over.reset();
-});
-
-const waiting = () =>
-  s.query(sql<{ from: unknown; version: number; failed: string | null }>`
-    select payload->'from' as "from", (payload->>'version')::int as version,
-           payload->>'failed' as failed
-      from graphile_worker._private_jobs where key = 'media_encrypt'`);
-
-async function plainImage(tenant = a): Promise<Kept> {
-  const image = await s.image(tenant);
-  await over.plain(image);
-  return image;
-}
-
-async function detail(): Promise<Record<string, unknown>> {
-  const { outcome, detail: text } = await over.lastRun();
-  expect(outcome).toBe('ok');
-  return JSON.parse(text) as Record<string, unknown>;
-}
+beforeEach(() => setup.clear());
 
 describe('the change-over to encrypted files', () => {
   it('encrypts originals, thumbnails and logos of every workspace, also a closed one', async () => {
@@ -75,16 +46,12 @@ describe('the change-over to encrypted files', () => {
     for (const file of files) expect(await over.formOf(file)).toBe(1);
     expect(await over.encrypted()).toBe(1);
     expect(over.told).toHaveBeenCalledOnce();
-    expect(await detail()).toEqual({ done: true });
+    expect(await over.detail()).toEqual({ done: true });
   });
 
-  it('is done at once on a server without any media, and doesn’t begin again', async () => {
+  it('is done at once on a server without any media', async () => {
     await over.run();
     expect(await over.encrypted()).toBe(1);
-    await plainImage();
-    const renew = vi.fn(over.store.renew);
-    await over.run({ store: { ...over.store, renew } });
-    expect(renew).not.toHaveBeenCalled();
   });
 
   it('moves the files to a new key version', async () => {
@@ -106,7 +73,7 @@ describe('the change-over to encrypted files', () => {
     await over.run({ store: { ...over.store, renew } });
     expect(renew).not.toHaveBeenCalled();
     expect(await next.formOf(image)).toBe(2);
-    expect(await detail()).toEqual({ done: true });
+    expect(await over.detail()).toEqual({ done: true });
     expect(await next.encrypted()).toBe(2);
   });
 
@@ -156,7 +123,7 @@ describe('the change-over doesn’t end', () => {
     await s.damage(image, null);
     await over.run();
     expect(await s.marked('media_assets', image)).toBe(true);
-    expect(await detail()).toMatchObject({ waitsFor: 'missing_file', away: 1 });
+    expect(await over.detail()).toMatchObject({ waitsFor: 'missing_file', away: 1 });
     expect(await over.encrypted()).toBeNull();
     const marked = (days: number) =>
       s.query(sql`update media_assets set damaged_at = now() - make_interval(days => ${days}::int)
@@ -174,7 +141,7 @@ describe('the change-over doesn’t end', () => {
     await s.closed(b, 8 * 24);
     await over.run();
     expect(await over.formOf(image)).toBe('plain');
-    expect(await detail()).toMatchObject({ waitsFor: 'closed_workspace', files: 0 });
+    expect(await over.detail()).toMatchObject({ waitsFor: 'closed_workspace', files: 0 });
     expect(await over.encrypted()).toBeNull();
     await s.closed(b, null);
     await over.run();
@@ -201,7 +168,7 @@ describe('the change-over doesn’t end', () => {
   it('while a part of an upload, an export or a temporary file is plain', async () => {
     const encrypting = { version: 1, holdsPlain: async () => true, tellMediaServer: over.told };
     await over.run({ encrypting });
-    expect(await detail()).toMatchObject({ waitsFor: 'temporary_file' });
+    expect(await over.detail()).toMatchObject({ waitsFor: 'temporary_file' });
     expect(await over.encrypted()).toBeNull();
     expect(over.told).not.toHaveBeenCalled();
   });
@@ -215,7 +182,7 @@ describe('the change-over doesn’t end', () => {
     await expect(over.run({ store: { ...over.store, renew } })).rejects.toThrow('"failed":1');
     expect(await over.formOf(good)).toBe(1);
     expect(await over.encrypted()).toBeNull();
-    expect(await waiting()).toEqual([]);
+    expect(await over.waiting()).toEqual([]);
   });
 
   it('and nothing is marked when none of the files is in the folder', async () => {
@@ -235,16 +202,14 @@ describe('the change-over doesn’t end', () => {
     await expect(run).rejects.toThrow('too little free disk space');
     expect(renew).toHaveBeenCalledOnce();
     expect([await over.formOf(first), await over.formOf(second)]).toEqual(['plain', 'plain']);
-    expect(await waiting()).toEqual([]);
+    expect(await over.waiting()).toEqual([]);
     expect((await over.lastRun()).outcome).toBe('error');
   });
 });
 
 describe('a long change-over', () => {
   it('goes on after the last file it did', async () => {
-    const [first, second] = [await plainImage(), await plainImage()].sort((x, y) =>
-      x.key < y.key ? -1 : 1,
-    ) as [Kept, Kept];
+    const [first, second] = await twoImages();
     const stop = new AbortController();
     const renew: typeof over.store.renew = async (...given) => {
       const done = await over.store.renew(...given);
@@ -254,7 +219,7 @@ describe('a long change-over', () => {
     await over.run({ store: { ...over.store, renew } }, {}, stop.signal);
     expect([await over.formOf(first), await over.formOf(second)]).toEqual([1, 'plain']);
     const from = { workspaceId: a.workspaceId, key: first.key };
-    expect(await waiting()).toEqual([{ from, version: 1, failed: null }]);
+    expect(await over.waiting()).toEqual([{ from, version: 1, failed: null }]);
     expect(await over.encrypted()).toBeNull();
 
     const again = vi.fn(over.store.renew);
@@ -273,7 +238,7 @@ describe('a long change-over', () => {
       return await over.store.renew(key, sha256, given);
     };
     await over.run({ store: { ...over.store, renew } }, {}, stop.signal);
-    expect(await detail()).toMatchObject({ waitsFor: 'missing_file' });
+    expect(await over.detail()).toMatchObject({ waitsFor: 'missing_file' });
     expect(signals.length).toBeGreaterThan(2);
     stop.abort();
     expect(signals.every((signal) => signal?.aborted === true)).toBe(true);
@@ -333,7 +298,7 @@ describe('a file that goes away while it is encrypted', () => {
     await during(() => over.store.delete(image.key));
     expect(await over.formOf(image)).toBe('gone');
     expect(await s.marked('media_assets', image)).toBe(true);
-    expect(await detail()).toMatchObject({ waitsFor: 'missing_file', away: 1 });
+    expect(await over.detail()).toMatchObject({ waitsFor: 'missing_file', away: 1 });
   });
 
   it('is only replaced once an upload of it is done with the key', async () => {
@@ -347,68 +312,21 @@ describe('a file that goes away while it is encrypted', () => {
     expect(await over.formOf(image)).toBe(1);
   });
 
+  it('is only replaced before or after the final delete of its workspace, never meanwhile', async () => {
+    const image = await plainImage();
+    await whileHeld(
+      s.owner,
+      finalDelete(a.workspaceId),
+      () => over.run(),
+      async () => expect(await over.formOf(image)).toBe('plain'),
+    );
+    expect(await over.formOf(image)).toBe(1);
+  });
+
   it('is left as it is once its row or its workspace is to go', async () => {
     const image = await plainImage(b);
     await during(() => s.closed(b, 8 * 24));
     expect(await over.formOf(image)).toBe('plain');
-    expect(await detail()).toMatchObject({ waitsFor: 'closed_workspace' });
-  });
-});
-
-describe('a good plain file that comes back after the change-over', () => {
-  const looked = (file: Kept, marked: boolean) =>
-    checkFile(
-      { ...s.deps, store: over.store },
-      {
-        workspaceId: a.workspaceId,
-        kind: 'original',
-        key: file.key,
-        sha256: file.sha256,
-        marked,
-      },
-    );
-
-  it('is encrypted by the next look, which also takes its mark', async () => {
-    const [image, other] = [await s.image(a), await s.image(a)];
-    await over.run();
-    for (const file of [image, other]) await over.plain(file);
-    await s.mark('media_assets', image);
-    await expect(over.store.open(image.key)).rejects.toThrow('not encrypted');
-    expect(await looked(image, true)).toBe('good');
-    expect(await looked(other, false)).toBe('good');
-    expect(await s.marked('media_assets', image)).toBe(false);
-    for (const file of [image, other]) {
-      expect(await over.formOf(file)).toBe(1);
-      expect(await over.store.open(file.key)).not.toBeNull();
-    }
-  });
-
-  it('is encrypted before it loses its mark, also while plain files are still read', async () => {
-    const image = await plainImage();
-    await s.mark('media_assets', image);
-    expect(await looked(image, true)).toBe('good');
-    expect(await s.marked('media_assets', image)).toBe(false);
-    expect(await over.formOf(image)).toBe(1);
-  });
-
-  it('keeps its mark for a post, a preflight and a download until a look has encrypted it', async () => {
-    const image = await plainImage();
-    await s.mark('media_assets', image);
-    const { workspaceId } = a;
-    const media = { workspaceId, mediaIds: [image.id] };
-    const tenant = <T>(work: (trx: TenantDb) => Promise<T>) =>
-      s.owner.withTenant(workspaceId, { kind: 'system' }, work);
-    const marked = await tenant((trx) => markedOriginals(trx, media));
-    expect(marked).toHaveLength(1);
-    expect((await tenant((trx) => stillDamaged(trx, over.store, media))).size).toBe(0);
-    expect((await damagedAmong({ tenant }, over.store, { workspaceId, marked })).size).toBe(0);
-    expect(await s.marked('media_assets', image)).toBe(true);
-    expect(await over.formOf(image)).toBe('plain');
-  });
-
-  it('is left alone while plain files are still read', async () => {
-    const image = await plainImage();
-    expect(await looked(image, false)).toBe('good');
-    expect(await over.formOf(image)).toBe('plain');
+    expect(await over.detail()).toMatchObject({ waitsFor: 'closed_workspace' });
   });
 });

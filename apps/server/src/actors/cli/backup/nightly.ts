@@ -10,9 +10,9 @@ import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, LIST_NAME } from './archive.ts';
 import { createArchiveFile, type OpenArchive, writeSealedTar } from './archive-file.ts';
 import { type HasRoom, requireRoom } from './disk-room.ts';
-import { dumpDatabase, mediaRows, type Snapshot } from './dump.ts';
+import { dumpDatabase, mediaKeysNow, mediaRows, type Snapshot } from './dump.ts';
 import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
-import { listMedia, logUnreadable } from './live-media.ts';
+import { canBeRead, listMedia, logUnreadable } from './live-media.ts';
 import { LISTED_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import {
   type CopyTarget,
@@ -29,6 +29,8 @@ import {
   type KnownMedia,
   logTally,
   type MediaRow,
+  type OtherBytes,
+  otherBytesOf,
   rewrittenSince,
   type Tally,
   withRows,
@@ -45,7 +47,8 @@ export interface MediaRun extends CopyTarget {
   readonly files: StoredFiles;
   readonly now: Temporal.Instant;
   readonly logger: Logger;
-  readonly last: ReadonlyMap<string, MediaCopy>;
+  // Each one is taken out at its turn: with several hundred thousand files, the end of the run needs their memory.
+  readonly last: Map<string, MediaCopy>;
   readonly lastRun: Temporal.Instant | null;
   readonly known: KnownMedia;
   readonly hasRoom: HasRoom;
@@ -91,54 +94,66 @@ interface Change {
   readonly whole: boolean;
 }
 
-// Each encrypting writes a new header, so other bytes behind the same one are damage.
-const wasEncrypted = (last: MediaCopy, { mediaSeal }: SealedFile): boolean =>
-  mediaSeal !== undefined && mediaSeal !== last.mediaSeal;
+type Made = SealedFile & { readonly replaces: boolean; readonly other: OtherBytes | null };
 
-function noteCopy(
-  { logger }: MediaRun,
-  { key, row, last, whole }: Change,
-  made: SealedFile & { readonly replaces: boolean },
-  tally: Tally,
-): void {
-  // One with the same name is made anew, and it is logged once it has its place.
-  if (last === undefined || made.name === last.name) return;
+function noteCopy({ logger }: MediaRun, { key, whole }: Change, made: Made, tally: Tally): void {
+  if (made.other === null) return;
   const older = whole
     ? 'older backups keep the copy from before'
     : 'the copy that older backups list is damaged or missing and can’t be made anew';
   if (made.replaces) {
     logger.info({ key }, 'a stored media file has the bytes of an older backup again');
-  } else if (row.isDamaged || !wasEncrypted(last, made)) {
+  } else if (made.other === 'damaged') {
     logger.error({ key }, `a stored media file has other bytes than at the last backup; ${older}`);
   } else if (whole) {
-    tally.copied += 1;
+    tally[made.other === 'good' ? 'copied' : 'unclear'] += 1;
   } else {
-    logger.warn({ key }, `a stored media file was encrypted since the last backup; ${older}`);
+    const how =
+      made.other === 'good' ? 'encrypted or put back' : 'put back, uploaded again or damaged';
+    logger.warn({ key }, `a stored media file was ${how} since the last backup; ${older}`);
   }
 }
 
 // Damage that was there when the copy was made, or that the file's row names by now.
-function isDoubtful({ row, last }: Change, made: SealedFile): boolean {
+function isDoubtful({ row, last }: Change, made: Made): boolean {
   if (row.isDamaged) return true;
-  if (last === undefined) return false;
-  return made.name === last.name ? last.doubtful === true : !wasEncrypted(last, made);
+  return made.other === null ? last?.doubtful === true : made.other !== 'good';
 }
 
+// A damaged file that can't be read must not cost the backup of the database.
+const ifDamaged =
+  <T>({ isDamaged }: MediaRow, otherwise: T) =>
+  (error: unknown): T => {
+    if (!isDamaged) throw error;
+    return otherwise;
+  };
+
+const UNREAD: FileStat = { bytes: 0, mtimeMs: 0 };
+
 async function newCopy(run: MediaRun, change: Change, live: FileStat, tally: Tally) {
-  const made = await copyMedia(run, run.files, change.key);
+  const { key, row, last } = change;
+  if (row.isDamaged && !(await canBeRead(run.files, key))) {
+    run.logger.error({ key }, 'a stored media file can’t be read; this backup has no copy of it');
+    return null;
+  }
+  const made = await copyMedia(run, run.files, key);
   if (made === null) return null;
-  const damaged = made.name === change.last?.name;
+  const damaged = made.name === last?.name;
   // One the last list names counts as there when the disk can't tell. It must not cost the backup of the database.
   const replaces = await hasCopy(run.backupDir, made.name).catch((error: unknown) => {
     if (!damaged) throw error;
     return true;
   });
-  if (damaged || replaces) run.replaced.set(made.name, { key: change.key, damaged });
-  noteCopy(run, change, { ...made, replaces }, tally);
+  if (damaged || replaces) run.replaced.set(made.name, { key, damaged });
+  // One with the same name is made anew, and it is logged once it has its place.
+  const isOther = last !== undefined && !damaged;
+  const other = isOther ? await otherBytesOf(last, made, row, run.known) : null;
+  const noted = { ...made, replaces, other };
+  noteCopy(run, change, noted, tally);
   return {
-    ...{ key: change.key, mtimeMs: live.mtimeMs, ...made },
+    ...{ key, mtimeMs: live.mtimeMs, ...made },
     ...(replaces && { recheck: true as const }),
-    ...(isDoubtful(change, made) && { doubtful: true as const }),
+    ...(isDoubtful(change, noted) && { doubtful: true as const }),
   };
 }
 
@@ -148,9 +163,10 @@ async function currentCopy(
   row: MediaRow,
   tally: Tally,
 ): Promise<MediaCopy | null> {
-  const live = await run.files.stat(key);
+  const live = await run.files.stat(key).catch(ifDamaged(row, UNREAD));
   if (live === null) return null;
   const last = run.last.get(key);
+  run.last.delete(key);
   if (last === undefined) {
     if (await run.hasRoom(key, live.bytes, false)) {
       return await newCopy(run, { key, row, last, whole: false }, live, tally);
@@ -159,11 +175,7 @@ async function currentCopy(
     run.unsafe.add(key);
     return null;
   }
-  // A damaged file that can't be read says nothing against its copy, and must not cost the backup of the database.
-  const same = await holdsSameBytes(run, last, live, row).catch((error: unknown) => {
-    if (!row.isDamaged) throw error;
-    return false;
-  });
+  const same = await holdsSameBytes(run, last, live, row).catch(ifDamaged(row, false));
   const whole = await isIntact(run.backupDir, last, readTonight(last, run));
   const change = { key, row, last, whole };
   const kept = {
@@ -179,7 +191,7 @@ async function currentCopy(
   const waits =
     same || !whole
       ? null
-      : rewrittenSince(last, { ...row, mediaSeal: await sealOf(run.files, key) }, run.known);
+      : await rewrittenSince(last, { ...row, mediaSeal: await sealOf(run.files, key) }, run.known);
   if (await run.hasRoom(key, live.bytes, waits !== null)) {
     return await newCopy(run, change, live, tally);
   }
@@ -199,7 +211,7 @@ export async function* copyChangedMedia(
   run: MediaRun,
   counts: MediaCounts,
 ): AsyncGenerator<MediaCopy> {
-  const tally: Tally = { copied: 0, encrypted: 0, moved: 0 };
+  const tally: Tally = { copied: 0, unclear: 0, encrypted: 0, moved: 0 };
   for await (const { key, row } of withRows(await listMedia(run.files, run.logger), run.known)) {
     const copy = await currentCopy(run, key, row, tally).catch(logUnreadable(run.logger, key));
     if (copy === null) {
@@ -215,16 +227,24 @@ export async function* copyChangedMedia(
 
 export interface NightlyOptions {
   readonly backupDir: string;
-  readonly last: ReadonlyMap<string, MediaCopy>;
+  readonly last: Map<string, MediaCopy>;
   readonly lastRun: Temporal.Instant | null;
   readonly beforeNaming: () => Promise<void>;
   readonly freeBytes: () => Promise<number>;
 }
 
 function knownMedia({ recipient, migrationUrl }: ExportDeps, snapshot: Snapshot): KnownMedia {
+  // One can be added while the backup runs. Each that the snapshot doesn't name is asked for once.
+  const later = new Map<number, Promise<boolean>>();
+  const isThere = async (version: number) => version in (await mediaKeysNow(migrationUrl));
   return {
     recipient,
-    versions: new Set(Object.keys(snapshot.mediaKeys).map(Number)),
+    async knowsKey(version) {
+      if (version in snapshot.mediaKeys) return true;
+      const asked = later.get(version) ?? isThere(version);
+      later.set(version, asked);
+      return await asked;
+    },
     rowsOf: async (keys) =>
       snapshot.knowsMediaKeys ? await mediaRows(migrationUrl, keys) : new Map(),
   };

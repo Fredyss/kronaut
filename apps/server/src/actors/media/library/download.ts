@@ -28,7 +28,7 @@ export const mediaDownloadRoute = defineRoute({
   response: z.object({ url: z.url() }),
   summary: 'Get a download link for a media asset',
   description:
-    'A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, with 409 `media_damaged` while it is missing or damaged, and with 409 `conflict` until the upload is converted.',
+    'A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, with 409 `media_damaged` while it is missing, damaged, or was put back on the server and is not encrypted yet, and with 409 `conflict` until the upload is converted.',
   tags: ['media'],
 });
 
@@ -68,17 +68,25 @@ async function storedAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget)
   return { ...row, marked: await markedOriginals(trx, { workspaceId, mediaIds: [mediaId] }) };
 }
 
+// A link to a plain file that somebody put back leads nowhere until the daily job has encrypted it.
+async function hasNoLink(store: MediaStore, key: string): Promise<boolean> {
+  return (await store.formAt(key)) === 'plain' && !(await store.allowsPlain());
+}
+
 export function downloadRoute({ store, signer }: DownloadDeps): BoundRoute {
   return bindRoute(mediaDownloadRoute, async ({ params }, ctx) => {
     const asset = assetTarget(params);
     readable(ctx, asset.workspaceId);
     const { workspaceId, mediaId } = asset;
     const row = await ctx.tenant((trx) => storedAsset(trx, asset));
-    const { marked } = row;
+    const { marked, storage_key: key } = row;
     if ((await damagedAmong(ctx, store, { workspaceId, marked })).size > 0) {
       throw new MediaError('media_damaged', 'the stored file is missing or damaged');
     }
+    if (await hasNoLink(store, key)) {
+      throw new MediaError('media_damaged', 'the stored file is not an encrypted one');
+    }
     const name = downloadName(row.original_name, row.mime, encodePublicId('media', mediaId));
-    return { body: { url: signer.signDownload(row.storage_key, DOWNLOAD_TTL_SECONDS, name) } };
+    return { body: { url: signer.signDownload(key, DOWNLOAD_TTL_SECONDS, name) } };
   });
 }

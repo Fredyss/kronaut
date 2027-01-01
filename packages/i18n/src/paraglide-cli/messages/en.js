@@ -86,6 +86,7 @@
 /** @typedef {{}} Media_ModeInputs */
 /** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
 /** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
@@ -520,6 +521,12 @@ export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) =>
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} media file could not be opened; the log above names it. Files that were written: ${i?.files}`);
 	return /** @type {LocalizedString} */ (`${i?.count} media files could not be opened; the log above names them. Files that were written: ${i?.files}`)
+};
+
+export const media_open_kept = /** @type {(inputs: Media_Open_KeptInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} media file was there already and stays as it is`);
+	return /** @type {LocalizedString} */ (`${i?.count} media files were there already and stay as they are`)
 };
 
 export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {

@@ -43,13 +43,13 @@ describe('requireRoom', () => {
     await requireRoom(needs(), async () => needed);
   });
 
-  it('names the stored file or folder that the disk cannot look at', async () => {
+  it('leaves a file that the disk cannot look at to the copying, and names such a folder', async () => {
     const lines: unknown[] = [];
     const logger = pino({ base: null }, { write: (line: string) => lines.push(JSON.parse(line)) });
     await needs().files.putUnchecked(NEW, randomBytes(500));
     vi.mocked(lstat).mockRejectedValueOnce(Object.assign(new Error('EIO'), { code: 'EIO' }));
-    const ask = () => requireRoom({ ...needs(), logger }, async () => 0);
-    await expect(ask()).rejects.toThrow('EIO');
+    const ask = () => requireRoom({ ...needs(), logger }, async () => 1000 + LIST_BYTES);
+    await ask();
     const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
     const refuse = (async (path: string, options: { withFileTypes: true }) => {
       if (path.endsWith('ab')) throw Object.assign(new Error('EIO'), { code: 'EIO', path });
@@ -59,7 +59,6 @@ describe('requireRoom', () => {
     onTestFinished(() => void vi.mocked(readdir).mockImplementation(real.readdir));
     await expect(ask()).rejects.toThrow('EIO');
     expect(lines).toMatchObject([
-      { key: NEW, error: 'EIO', msg: 'cannot back up a stored media file' },
       { dir: 'ab', error: 'EIO', msg: 'cannot list the stored media files' },
     ]);
   });

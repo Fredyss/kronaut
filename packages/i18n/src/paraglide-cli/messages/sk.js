@@ -86,6 +86,7 @@
 /** @typedef {{}} Media_ModeInputs */
 /** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
 /** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
@@ -526,6 +527,13 @@ export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) =>
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor sa nedal otvoriť; jeho názov je v zázname vyššie. Počet zapísaných súborov: ${i?.files}`);
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory sa nedali otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: ${i?.files}`);
 	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov sa nedalo otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: ${i?.files}`)
+};
+
+export const media_open_kept = /** @type {(inputs: Media_Open_KeptInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor tam už bol a ostáva, ako je`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory tam už boli a ostávajú, ako sú`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov tam už bolo a ostáva, ako je`)
 };
 
 export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {

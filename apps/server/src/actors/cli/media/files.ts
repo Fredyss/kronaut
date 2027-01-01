@@ -53,17 +53,17 @@ export async function openFiles(
   { mediaKeysDir, logger }: OpenFilesDeps,
   from: string,
   to: string,
-): Promise<number> {
+): Promise<{ readonly files: number; readonly kept: number }> {
   const keys = await readMediaKeys(mediaKeysDir);
   const nothing = () => new CommandError((m) => m.media_open_none({ from }));
   await readdir(from).catch(() => {
     throw nothing();
   });
-  const { files, failed } = await openFolder({ from, to, keys });
+  const { files, kept, failed } = await openFolder({ from, to, keys });
   for (const [key, err] of failed) logger.error({ key, err }, 'a media file could not be opened');
   if (failed.size > 0) {
     throw new CommandError((m) => m.media_open_failed({ count: failed.size, files }));
   }
-  if (files === 0) throw nothing();
-  return files;
+  if (files + kept === 0) throw nothing();
+  return { files, kept };
 }

@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import type { StoredFiles } from '@kronaut/media';
 import type { Logger } from 'pino';
 import { describeError } from './schedule.ts';
@@ -28,6 +29,13 @@ export async function readStored<T>(
   } finally {
     source.destroy();
   }
+}
+
+export async function canBeRead(files: StoredFiles, key: string): Promise<boolean> {
+  return await readStored(files, key, (source) => finished(source.resume())).then(
+    () => true,
+    () => false,
+  );
 }
 
 export async function listMedia(files: StoredFiles, logger: Logger): Promise<string[]> {

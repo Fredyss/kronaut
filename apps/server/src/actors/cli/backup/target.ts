@@ -65,7 +65,7 @@ export async function readEpoch(migrationUrl: string): Promise<number> {
 }
 
 // The next start takes the key that is there then, and every file is looked at again. The database may not know a
-// version that was added while the backup ran, so nothing of it has to go.
+// version that was added while the backup ran, or may come from before there were media keys: nothing of it has to go.
 export async function forgetMediaKeys(
   migrationUrl: string,
   versions: readonly number[],
@@ -74,9 +74,11 @@ export async function forgetMediaKeys(
   await withDatabase(migrationUrl, (db) =>
     db.withActor({ kind: 'cli' }, async (trx) => {
       const { rows } = await sql<{ version: string }>`
-        select version from instance_state, jsonb_object_keys(media_keys) version`.execute(trx);
-      const known = new Set(rows.map(({ version }) => Number(version)));
-      for (const version of versions.filter((each) => known.has(each))) {
+        select version
+          from instance_state s, jsonb_object_keys(coalesce(to_jsonb(s) -> 'media_keys', '{}')) version
+         order by version::int`.execute(trx);
+      const known = rows.map(({ version }) => Number(version));
+      for (const version of known.filter((each) => versions.includes(each))) {
         await sql`select forget_media_key(${version})`.execute(trx);
       }
     }),

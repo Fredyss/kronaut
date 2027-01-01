@@ -12,7 +12,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStaging, type Staging } from './staging.ts';
 import { stagePart, TEST_SEALING } from './testing.ts';
 
@@ -144,5 +144,15 @@ describe('staging', () => {
       ]),
     );
     expect((await joined()).toString()).toBe('before after');
+  });
+
+  it('lists a plain part without asking whether it is still read, and joining asks', async () => {
+    const allowsPlain = vi.fn(async () => false);
+    staging = createStaging(root, { ...TEST_SEALING, allowsPlain });
+    await mkdir(join(root, KEY), { recursive: true });
+    await writeFile(join(root, KEY, '1.part'), 'before ');
+    expect(await staging.parts(KEY)).toEqual(new Map([[1, 7]]));
+    expect(allowsPlain).not.toHaveBeenCalled();
+    await expect(joined()).rejects.toThrow('the media file is not encrypted');
   });
 });

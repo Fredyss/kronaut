@@ -46,23 +46,26 @@ async function runOnce(
   signal: AbortSignal,
 ): Promise<string> {
   const { version } = deps.encrypting;
-  // Another process may be on a newer key already.
-  if (((await encryptedVersion(deps.db)) ?? 0) >= version) return DONE;
+  const reached = (await encryptedVersion(deps.db)) ?? 0;
+  // Another process is on a newer key already.
+  if (reached > version) return DONE;
+  // A plain file, or one under an older key, can still turn up when somebody puts files back.
+  const which = reached === version ? 'behind' : 'all';
   // With a key that came since, the files before that place are due again.
   const run = given.version === version ? given : { from: null };
-  const { next, failed, detail } = await encryptFiles(deps, run.from, signal);
+  const { next, failed, detail } = await encryptFiles(deps, { from: run.from, which }, signal);
   const reason = failed ?? run.failed;
   await deps.db.withActor(SYSTEM, async (trx) => {
     if (next !== null) await enqueueMediaEncrypt(trx, { from: next, version, failed: reason });
     await enqueueDamagedCount(trx);
   });
   if (reason !== undefined) throw new Error(reason);
-  return next === null ? await end(deps, detail, signal) : detail;
+  return next === null && which === 'all' ? await end(deps, detail, signal) : detail;
 }
 
 // Encrypts the files from before, and moves files to a new key version (PRD-020). It shares its queue with the other
 // jobs that read all files, and goes on at the end of that queue after an hour. It runs again every day and after each
-// start, until every file has the newest version.
+// start. Once every file has the newest version, it reads only the first bytes of each.
 export function mediaEncryptTask(deps: MediaEncryptDeps): Task {
   return async (payload, { abortSignal }) => {
     const given = PayloadSchema.parse(payload ?? {});
