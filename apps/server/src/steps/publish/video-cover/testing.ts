@@ -11,6 +11,7 @@ import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { createProviderRegistry } from '../../../base/providers/providers.ts';
 import { endCoversOf } from '../../../records/video-covers/covers.ts';
+import type { TestBrokerOptions } from '../../../testing/broker.ts';
 import { runPublish } from '../task.ts';
 import { db, fake, fixture, owner, SYSTEM, seed, workspaceId } from '../testing/harness.ts';
 import type { Seeded, SeedOptions } from '../testing.ts';
@@ -71,14 +72,12 @@ function manifestWithCovers(afterwards: boolean): ProviderManifest {
   };
 }
 
-// A network that sets the cover once the video is live, with a broker of its own over the shared database.
-export function coverNetwork({
-  afterwards = true,
-  ...options
-}: {
-  readonly stopping?: AbortSignal;
+type CoverNetworkOptions = Pick<TestBrokerOptions, 'stopping' | 'files'> & {
   readonly afterwards?: boolean;
-} = {}) {
+};
+
+// A network that sets the cover once the video is live, with a broker of its own over the shared database.
+export function coverNetwork({ afterwards = true, ...options }: CoverNetworkOptions = {}) {
   const network: CoverNetwork = { script: [], calls: [], sent: 0 };
   const setCover = async (ctx: CoverContext, input: CoverInput<unknown>) => {
     network.calls.push(input);
