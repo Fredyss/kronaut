@@ -5055,6 +5055,19 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                     },
                   ],
                 },
+                "clearsOn": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                  "description": "When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.",
+                },
                 "createdAt": {
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -5109,6 +5122,10 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                 "id": {
                   "pattern": "^media_[0-9a-hjkmnp-tv-z]{26}$",
                   "type": "string",
+                },
+                "kept": {
+                  "description": "The file of a kept video is never deleted after publishing.",
+                  "type": "boolean",
                 },
                 "kind": {
                   "enum": [
@@ -5224,6 +5241,8 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                 "rejectedReason",
                 "duplicateOf",
                 "original",
+                "kept",
+                "clearsOn",
                 "previewUrl",
                 "usageCount",
                 "brandImage",

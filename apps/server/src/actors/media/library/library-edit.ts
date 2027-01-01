@@ -4,6 +4,7 @@ import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { usedByPost } from '../../../records/original-availability/use.ts';
+import { WAIT_AGAIN } from '../../../records/original-availability/wait.ts';
 import { ALT_TEXT_MAX } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { type AssetTarget, auditMedia } from '../media-audit.ts';
@@ -27,7 +28,7 @@ function found<T>(row: T | undefined): T {
 
 // In the weaker lock: a post that uses the medium doesn't hold an edit up, and nobody who needs the row for a post
 // queues behind one (Lock order, chapter 05).
-async function lockToEdit(trx: TenantDb, target: AssetTarget) {
+export async function lockToEdit(trx: TenantDb, target: AssetTarget) {
   return found(await assetOf(trx, target).forNoKeyUpdate().executeTakeFirst());
 }
 
@@ -99,7 +100,7 @@ export async function softDelete(
     .executeTakeFirstOrThrow();
   if (used) throw new MediaError('media_in_use', 'posts still use this media asset');
   await setColumns(trx, target)
-    .set({ deleted_at: sql<Date>`now()`, updated_at: sql<Date>`now()` })
+    .set({ ...WAIT_AGAIN, deleted_at: sql<Date>`now()`, updated_at: sql<Date>`now()` })
     .execute();
   await auditMedia(trx, ctx, target, 'media.deleted');
 }

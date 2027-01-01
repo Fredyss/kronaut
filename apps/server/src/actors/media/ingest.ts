@@ -9,7 +9,7 @@ import {
 } from '@kronaut/media';
 import { sql } from 'kysely';
 import { lockStorageKeys } from '../../records/original-availability/key-lock.ts';
-import { shownOriginal } from '../../records/original-availability/original.ts';
+import { PUT_BACK, shownOriginal } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
 import { MediaError, type MediaErrorCode } from './errors.ts';
 import { holdPicturesOf } from './labelled.ts';
@@ -183,8 +183,7 @@ async function reuseImage(
     .updateTable('media_assets')
     .set({
       deleted_at: null,
-      original_purged_at: null,
-      damaged_at: null,
+      ...PUT_BACK,
       ai_generated: existing.ai_generated || aiGenerated,
       ai_locked: sql<boolean>`ai_locked OR ${grantAiLock(aiGenerated, aiLocked)}`,
       updated_at: sql<Date>`now()`,

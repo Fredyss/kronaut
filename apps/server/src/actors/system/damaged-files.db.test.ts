@@ -74,7 +74,8 @@ it('leaves out a deleted medium, and the original of a cleared one', async () =>
   for (const video of [deleted, cleared]) await s.mark('media_assets', video);
   await s.mark('media_renditions', deleted.thumbnail);
   await s.query(sql`update media_assets set deleted_at = now() where id = ${deleted.id}`);
-  await s.query(sql`update media_assets set original_purged_at = now() where id = ${cleared.id}`);
+  await s.query(sql`update media_assets set original_purged_at = now(), original_removed_at = now()
+                     where id = ${cleared.id}`);
   expect(await counted()).toEqual(before);
 });
 

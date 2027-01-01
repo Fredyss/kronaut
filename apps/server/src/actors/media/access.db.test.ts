@@ -9,8 +9,8 @@ import {
   asUser,
   clock,
   type MediaDb,
-  masterOf,
   NOW,
+  reencoded,
   startMediaDb,
   type Tenant,
   uuidOf,
@@ -49,7 +49,7 @@ describe('createMediaAccess', () => {
 
   it('signs a URL that the media server serves', async () => {
     const original = jpegFixture({ width: 40, height: 30, exif: true });
-    const master = await masterOf(original, 'jpeg');
+    const master = await reencoded(original, 'jpeg');
     const asset = await ingest(a, original);
     const url = await access().signedUrl(a.workspaceId, uuidOf(asset), 300);
     expect(url).toMatch(/^https:\/\/media\.example\.test\/m\/[0-9a-f]{64}\?exp=\d+&sig=[\w-]{43}$/);

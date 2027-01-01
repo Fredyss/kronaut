@@ -11,6 +11,7 @@ export const CRON_TASKS = {
   idempotencyRetention: 'idempotency_retention',
   instanceRetention: 'instance_retention',
   mediaCheck: 'media_check',
+  mediaClearing: 'media_clearing',
   mediaGc: 'media_gc',
   notificationEmail: 'notification_email',
   notificationRetention: 'notification_retention',
@@ -47,6 +48,7 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
   [CRON_TASKS.idempotencyRetention]: DAY_MS,
   [CRON_TASKS.instanceRetention]: DAY_MS,
   [CRON_TASKS.mediaCheck]: DAY_MS,
+  [CRON_TASKS.mediaClearing]: 60 * MINUTE_MS,
   [CRON_TASKS.mediaGc]: 60 * MINUTE_MS,
   [CRON_TASKS.notificationEmail]: MINUTE_MS,
   [CRON_TASKS.notificationRetention]: DAY_MS,
@@ -68,4 +70,5 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
 // Of the tasks that end by themselves after a while.
 export const CRON_LIMIT_MS = {
   [CRON_TASKS.mediaCheck]: 60 * MINUTE_MS,
+  [CRON_TASKS.mediaClearing]: 5 * MINUTE_MS,
 } as const satisfies Partial<Record<CronTask, number>>;

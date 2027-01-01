@@ -51,7 +51,7 @@ export async function resolvingContent(
   const named = mediaIn([...items, ...variants.flatMap((variant) => variant.items)]);
   const held = await resolving.stills?.hold(resolving.trx);
   const ids = [...new Set([...had, ...named, ...(held?.pictures ?? [])])];
-  const originals = await holdOriginals(resolving.trx, resolving.workspaceId, ids);
+  const originals = await holdOriginals(resolving.trx, resolving.workspaceId, ids, held?.videos);
   return { ...resolving, had, originals, held };
 }
 

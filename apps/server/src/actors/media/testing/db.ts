@@ -137,7 +137,7 @@ export function mediaTrail(db: Database, tenant: Tenant, asset: string) {
   );
 }
 
-export async function masterOf(data: Uint8Array, format: ReencodeFormat): Promise<Uint8Array> {
+export async function reencoded(data: Uint8Array, format: ReencodeFormat): Promise<Uint8Array> {
   return (await reencodeImage(data, format)).bytes;
 }
 

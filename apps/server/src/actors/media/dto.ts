@@ -1,6 +1,9 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import * as z from 'zod';
+import { iso } from '../../base/http/time.ts';
+import { clearsOn } from '../../records/original-availability/clearing-settings.ts';
 import {
   OriginalSchema,
   SHOWN_COLUMNS,
@@ -44,6 +47,13 @@ export const MediaAssetSchema = z.object({
   rejectedReason: z.enum(REJECTED_REASONS).nullable(),
   duplicateOf: z.string().regex(MEDIA_ID).nullable(),
   original: OriginalSchema,
+  kept: z.boolean().describe('The file of a kept video is never deleted after publishing.'),
+  clearsOn: z.iso
+    .datetime()
+    .nullable()
+    .describe(
+      'When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.',
+    ),
 });
 
 export type MediaAssetDto = z.output<typeof MediaAssetSchema>;
@@ -64,6 +74,8 @@ export const MEDIA_ASSET_COLUMNS = [
   'created_at',
   'rejected_reason',
   'duplicate_of_id',
+  'kept_at',
+  clearsOn(sql`free_since`).as('clears_on'),
 ] as const;
 
 export interface MediaAssetRow extends ShownRow {
@@ -82,6 +94,8 @@ export interface MediaAssetRow extends ShownRow {
   readonly created_at: Date;
   readonly rejected_reason: string | null;
   readonly duplicate_of_id: string | null;
+  readonly kept_at: Date | null;
+  readonly clears_on: Date | null;
 }
 
 export function toMediaAssetDto(row: MediaAssetRow): MediaAssetDto {
@@ -102,6 +116,8 @@ export function toMediaAssetDto(row: MediaAssetRow): MediaAssetDto {
     rejectedReason: row.rejected_reason,
     duplicateOf: row.duplicate_of_id === null ? null : encodePublicId('media', row.duplicate_of_id),
     original: shownOriginal(row),
+    kept: row.kept_at !== null,
+    clearsOn: iso(row.clears_on),
   });
 }
 

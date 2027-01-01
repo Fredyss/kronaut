@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { lockKept } from '../../../base/workspaces/open.ts';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
-import { visitWorkspaces } from '../../../infrastructure/jobs/workspace-sweep.ts';
+import type { Visit } from '../../../infrastructure/jobs/workspace-sweep.ts';
 import {
   filesAfter,
   type ListedFile,
@@ -16,7 +16,7 @@ import {
 } from '../../../records/original-availability/listing.ts';
 import { checkFile } from '../../../records/original-availability/stored-files.ts';
 import { type ClearedDeps, lookAtCleared } from './cleared.ts';
-import { folderInPlace, MediaFolderWrong } from './folder.ts';
+import { folderInPlace, MediaFolderWrong, visitStored } from './folder.ts';
 import { isPaused } from './paused.ts';
 import { NO_ROOM, NoRoom, remakeThumbnail, type ThumbnailDeps } from './thumbnail.ts';
 
@@ -108,21 +108,9 @@ async function walk(
   }
 }
 
-// Ends the whole look when the media folder is gone, and not only the visit to one workspace.
-async function visitAll(look: Look, visit: (workspaceId: string) => Promise<'stop' | undefined>) {
-  const { deps, counts } = look;
-  let wrong: MediaFolderWrong | undefined;
-  const walked = { task: CRON_TASKS.mediaCheck, closed: 'visit' } as const;
-  const failed = await visitWorkspaces(deps, walked, async (workspaceId) => {
-    try {
-      return await visit(workspaceId);
-    } catch (err) {
-      if (!(err instanceof MediaFolderWrong)) throw err;
-      wrong = err;
-      return 'stop';
-    }
-  });
-  if (wrong !== undefined) throw wrong;
+async function visitAll({ deps, counts }: Look, visit: Visit): Promise<void> {
+  const walk = { task: CRON_TASKS.mediaCheck, closed: 'visit' } as const;
+  const failed = await visitStored(deps, walk, visit);
   counts.failed += failed;
 }
 

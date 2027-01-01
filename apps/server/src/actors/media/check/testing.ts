@@ -8,9 +8,9 @@ import { type RawBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { vi } from 'vitest';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
+import { POSTER_TRANSFORM } from '../../../records/original-availability/thumbnail.ts';
 import { type MediaDb, stagingUnder, startMediaDb, type Tenant } from '../testing/db.ts';
 import { pngFixture } from '../testing.ts';
-import { POSTER_TRANSFORM } from '../video/poster.ts';
 import { type LookDeps, lookAtFiles } from './look.ts';
 
 const CLI: Actor = { kind: 'cli' };

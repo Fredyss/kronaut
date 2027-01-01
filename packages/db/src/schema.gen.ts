@@ -650,13 +650,16 @@ export interface MediaAssets {
   duplicate_of_id: string | null;
   duration_ms: number | null;
   frame_rate_milli: number | null;
+  free_since: Timestamp | null;
   height: number | null;
   id: Generated<string>;
   in_library: Generated<boolean>;
+  kept_at: Timestamp | null;
   kind: string;
   mime: string | null;
   original_name: string | null;
   original_purged_at: Timestamp | null;
+  original_removed_at: Timestamp | null;
   rejected_reason: string | null;
   sha256: Buffer | null;
   source_sha256: Buffer | null;
@@ -1394,6 +1397,14 @@ export interface WorkspaceExports {
   workspace_id: string;
 }
 
+export interface WorkspaceMediaSettings {
+  changed_at: Generated<Timestamp>;
+  clear_after_days: number | null;
+  paused_at: Timestamp | null;
+  visited_at: Generated<Timestamp>;
+  workspace_id: string;
+}
+
 export interface Workspaces {
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
@@ -1501,5 +1512,6 @@ export interface DB {
   webhook_events: WebhookEvents;
   worker_heartbeats: WorkerHeartbeats;
   workspace_exports: WorkspaceExports;
+  workspace_media_settings: WorkspaceMediaSettings;
   workspaces: Workspaces;
 }

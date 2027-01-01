@@ -2591,12 +2591,20 @@ export type BrandImagesMakeResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -4606,12 +4614,20 @@ export type MediaListResponses = {
             altText: string | null;
             brandImage: boolean;
             bytes: number | null;
+            /**
+             * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+             */
+            clearsOn: string | null;
             createdAt: string;
             duplicateOf: string | null;
             durationMs: number | null;
             frameRate: number | null;
             height: number | null;
             id: string;
+            /**
+             * The file of a kept video is never deleted after publishing.
+             */
+            kept: boolean;
             kind: 'image' | 'video';
             mime: string | null;
             /**
@@ -4664,12 +4680,20 @@ export type MediaUploadResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -4684,6 +4708,122 @@ export type MediaUploadResponses = {
 };
 
 export type MediaUploadResponse = MediaUploadResponses[keyof MediaUploadResponses];
+
+export type MediaClearingGetData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media-clearing';
+};
+
+export type MediaClearingGetErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaClearingGetError = MediaClearingGetErrors[keyof MediaClearingGetErrors];
+
+export type MediaClearingGetResponses = {
+    /**
+     * OK
+     */
+    200: {
+        clearAfterDays: number | null;
+        clearable: {
+            bytes: number;
+            count: number;
+        };
+        held: Array<{
+            bytes: number;
+            count: number;
+            reason: 'kept' | 'damaged' | 'in_use' | 'repeats' | 'never_published' | 'thumbnail_damaged';
+            videos: Array<{
+                mediaId: string;
+                name: string | null;
+            }>;
+        }>;
+        needsConfirmation: boolean;
+        nextClearsOn: string | null;
+        stored: {
+            bytes: number;
+            count: number;
+        };
+    };
+};
+
+export type MediaClearingGetResponse = MediaClearingGetResponses[keyof MediaClearingGetResponses];
+
+export type MediaClearingUpdateData = {
+    body: {
+        clearAfterDays: number | null;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media-clearing';
+};
+
+export type MediaClearingUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaClearingUpdateError = MediaClearingUpdateErrors[keyof MediaClearingUpdateErrors];
+
+export type MediaClearingUpdateResponses = {
+    /**
+     * OK
+     */
+    200: {
+        clearAfterDays: number | null;
+        needsConfirmation: boolean;
+    };
+};
+
+export type MediaClearingUpdateResponse = MediaClearingUpdateResponses[keyof MediaClearingUpdateResponses];
+
+export type MediaClearingConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media-clearing/confirm';
+};
+
+export type MediaClearingConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaClearingConfirmError = MediaClearingConfirmErrors[keyof MediaClearingConfirmErrors];
+
+export type MediaClearingConfirmResponses = {
+    /**
+     * OK
+     */
+    200: {
+        clearAfterDays: number | null;
+        needsConfirmation: boolean;
+    };
+};
+
+export type MediaClearingConfirmResponse = MediaClearingConfirmResponses[keyof MediaClearingConfirmResponses];
 
 export type MediaImportCreateData = {
     body: {
@@ -4720,12 +4860,20 @@ export type MediaImportCreateResponses = {
             aiGenerated: boolean;
             altText: string | null;
             bytes: number | null;
+            /**
+             * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+             */
+            clearsOn: string | null;
             createdAt: string;
             duplicateOf: string | null;
             durationMs: number | null;
             frameRate: number | null;
             height: number | null;
             id: string;
+            /**
+             * The file of a kept video is never deleted after publishing.
+             */
+            kept: boolean;
             kind: 'image' | 'video';
             mime: string | null;
             /**
@@ -4773,12 +4921,20 @@ export type MediaImportGetResponses = {
             aiGenerated: boolean;
             altText: string | null;
             bytes: number | null;
+            /**
+             * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+             */
+            clearsOn: string | null;
             createdAt: string;
             duplicateOf: string | null;
             durationMs: number | null;
             frameRate: number | null;
             height: number | null;
             id: string;
+            /**
+             * The file of a kept video is never deleted after publishing.
+             */
+            kept: boolean;
             kind: 'image' | 'video';
             mime: string | null;
             /**
@@ -4833,12 +4989,20 @@ export type MediaVideoUploadResponses = {
             aiGenerated: boolean;
             altText: string | null;
             bytes: number | null;
+            /**
+             * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+             */
+            clearsOn: string | null;
             createdAt: string;
             duplicateOf: string | null;
             durationMs: number | null;
             frameRate: number | null;
             height: number | null;
             id: string;
+            /**
+             * The file of a kept video is never deleted after publishing.
+             */
+            kept: boolean;
             kind: 'image' | 'video';
             mime: string | null;
             /**
@@ -4915,12 +5079,20 @@ export type MediaGetResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -4973,12 +5145,20 @@ export type MediaUpdateResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -5025,12 +5205,20 @@ export type MediaClearAiResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -5077,12 +5265,20 @@ export type MediaMarkAiResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -5128,12 +5324,20 @@ export type MediaVideoCompleteResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
         createdAt: string;
         duplicateOf: string | null;
         durationMs: number | null;
         frameRate: number | null;
         height: number | null;
         id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
         kind: 'image' | 'video';
         mime: string | null;
         /**
@@ -5178,6 +5382,126 @@ export type MediaDownloadResponses = {
 };
 
 export type MediaDownloadResponse = MediaDownloadResponses[keyof MediaDownloadResponses];
+
+export type MediaUnkeepData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media/{mediaId}/keep';
+};
+
+export type MediaUnkeepErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaUnkeepError = MediaUnkeepErrors[keyof MediaUnkeepErrors];
+
+export type MediaUnkeepResponses = {
+    /**
+     * OK
+     */
+    200: {
+        aiGenerated: boolean;
+        altText: string | null;
+        bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
+        createdAt: string;
+        duplicateOf: string | null;
+        durationMs: number | null;
+        frameRate: number | null;
+        height: number | null;
+        id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
+        kind: 'image' | 'video';
+        mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | 'damaged' | null;
+        previewUrl: string | null;
+        rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
+        sha256: string | null;
+        state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
+        width: number | null;
+    };
+};
+
+export type MediaUnkeepResponse = MediaUnkeepResponses[keyof MediaUnkeepResponses];
+
+export type MediaKeepData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media/{mediaId}/keep';
+};
+
+export type MediaKeepErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaKeepError = MediaKeepErrors[keyof MediaKeepErrors];
+
+export type MediaKeepResponses = {
+    /**
+     * OK
+     */
+    200: {
+        aiGenerated: boolean;
+        altText: string | null;
+        bytes: number | null;
+        /**
+         * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
+         */
+        clearsOn: string | null;
+        createdAt: string;
+        duplicateOf: string | null;
+        durationMs: number | null;
+        frameRate: number | null;
+        height: number | null;
+        id: string;
+        /**
+         * The file of a kept video is never deleted after publishing.
+         */
+        kept: boolean;
+        kind: 'image' | 'video';
+        mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | 'damaged' | null;
+        previewUrl: string | null;
+        rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
+        sha256: string | null;
+        state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
+        width: number | null;
+    };
+};
+
+export type MediaKeepResponse = MediaKeepResponses[keyof MediaKeepResponses];
 
 export type MediaVideoPartData = {
     body: Blob | File;

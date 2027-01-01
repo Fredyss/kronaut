@@ -22,6 +22,8 @@ export type SavedStill = { readonly id: string } | { readonly code: StillProblem
 export interface HeldStills {
   // Those that are in the library already, to be locked in one statement with the draft's other media.
   readonly pictures: readonly string[];
+  // Those that a picture was taken of, for holdOriginals.
+  readonly videos: readonly string[];
   save(moment: Moment): Promise<SavedStill>;
 }
 

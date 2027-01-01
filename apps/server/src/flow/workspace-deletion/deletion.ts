@@ -11,6 +11,7 @@ import {
   enqueueStopPosts,
   enqueueWorkspaceNotice,
 } from '../../infrastructure/jobs/workspace-jobs.ts';
+import { restartWaits } from '../../records/original-availability/wait.ts';
 import { pauseFeeds, stopBatch } from './stop.ts';
 
 export interface DeletionDeps {
@@ -219,6 +220,8 @@ export async function undo(
       await pauseAll(trx, by, workspaceId);
       const undone = await countStopped(trx, workspaceId);
       await reopen(trx, workspaceId);
+      // Nobody could download or keep a video while the workspace was closed.
+      await restartWaits(trx, workspaceId);
       await recordChange(trx, by, workspaceId, 'workspace.deletion_undone');
       await record({ kind: 'workspace.deletion_undone', workspaceId });
       return undone;

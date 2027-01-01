@@ -2,7 +2,11 @@ import { buffer } from 'node:stream/consumers';
 import type { Actor, Database } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import type { Logger } from 'pino';
-import { visitWorkspaces } from '../../../infrastructure/jobs/workspace-sweep.ts';
+import {
+  type Visit,
+  visitWorkspaces,
+  type Walk,
+} from '../../../infrastructure/jobs/workspace-sweep.ts';
 import {
   filesAfter,
   isExpected,
@@ -31,6 +35,26 @@ export interface FolderDeps {
   readonly db: Database;
   readonly store: MediaStore;
   readonly logger: Logger;
+}
+
+// Ends the whole walk when the media folder is gone, and not only the visit to one workspace.
+export async function visitStored(
+  deps: Pick<FolderDeps, 'db' | 'logger'>,
+  walk: Walk,
+  visit: Visit,
+): Promise<number> {
+  let wrong: MediaFolderWrong | undefined;
+  const failed = await visitWorkspaces(deps, walk, async (workspaceId) => {
+    try {
+      return (await visit(workspaceId)) ?? undefined;
+    } catch (err) {
+      if (!(err instanceof MediaFolderWrong)) throw err;
+      wrong = err;
+      return 'stop';
+    }
+  });
+  if (wrong !== undefined) throw wrong;
+  return failed;
 }
 
 type Opened =

@@ -52,6 +52,7 @@ function mark(
   return sql`
     update ${TABLES[kind]}
        set damaged_at = ${good ? null : sql`coalesce(damaged_at, now())`}
+           ${kind === 'original' ? sql`, free_since = null` : sql``}
      where workspace_id = ${workspaceId} and storage_key = ${key}
        and ${kind === 'original' ? ORIGINAL_STORED : sql`true`}`;
 }
@@ -66,7 +67,7 @@ async function markNamed(trx: TenantDb, file: StoredFile, good: boolean): Promis
 }
 
 // The one place that compares a stored file with its row and sets the mark. An upload that puts the file back, an undone
-// clearing and a new thumbnail empty it too.
+// clearing and a new thumbnail empty it too. A video whose mark changes starts its wait to be cleared again.
 export async function checkFile(
   { db, store, logger }: StoredFilesDeps,
   file: StoredFile,

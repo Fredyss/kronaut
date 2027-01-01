@@ -10,6 +10,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wipeProfile } from '../../broker-steps/wipe/wipe.ts';
 import { lockExports, outdateExports } from '../../infrastructure/exports/outdate.ts';
+import { lockSettings } from '../../records/original-availability/clearing-settings.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
@@ -400,6 +401,17 @@ describe('an export beside the removal of data', () => {
     await expect(whileHeld(exports.owner, lock, run, remove)).rejects.toThrow('was wiped');
     expect(await exports.row(older)).toMatchObject({ state: 'ready', outdated: true });
     expect(await runExport(exports.deps, newer, FIRST)).toBe('ready');
+  });
+});
+
+describe('an export beside the clearing of a video', () => {
+  it('is asked for only once a clearing that begins is committed, so it lists the video as cleared', async () => {
+    const { workspaceId } = tenant;
+    await exports.query(sql`
+      insert into workspace_media_settings (workspace_id, clear_after_days) values (${workspaceId}, 30)`);
+    const begin = (trx: TenantDb) => lockSettings(trx, workspaceId, 'share');
+    const ref = await whileHeld(exports.owner, begin, () => exports.request(tenant));
+    expect(await exports.row(ref)).toMatchObject({ state: 'queued' });
   });
 });
 

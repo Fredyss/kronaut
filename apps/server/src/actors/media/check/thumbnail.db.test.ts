@@ -103,7 +103,10 @@ describe('a damaged thumbnail', () => {
   });
 
   it('stays marked while its video is cleared', async () => {
-    const video = await withDamagedThumbnail({ original_purged_at: sql`now()` });
+    const video = await withDamagedThumbnail({
+      original_purged_at: sql`now()`,
+      original_removed_at: sql`now()`,
+    });
     await s.deps.store.delete(video.key);
     await s.image(a);
     expect(JSON.parse((await s.look()).detail)).toMatchObject({ remade: 0, damaged: 1 });

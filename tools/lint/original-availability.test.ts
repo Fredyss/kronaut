@@ -14,7 +14,7 @@ describe('who decides whether the original of a photo or video can be used', () 
     const source = "if (row.state === 'ready' && row.original_purged_at === null) publish(row);";
     const sources = new Map([
       [ORIGINALS, source],
-      ['apps/server/src/actors/media/ingest.ts', source],
+      ['apps/server/src/records/original-availability/listing.ts', source],
       ['apps/server/src/actors/media/access.ts', source],
       ['apps/server/src/actors/media/access.db.test.ts', source],
       ['apps/server/src/flow/posts/draft/items.ts', "if (originalOf(row) !== 'stored') return;"],
@@ -24,5 +24,15 @@ describe('who decides whether the original of a photo or video can be used', () 
       'apps/server/src/actors/media/access.ts',
       'apps/server/src/flow/posts/schedule/content.ts',
     ]);
+  });
+
+  it.each([
+    ['free_since', 'free_since: sql`now()`'],
+    ['kept_at', 'if (row.kept_at !== null) return;'],
+    ['original_removed_at', 'original_removed_at: null'],
+    ['workspace_media_settings', "trx.selectFrom('workspace_media_settings')"],
+  ])('finds a file that judges the clearing by %s on its own', (_, source) => {
+    const file = 'apps/server/src/flow/posts/draft/items.ts';
+    expect(originalReaders(new Map([[file, source]]))).toEqual([file]);
   });
 });

@@ -6,14 +6,15 @@ import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lockPost } from '../../access/post-access/lock.ts';
 import { fillEvergreen } from '../../actors/evergreen/fill.ts';
 import { finishPutBack } from '../../actors/media/video/process-finish.ts';
 import { advanceSeries } from '../../actors/series/advance.ts';
 import { holdOriginals } from '../../records/original-availability/original.ts';
+import { restartWaits } from '../../records/original-availability/wait.ts';
 import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
-import { isQueueFree, whileHeld } from '../../testing/lock-wait.ts';
+import { isQueueFree, lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
 import { image, insertFile } from './draft/testing.ts';
 import type { PostDto } from './read/dto.ts';
 import {
@@ -63,8 +64,10 @@ beforeEach(async () => {
 
 const idOf = (mediaId: string) => decodePublicId('media', mediaId) ?? '';
 
-const locked = (mediaId: string) => (trx: TenantDb) =>
-  trx.selectFrom('media_assets').select('id').where('id', '=', idOf(mediaId)).forUpdate();
+const row = (mediaId: string) => (trx: TenantDb) =>
+  trx.selectFrom('media_assets').select('id').where('id', '=', idOf(mediaId));
+
+const locked = (mediaId: string) => (trx: TenantDb) => row(mediaId)(trx).forUpdate();
 
 function hold(mediaId: string) {
   return (trx: TenantDb) => locked(mediaId)(trx).execute();
@@ -81,6 +84,37 @@ function item(mediaId: string, text = 'S obrázkom') {
 
 const ON_A = () => ({ accountId: accountA, publishType: 'post' });
 const SCHEDULE = { mode: 'instant', scheduleLocal: '2027-01-05T10:00', scheduleTz: TZ };
+
+async function untilWaiting(count: number): Promise<void> {
+  await vi.waitFor(async () => expect(await lockWaiters(owner)).toBeGreaterThanOrEqual(count), {
+    timeout: 10_000,
+    interval: 25,
+  });
+}
+
+// The request comes while another post changes the video's row, and after a delete that waits for that post and for a
+// draft. The draft stays open until the request has ended or 5 seconds are over.
+async function afterADeleteThatWaits<T>(
+  mediaId: string,
+  request: () => Promise<T>,
+): Promise<T | 'waited'> {
+  let deleted: Promise<unknown> | undefined;
+  const outcome = await owner.withActor(SYSTEM, async (draft) => {
+    await row(mediaId)(draft).forKeyShare().execute();
+    const [requested] = await owner.withActor(SYSTEM, async (post) => {
+      await row(mediaId)(post).forNoKeyUpdate().execute();
+      deleted = owner.withActor(SYSTEM, hold(mediaId));
+      await untilWaiting(1);
+      const started = request();
+      await untilWaiting(2);
+      return [started];
+    });
+    if (requested === undefined) throw new Error('no request');
+    return await Promise.race([requested, setTimeout(5_000, 'waited' as const)]);
+  });
+  await deleted;
+  return outcome;
+}
 
 async function firstHeldWhileSecondIsTaken(request: () => Promise<Response>): Promise<Response> {
   let held = false;
@@ -214,6 +248,23 @@ describe('an upload that turns out to be a video there already', () => {
     });
     expect(held).toBe(false);
     expect(outcome).toBe('duplicate');
+  });
+});
+
+describe('a change to all videos that wait to be cleared', () => {
+  it('is not queued behind a delete that waits for a draft', async () => {
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ free_since: sql<Date>`now()` })
+        .where('id', 'in', [idOf(first), idOf(second)])
+        .execute(),
+    );
+    const outcome = await afterADeleteThatWaits(second, async () => {
+      await db.withTenant(workspaceId, SYSTEM, (trx) => restartWaits(trx, workspaceId));
+      return 'restarted';
+    });
+    expect(outcome).toBe('restarted');
   });
 });
 

@@ -1,5 +1,9 @@
+import { createHash } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { ORIGINAL_STORED } from './original.ts';
+import type { StoredFile } from './stored-files.ts';
+
+export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1').digest();
 
 export interface DamagedThumbnail {
   readonly workspaceId: string;
@@ -29,6 +33,23 @@ function markedRow(trx: TenantDb, { workspaceId, mediaId, key }: DamagedThumbnai
     .where('storage_key', '=', key)
     .where('purpose', '=', 'thumb_768')
     .where('damaged_at', 'is not', null);
+}
+
+// The picture that stands for a video once it is cleared. Null when it has none.
+export async function thumbnailOf(
+  trx: TenantDb,
+  { workspaceId, mediaId }: Omit<DamagedThumbnail, 'key'>,
+): Promise<StoredFile | null> {
+  const row = await trx
+    .selectFrom('media_renditions')
+    .select(['storage_key as key', 'sha256', 'damaged_at'])
+    .where('workspace_id', '=', workspaceId)
+    .where('media_asset_id', '=', mediaId)
+    .where('transform_hash', '=', POSTER_TRANSFORM)
+    .executeTakeFirst();
+  if (row === undefined) return null;
+  const { key, sha256, damaged_at } = row;
+  return { workspaceId, kind: 'thumbnail', key, sha256, marked: damaged_at !== null };
 }
 
 // The video that a damaged thumbnail can be made from. Null when it has no original, or when the mark is gone.

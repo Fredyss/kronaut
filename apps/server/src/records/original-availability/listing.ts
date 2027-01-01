@@ -25,7 +25,8 @@ export interface RejectedUpload extends Named {
 }
 
 // What a row says about its file. An expected one should be there, a cleared one should not, and a rejected upload
-// has none in the store, only the parts it was sent in.
+// has none in the store, only the parts it was sent in. A video whose clearing has only begun isn't listed, because the
+// task media_clearing ends it.
 export type ListedFile = ExpectedFile | ClearedFile | RejectedUpload;
 
 export function isExpected(file: ListedFile): file is ExpectedFile {
@@ -50,6 +51,7 @@ async function filesOf(
                   when original_purged_at is not null then 'cleared' else 'original' end as kind,
              id as "mediaId", storage_key as key, sha256, damaged_at is not null as marked
         from media_assets where workspace_id = ${workspaceId} and state in ('ready','rejected')
+         and (original_purged_at is null or original_removed_at is not null)
       union all
       select 'thumbnail', media_asset_id, storage_key, sha256, damaged_at is not null
         from media_renditions where workspace_id = ${workspaceId}
