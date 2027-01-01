@@ -14,6 +14,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { FormEvent } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
+import { startSession } from '../../base/api/session-watch.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/account.ts';
@@ -38,7 +39,7 @@ function PasswordForm({ token }: { readonly token: string }) {
     },
     meta: { authAttempt: true },
     onSuccess: async () => {
-      queryClient.clear();
+      startSession(queryClient);
       await navigate({ to: '/second-factor', replace: true });
     },
   });

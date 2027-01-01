@@ -30,6 +30,7 @@
       }
     }
   ],
+  "meta_status_kept": "Príspevky vytvorené v Kronaute zostávajú, lebo patria pracovnému priestoru, v ktorom vznikli. Zostávajú aj identifikátory, ktoré účtu a jeho príspevkom pridelila Meta: Kronaut podľa nich spozná kanál, keď ho niekto znova pripojí, a doloží nimi, že príspevok vyšiel. Ak chcete odstrániť aj tieto údaje, obráťte sa na vlastníka pracovného priestoru alebo na prevádzkovateľa tohto Kronautu.",
   "meta_status_none": "Kronaut nenašiel žiadny kanál prepojený s týmto účtom Meta. Kanál pripojený pred zavedením tejto funkcie sa nedá priradiť: vlastník pracovného priestoru ho môže odpojiť alebo raz znova pripojiť.",
   "meta_status_unknown": "Neznámy potvrdzovací kód.",
   "wrong_codes_notice_subject": "Nesprávne prihlasovacie kódy k vášmu účtu Kronaut",

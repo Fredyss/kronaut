@@ -28,6 +28,7 @@
       }
     }
   ],
+  "meta_status_kept": "The posts made in Kronaut stay, because they belong to the workspace where they were written. Meta's IDs of the account and of its posts stay too: Kronaut needs them to recognize the channel when it is connected again and to prove that a post went out. To have these removed as well, ask the owner of the workspace or the person who runs this Kronaut.",
   "meta_status_none": "Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it, or reconnect it once.",
   "meta_status_unknown": "Unknown confirmation code.",
   "wrong_codes_notice_subject": "Wrong sign-in codes on your Kronaut account",

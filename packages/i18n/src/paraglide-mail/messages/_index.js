@@ -66,6 +66,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_KeptInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
 /** @typedef {{}} Meta_Status_UnknownInputs */
@@ -1075,6 +1076,21 @@ export const meta_status_completed = /** @type {((inputs: Meta_Status_CompletedI
 	if (locale === "sk") return __sk.meta_status_completed(inputs)
 	if (locale === "cs") return __cs.meta_status_completed(inputs)
 	return __en.meta_status_completed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The posts made in Kronaut stay, because they belong to the workspace where they were written. Meta's IDs of the account and of its posts stay too: Kronaut ne..." |
+*
+* @param {Meta_Status_KeptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const meta_status_kept = /** @type {((inputs?: Meta_Status_KeptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_KeptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.meta_status_kept(inputs)
+	if (locale === "cs") return __cs.meta_status_kept(inputs)
+	return __en.meta_status_kept(inputs)
 });
 /**
 * | output |

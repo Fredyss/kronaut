@@ -64,6 +64,7 @@
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_KeptInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
 /** @typedef {{}} Meta_Status_UnknownInputs */
@@ -358,6 +359,10 @@ export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedIn
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channel.`);
 	return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channels.`)
+};
+
+export const meta_status_kept = /** @type {(inputs: Meta_Status_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The posts made in Kronaut stay, because they belong to the workspace where they were written. Meta's IDs of the account and of its posts stay too: Kronaut needs them to recognize the channel when it is connected again and to prove that a post went out. To have these removed as well, ask the owner of the workspace or the person who runs this Kronaut.`)
 };
 
 export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {

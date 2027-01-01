@@ -107,6 +107,7 @@ INSERT INTO expected_broker VALUES
                          'UPDATE(client_key_id),UPDATE(granted_scopes),UPDATE(kek_version),UPDATE(nonce),'
                          'UPDATE(refresh_expires_at),UPDATE(refresh_lease_owner),UPDATE(refresh_lease_until),'
                          'UPDATE(updated_at),UPDATE(version),UPDATE(wrapped_dek)'),
+  ('account_daily_metrics', 'DELETE,SELECT(social_account_id),SELECT(workspace_id)'),
   ('audit_events', 'INSERT,SELECT'),
   ('channel_connects', 'DELETE,INSERT,SELECT'),
   ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(notified_at),UPDATE(occurrences),'
@@ -114,7 +115,8 @@ INSERT INTO expected_broker VALUES
   ('destination_covers', 'INSERT,SELECT,UPDATE(doubt),UPDATE(ends_as),UPDATE(next_at),UPDATE(reason),UPDATE(send_id),'
                         'UPDATE(sent_at),UPDATE(settled_at),UPDATE(state),UPDATE(told_at),UPDATE(tries),UPDATE(try_at),'
                         'UPDATE(try_id),UPDATE(waits_for)'),
-  ('destination_items', 'SELECT,UPDATE(send_started_at),UPDATE(state)'),
+  ('destination_items', 'SELECT,UPDATE(remote_url),UPDATE(send_started_at),UPDATE(state)'),
+  ('destination_metric_pulls', 'DELETE,SELECT(destination_id),SELECT(workspace_id)'),
   ('destination_resends', 'DELETE,INSERT,SELECT,UPDATE(provider_state),UPDATE(run_id)'),
   ('destination_sends', 'DELETE,INSERT,SELECT,UPDATE(anchor),UPDATE(attempt_id),UPDATE(basis),UPDATE(content_hash),'
                        'UPDATE(frozen_at),UPDATE(media),UPDATE(opened_at),UPDATE(provider),UPDATE(provider_state),'
@@ -128,7 +130,8 @@ INSERT INTO expected_broker VALUES
   ('memberships', 'SELECT(can_approve),SELECT(resource_scope),SELECT(role),SELECT(user_id),'
                  'SELECT(workspace_id)'),
   ('notifications', 'INSERT,SELECT(dedupe_key),SELECT(user_id),SELECT(workspace_id)'),
-  ('post_destinations', 'SELECT,UPDATE(updated_at)'),
+  ('post_destinations', 'SELECT,UPDATE(account_label),UPDATE(remote_url),UPDATE(updated_at)'),
+  ('post_metric_snapshots', 'DELETE,SELECT(destination_id),SELECT(workspace_id)'),
   ('post_revisions', 'SELECT'),
   ('posts', 'SELECT(deleted_at),SELECT(id),SELECT(workspace_id),UPDATE(updated_at)'),
   ('provider_app_incidents', 'INSERT,SELECT,UPDATE(detail_code),UPDATE(last_seen_at),UPDATE(occurrences)'),
@@ -138,7 +141,7 @@ INSERT INTO expected_broker VALUES
                    'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
                    'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),'
                    'UPDATE(status)'),
-  ('publish_attempts', 'SELECT,UPDATE(public_send_at)'),
+  ('publish_attempts', 'SELECT,UPDATE(public_send_at),UPDATE(remote_url)'),
   ('revision_destinations', 'SELECT'),
   ('short_links', 'DELETE,INSERT,SELECT,UPDATE(attempts),UPDATE(clicks),UPDATE(clicks_due_at),UPDATE(clicks_read_at),'
                   'UPDATE(error_code),UPDATE(link_id),UPDATE(short_url),UPDATE(state)'),

@@ -299,7 +299,13 @@ describe('meta data deletion', () => {
     expect(await audited('channel.data_deleted', ['fbA', 'fbB', 'other'])).toEqual(
       [accounts.fbA, accounts.fbB].sort(),
     );
-    expect(await status(code)).toBe('Done. Kronaut deleted the data of 2 channels.');
+    const done = await status(code);
+    expect(done).toMatch(
+      /^Done\. Kronaut deleted the data of 2 channels\. The posts .* stay, because/,
+    );
+    expect(done).toContain(
+      "Meta's IDs of the account and of its posts stay too: Kronaut needs them",
+    );
     await reconnectAccount(root, accounts.fbA ?? '', USER_ID);
     await root.withActor(CLI, (trx) =>
       trx
@@ -314,10 +320,12 @@ describe('meta data deletion', () => {
       credentials: 1,
     });
     expect(await requestRow('facebook', 'deletion', signed)).toMatchObject({ matched: 2 });
-    expect(await status(code, 'de-AT, sk;q=0.8, cs;q=0.5')).toBe(
-      'Hotovo. Kronaut vymazal údaje z 2 kanálov.',
+    expect(await status(code, 'de-AT, sk;q=0.8, cs;q=0.5')).toMatch(
+      /^Hotovo\. Kronaut vymazal údaje z 2 kanálov\. .* zostávajú, lebo .* pridelila Meta/,
     );
-    expect(await status(code, 'cs-CZ')).toBe('Hotovo. Kronaut smazal údaje z 2 kanálů.');
+    expect(await status(code, 'cs-CZ')).toMatch(
+      /^Hotovo\. Kronaut smazal údaje z 2 kanálů\. .* zůstávají, protože .* přidělila Meta/,
+    );
     expect(await status('A'.repeat(20))).toBe('Unknown confirmation code.');
     expect(await status('not-a-code', 'sk')).toBe('Neznámy potvrdzovací kód.');
   });

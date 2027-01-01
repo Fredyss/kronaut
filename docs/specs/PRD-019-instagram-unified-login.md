@@ -169,7 +169,7 @@ What was decided at the start is stored with the connect: the app, whether it is
 4. **Read** the app-scoped `id` from `/me`, stored as `provider_subject_id`. `client_business_id` isn't stored, because nothing uses it.
 5. **List** the assigned accounts, following at most 10 `next` links and only to `graph.facebook.com`, as for Facebook Pages.
 
-An account that is already a channel keeps its `account_kind`; a new one gets `business`, since this login doesn't say whether it is a creator account.
+An account that is already a channel keeps its `account_kind`, unless a wipe set it to `unknown` ([ADR-0132](../adr/0132-a-meta-deletion-takes-the-copies-too.md)); that one and a new one get `business`, since this login doesn't say whether it is a creator account.
 
 ### Showing it to Meta's reviewers
 
