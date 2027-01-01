@@ -52,13 +52,15 @@ const VIDEO_TYPE = {
   maxBytes: 1_000_000,
   minDurationMs: 1,
   maxDurationMs: 1_000_000,
-  cover: { mimes: ['image/png'], maxBytes: 1_000_000, shows: [], afterwards: true },
+  cover: { mimes: ['image/png'], maxBytes: 1_000_000, shows: [] },
 } as const;
 
-function manifestWithCovers(): ProviderManifest {
+function manifestWithCovers(afterwards: boolean): ProviderManifest {
+  const cover = afterwards ? { ...VIDEO_TYPE.cover, afterwards } : VIDEO_TYPE.cover;
+  const video = { ...VIDEO_TYPE, cover };
   const postTypes = fake.manifest.postTypes.map((postType) => ({
     ...postType,
-    media: { ...postType.media, video: VIDEO_TYPE },
+    media: { ...postType.media, video },
   }));
   return {
     ...fake.manifest,
@@ -70,7 +72,13 @@ function manifestWithCovers(): ProviderManifest {
 }
 
 // A network that sets the cover once the video is live, with a broker of its own over the shared database.
-export function coverNetwork(options: { readonly stopping?: AbortSignal } = {}) {
+export function coverNetwork({
+  afterwards = true,
+  ...options
+}: {
+  readonly stopping?: AbortSignal;
+  readonly afterwards?: boolean;
+} = {}) {
   const network: CoverNetwork = { script: [], calls: [], sent: 0 };
   const setCover = async (ctx: CoverContext, input: CoverInput<unknown>) => {
     network.calls.push(input);
@@ -85,10 +93,11 @@ export function coverNetwork(options: { readonly stopping?: AbortSignal } = {}) 
     await ctx.begin();
     network.sent++;
     await next.during?.();
+    ctx.signal.throwIfAborted();
     return say(next.answered);
   };
   const runtime: ProviderRuntime = { ...fake.runtime, setCover };
-  const manifest = manifestWithCovers();
+  const manifest = manifestWithCovers(afterwards);
   const providers = createProviderRegistry([manifest], [runtime], () => ({}) as HttpClient);
   const deps = fixture.publishWith({ providers, ...options });
   return {

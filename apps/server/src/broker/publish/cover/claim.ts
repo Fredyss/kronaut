@@ -115,9 +115,8 @@ async function claimIn(
   const account = await accountOf(trx, workspaceId, video.social_account_id);
   const { kind } = entry.manifest.auth;
   const call = await openAccountCall(trx, deps, { workspaceId, account, kind });
-  if (typeof call === 'string') {
-    return await wait(trx, key, call === 'no_app' ? 'app' : 'channel');
-  }
+  // The app was found with the channel above, so only the sign-in can be missing.
+  if (typeof call === 'string') return await wait(trx, key, 'channel');
   const tryId = randomUUID();
   await coverRow(trx, key).set({ try_id: tryId, try_at: sql<Date>`now()` }).execute();
   const opened: { account: Account } & Pick<CoverInput<unknown>, 'app' | 'credentials'> =

@@ -16,6 +16,7 @@ import {
   setCoverRow,
   videoWithCover,
 } from './testing.ts';
+import { watchCovers } from './watch.ts';
 
 let test: TestDatabase;
 let covers: ReturnType<typeof coverNetwork>;
@@ -109,6 +110,18 @@ describe('the cover of a live video', () => {
     const liveMs = Date.now() - (covers.network.calls[0]?.liveSince.epochMilliseconds ?? 0);
     expect(liveMs).toBeLessThan(60_000);
     expect(await coverOf(seeded)).toMatchObject(waiting('processing', 1));
+  });
+
+  it('is left for the next minute once a run has asked for 40 seconds', async () => {
+    const seeded = await live();
+    const start = Temporal.Now.instant();
+    let asked = 0;
+    const now = () => start.add({ seconds: asked++ === 0 ? 0 : 40 });
+    expect(JSON.parse(await watchCovers({ ...covers.deps, now }))).toMatchObject({ due: 1 });
+    expect(covers.network.calls).toEqual([]);
+    covers.network.script.push({ answered: SET });
+    expect(await covers.minute()).toMatchObject({ tried: 1 });
+    expect(await coverOf(seeded)).toMatchObject({ state: 'set' });
   });
 
   it('is asked for only once its time has come', async () => {

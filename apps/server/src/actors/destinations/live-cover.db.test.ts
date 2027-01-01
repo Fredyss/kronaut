@@ -314,6 +314,19 @@ describe('a right that ends', () => {
   );
 });
 
+describe('a key that scheduled without a standing approval', () => {
+  it('ends the cover at once when it is revoked', async () => {
+    const { target, paths } = await underStanding(await live());
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update post_destinations set standing_approval_id = null
+                 where id = ${target.destinationId}`.execute(trx);
+    });
+    expect((await call('POST', `${paths.key}/revoke`, ownerAuth)).status).toBe(204);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+});
+
 describe('the rules of the brand of a canceled channel whose video is live', () => {
   async function canceledUnderStanding() {
     const { target } = await underStanding(await live());
