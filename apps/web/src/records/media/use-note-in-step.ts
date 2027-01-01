@@ -9,8 +9,8 @@ interface Note {
   readonly said: boolean | null;
 }
 
-// The server reads a damaged file again before it uses it, and takes the note away from one that is good again. So the
-// media and the posts are read once more when the note on the page isn't what the server says.
+// A preflight, a publish and a brand image read a damaged file again, and take the note away from one that is good. So
+// the media and the posts are read once more when the note on the page isn't what the server says.
 export function useNoteInStep(workspaceId: string, { shown, said }: Note): void {
   const queryClient = useQueryClient();
   const stale = shown !== null && said !== null && shown !== said;
