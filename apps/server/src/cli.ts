@@ -68,7 +68,7 @@ function usage(m: CliMessages): string {
     '  kronaut restore-complete',
     '  kronaut release',
     '  kronaut export --out <file>',
-    '  kronaut import <file> --identity <file>',
+    '  kronaut import <file> --identity <file> [--skip-damaged-media]',
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
     ...registrations().map(([provider, shape]) => registerUsageLine(m, provider, shape)),

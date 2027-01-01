@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { UsageError } from '../errors.ts';
+import { CommandError, UsageError } from '../errors.ts';
 import { needsCatchUp } from './rotation.ts';
 
 const DEFAULT_TIME = '03:30';
@@ -35,6 +35,16 @@ export interface ScheduleDeps {
   readonly runBackup: (recipient: string) => Promise<string>;
   readonly writeStatus: (status: BackupStatus) => Promise<void>;
   readonly logger: Logger;
+}
+
+// The archive is made and stays, but some of the copies it lists may be damaged, so the run is not a success.
+export class UnsafeBackupError extends CommandError {
+  readonly file: string;
+
+  constructor(file: string, count: number) {
+    super((m) => m.backup_copies_unsafe({ file, count }));
+    this.file = file;
+  }
 }
 
 type Outcome = 'ok' | 'failed' | 'skipped';
@@ -71,6 +81,8 @@ export function nextRun(now: Temporal.Instant, daily: DailyTime): Temporal.Insta
 
 export function describeError(error: unknown): string {
   if (!(error instanceof Error)) return 'unknown error';
+  // An error of Postgres has a code that says nothing without a table, such as 57P03.
+  if ('severity' in error) return error.message;
   const { code } = error as Error & { code?: unknown };
   return typeof code === 'string' && code !== '' ? code : error.message;
 }
@@ -87,7 +99,7 @@ async function sleepUntil(
   }
 }
 
-async function backUp(deps: ScheduleDeps): Promise<{ outcome: Outcome; status: BackupStatus }> {
+async function backUp(deps: ScheduleDeps): Promise<Attempt> {
   try {
     const recipient = deps.recipient();
     if (recipient === undefined) {
@@ -102,29 +114,39 @@ async function backUp(deps: ScheduleDeps): Promise<{ outcome: Outcome; status: B
     return { outcome: 'ok', status: { ok: true, at: deps.now().toString(), file } };
   } catch (err) {
     const error = describeError(err);
-    deps.logger.error({ error }, 'backup failed');
-    return { outcome: 'failed', status: { ok: false, at: deps.now().toString(), error } };
+    const made = err instanceof UnsafeBackupError ? { file: err.file } : {};
+    deps.logger.error({ ...made, error }, 'backup failed');
+    return { outcome: 'failed', status: { ok: false, at: deps.now().toString(), ...made, error } };
   }
 }
 
-async function attempt(deps: ScheduleDeps): Promise<Outcome> {
-  const { outcome, status } = await backUp(deps);
+interface Attempt {
+  readonly outcome: Outcome;
+  readonly status: BackupStatus;
+}
+
+// A retry that made no archive says less than an earlier try that did, so its status stays.
+async function attempt(deps: ScheduleDeps, earlier?: BackupStatus): Promise<Attempt> {
+  const { outcome, status: own } = await backUp(deps);
+  const status = own.file === undefined && earlier?.file !== undefined ? earlier : own;
   try {
     await deps.writeStatus(status);
   } catch (err) {
     deps.logger.error({ error: describeError(err) }, 'cannot write last-backup.json');
   }
-  return outcome;
+  return { outcome, status };
 }
 
 async function attemptWithRetries(deps: ScheduleDeps, signal: AbortSignal): Promise<void> {
+  let last: Attempt | undefined;
   for (let retry = 0; retry <= MAX_RETRIES; retry++) {
     if (retry > 0) {
       deps.logger.info({ retry, of: MAX_RETRIES }, 'retrying the backup in 1 h');
       await sleepUntil(deps, deps.now().add(RETRY_DELAY), signal);
       if (signal.aborted) return;
     }
-    if ((await attempt(deps)) !== 'failed') return;
+    last = await attempt(deps, last?.status);
+    if (last.outcome !== 'failed') return;
   }
 }
 

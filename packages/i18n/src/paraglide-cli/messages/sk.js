@@ -15,7 +15,11 @@
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{ file: NonNullable<unknown>, count: NonNullable<unknown> }} Backup_Copies_UnsafeInputs */
+/** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
+/** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
@@ -60,6 +64,7 @@
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
 /** @typedef {{ epoch: NonNullable<unknown> }} Import_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Import_Media_SkippedInputs */
 /** @typedef {{}} Import_NextInputs */
 /** @typedef {{}} Key_ActiveInputs */
 /** @typedef {{ kid: NonNullable<unknown> }} Key_In_UseInputs */
@@ -72,7 +77,9 @@
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
+/** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{}} Media_List_InvalidInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -99,6 +106,7 @@
 /** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Restored_UnreadInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
@@ -207,8 +215,27 @@ export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) 
 	return /** @type {LocalizedString} */ (`súbor archívu sa nedá otvoriť`)
 };
 
+export const backup_copies_unsafe = /** @type {(inputs: Backup_Copies_UnsafeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kópia ${i?.count} mediálneho súboru môže byť poškodená alebo chýbať. Súbor je uvedený v logu; skontrolujte disk a voľné miesto v priečinku so zálohami`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kópie ${i?.count} mediálnych súborov môžu byť poškodené alebo chýbať. Súbory sú uvedené v logu; skontrolujte disk a voľné miesto v priečinku so zálohami`);
+	return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kópie ${i?.count} mediálnych súborov môžu byť poškodené alebo chýbať. Súbory sú uvedené v logu; skontrolujte disk a voľné miesto v priečinku so zálohami`)
+};
+
+export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`spojenie s databázou sa prerušilo, takže mohla začať iná záloha; skúste to znova`)
+};
+
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`očakáva sa \`backup run\` alebo \`backup schedule\``)
+};
+
+export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`na túto zálohu nie je na disku dosť miesta: s rezervou potrebuje ${i?.needed} a voľných je ${i?.free}. Nič sa nezmenilo; uvoľnite miesto a spustite ju znova`)
+};
+
+export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`ešte beží iná záloha alebo import; skúste to znova, keď sa skončí`)
 };
 
 export const backup_time_invalid = /** @type {(inputs: Backup_Time_InvalidInputs) => LocalizedString} */ () => {
@@ -387,6 +414,13 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`epocha obnovy ${i?.epoch}; uverejňovanie je pozastavené v karanténe po obnove`)
 };
 
+export const import_media_skipped = /** @type {(inputs: Import_Media_SkippedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor v zálohe chýbal alebo bol poškodený a neobnovil sa; jeho názov je v zázname vyššie`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory v zálohe chýbali alebo boli poškodené a neobnovili sa; ich názvy sú v zázname vyššie`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov v zálohe chýbalo alebo bolo poškodených a neobnovilo sa; ich názvy sú v zázname vyššie`)
+};
+
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, nechajte vlastníkov a administrátorov potvrdiť v aplikácii API kľúče, agentov, trvalé schválenia a webhooky, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
 };
@@ -440,8 +474,19 @@ export const manifest_wrong_format = /** @type {(inputs: Manifest_Wrong_FormatIn
 	return /** @type {LocalizedString} */ (`manifest.json nie je manifest formátu ${i?.format}`)
 };
 
+export const media_copies_damaged = /** @type {(inputs: Media_Copies_DamagedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor tejto zálohy z ${i?.total} chýba, je poškodený alebo sa nedá prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez tohto súboru, pridajte --skip-damaged-media`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory tejto zálohy z ${i?.total} chýbajú, sú poškodené alebo sa nedajú prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov tejto zálohy z ${i?.total} chýba, je poškodených alebo sa nedá prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`)
+};
+
 export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`databáza je obnovená a v karanténe (epocha obnovy ${i?.epoch}), ale kopírovanie médií zlyhalo: ${i?.reason}`)
+};
+
+export const media_list_invalid = /** @type {(inputs: Media_List_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zoznam mediálnych súborov v archíve je poškodený`)
 };
 
 export const never_started = /** @type {(inputs: Never_StartedInputs) => LocalizedString} */ () => {
@@ -551,6 +596,10 @@ export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateIn
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`obnovená databáza nemá stav inštancie`)
+};
+
+export const restored_unread = /** @type {(inputs: Restored_UnreadInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`databáza je obnovená a v karanténe, ale nedala sa prečítať, takže súbory médií chýbajú: ${i?.reason}`)
 };
 
 export const review_state_invalid = /** @type {(inputs: Review_State_InvalidInputs) => LocalizedString} */ () => {

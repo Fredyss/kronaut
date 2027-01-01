@@ -1,6 +1,7 @@
 import { constants } from 'node:fs';
-import { type FileHandle, mkdir, open, readdir, rename, rm, statfs } from 'node:fs/promises';
+import { type FileHandle, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { freeBytes } from '../../infrastructure/disk/free-bytes.ts';
 
 const DIR_MODE = 0o700;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
@@ -72,10 +73,7 @@ export function exportFilesIn(dataDir: string): ExportFiles {
     async prepare() {
       await mkdir(dir, { recursive: true, mode: DIR_MODE });
     },
-    async freeBytes() {
-      const { bavail, bsize } = await statfs(dir);
-      return bavail * bsize;
-    },
+    freeBytes: () => freeBytes(dir),
     partPath: pathOf,
     async finish(exportId, runId) {
       await rename(pathOf(exportId, runId), pathOf(exportId, null));

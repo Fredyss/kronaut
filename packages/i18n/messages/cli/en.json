@@ -81,7 +81,30 @@
   "expected_one_archive": "expected one archive file",
   "backup_mode": "expected `backup run` or `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME must be HH:MM (24-hour)",
+  "backup_running": "another backup or an import is still running; try again when it is done",
+  "backup_copies_unsafe": [
+    {
+      "declarations": ["input file", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "the backup {file} was made, but the copy of {count} media file may be damaged or missing. The log names the file; check the disk and the free space in the backup directory",
+        "countPlural=*": "the backup {file} was made, but the copies of {count} media files may be damaged or missing. The log names the files; check the disk and the free space in the backup directory"
+      }
+    }
+  ],
+  "backup_no_room": "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space and run it again",
+  "backup_lock_lost": "the connection to the database was lost, so another backup may have started; run it again",
   "import_done": "restore epoch {epoch}; publishing is paused in restore quarantine",
+  "import_media_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file was missing or damaged in the backup and is not restored; the log above names it",
+        "countPlural=*": "{count} media files were missing or damaged in the backup and are not restored; the log above names them"
+      }
+    }
+  ],
   "import_next": "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `kronaut release`",
   "db_url_invalid": "the database URL is not a valid postgres:// URL",
   "db_url_password": "the database URL has a malformed password",
@@ -113,6 +136,17 @@
   "archive_missing_dump": "archive is missing db.dump",
   "archive_missing_manifest": "archive is missing manifest.json",
   "archive_media_mismatch": "the media entries do not match the manifest",
+  "media_list_invalid": "the archive's list of media files is damaged",
+  "media_copies_damaged": [
+    {
+      "declarations": ["input count", "input total", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media",
+        "countPlural=*": "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media"
+      }
+    }
+  ],
   "manifest_too_large": "manifest.json is too large",
   "manifest_invalid_json": "manifest.json is not valid JSON",
   "manifest_wrong_format": "manifest.json is not a format {format} manifest",
@@ -129,6 +163,7 @@
   "target_db_not_empty": "the target database is not empty",
   "target_media_not_empty": "the target media directory is not empty",
   "restored_no_state": "the restored database has no instance state",
+  "restored_unread": "the database is restored and quarantined, but it could not be read, so the media files are missing: {reason}",
   "media_copy_failed": "the database is restored and quarantined (restore epoch {epoch}), but copying media failed: {reason}",
   "factor_cleared": "the second factor is cleared and every session of this person has ended; their password alone now opens the account",
   "factor_guessed": "someone has been guessing this person's codes, so they know the password; nothing was changed. Run `kronaut user reset-password <email>`, wait until the person has set a new password, then run this command again",
