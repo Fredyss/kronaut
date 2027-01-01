@@ -29,7 +29,8 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
 
 const damaged = ({ original }: MediaAsset) => original === 'damaged';
 
-// A note about a damaged file isn't kept: the server takes it away once it has read the file again and found it good.
+// A note about a damaged file isn't kept: the server can take it away at any time, for example with a preflight or a
+// publish.
 export function mediaQuery(client: Client, workspaceId: string, ids: readonly string[]) {
   return queryOptions({
     queryKey: ['media', workspaceId, 'previews', ...ids],
