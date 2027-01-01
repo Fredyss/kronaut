@@ -1,17 +1,21 @@
 import { isTesting } from './structure.ts';
 
 const SERVER = 'apps/server/src';
-export const ORIGINALS = `${SERVER}/records/original-availability/original.ts`;
+const RECORDS = `${SERVER}/records/original-availability`;
+export const ORIGINALS = `${RECORDS}/original.ts`;
+const LOOK = [`${RECORDS}/listing.ts`, `${RECORDS}/clearing.ts`, `${RECORDS}/damaged-count.ts`];
 const PUT_BACK = [
   `${SERVER}/actors/media/ingest.ts`,
   `${SERVER}/actors/media/video/process-finish.ts`,
 ];
 const EXPORTED = `${SERVER}/actors/workspace-export/tables.ts`;
 const MAY_NAME: Readonly<Record<string, ReadonlySet<string>>> = {
-  original_purged_at: new Set([ORIGINALS, ...PUT_BACK, EXPORTED]),
+  original_purged_at: new Set([ORIGINALS, ...LOOK, ...PUT_BACK, EXPORTED]),
   damaged_at: new Set([
     ORIGINALS,
-    `${SERVER}/records/original-availability/stored-files.ts`,
+    ...LOOK,
+    `${RECORDS}/stored-files.ts`,
+    `${RECORDS}/thumbnail.ts`,
     ...PUT_BACK,
     EXPORTED,
     `${SERVER}/actors/workspace-export/content.ts`,

@@ -90,7 +90,7 @@ describe('network apps copy', () => {
   it('says in the self-hosting guide that Settings → Networks shows the network apps', () => {
     const guide = readFileSync(resolve(ROOT, 'docs/guides/self-hosting.md'), 'utf8');
     expect(guide).toContain(
-      "Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide.",
+      "Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and how many stored files are damaged, and Settings → Networks shows each network's state and setup guide.",
     );
   });
 });

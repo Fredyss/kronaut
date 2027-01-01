@@ -33,6 +33,28 @@
   "system_cron_never": "Never ran",
   "system_cron_last_run": "Last started {when}",
   "system_cron_duration": "Took {duration}",
+  "system_files_title": "Stored files",
+  "system_files_good": "Kronaut has found no damaged or missing file. It reads every file once a week.",
+  "system_files_never": "Kronaut hasn't read the stored files yet. It starts within a day.",
+  "system_files_running": "Kronaut is reading the stored files right now.",
+  "system_files_failed": "The last look at the stored files failed or is overdue, so there may be more damaged files than you see here. The reason is under Background jobs, at media_check or damaged_files.",
+  "system_files_original": "Images and videos",
+  "system_files_thumbnail": "Video thumbnails",
+  "system_files_logo": "Brand logos",
+  "system_files_damaged": "Damaged or missing: {count}",
+  "system_files_found": [
+    {
+      "declarations": ["input count", "input when", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "In {count} workspace, first found {when}",
+        "countPlural=*": "In {count} workspaces, first found {when}"
+      }
+    }
+  ],
+  "system_files_original_fix": "The workspace's media library shows which ones. Adding the same file to a post again puts it back.",
+  "system_files_thumbnail_fix": "Kronaut makes a thumbnail again once the file of its video is good.",
+  "system_files_logo_fix": "Upload the logo again in Settings → Brands.",
   "system_incidents_title": "Network incidents",
   "system_incidents_empty": "No incidents in the last 7 days.",
   "system_incident_open": "Open",

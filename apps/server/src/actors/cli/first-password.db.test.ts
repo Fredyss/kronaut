@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
 import * as cs from '@kronaut/i18n/mail/messages/cs';
 import * as en from '@kronaut/i18n/mail/messages/en';
@@ -13,7 +13,7 @@ import { runOnce } from 'graphile-worker';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
 import { BASE, createTestInstance, type TestInstance } from '../../base/http/testing.ts';
 import { firstPasswordDeps } from '../../identity/auth/first-password.ts';
@@ -76,22 +76,16 @@ async function work(using: Mailer | null = mailer): Promise<void> {
     publicUrl: new URL(BASE),
     instanceAdmins: [ADMIN],
   });
-  await runOnce({
-    connectionString: test.appUrl,
-    logger: jobLogger(logger),
-    noHandleSignals: true,
-    taskList: {
-      [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger, firstPassword }),
-    },
-  });
-  await vi.waitFor(async () => {
-    const locked = await asOwner(sql`
-      select 1 from graphile_worker._private_jobs where locked_at is not null
-      union all
-      select 1 from graphile_worker._private_job_queues where locked_at is not null
-    `);
-    expect(locked).toEqual([]);
-  });
+  await withPool(test.appUrl, (pgPool) =>
+    runOnce({
+      pgPool,
+      logger: jobLogger(logger),
+      noHandleSignals: true,
+      taskList: {
+        [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger, firstPassword }),
+      },
+    }),
+  );
 }
 
 function mailedToken(message = sent.at(-1)): string {

@@ -7,6 +7,7 @@ import { m as systemText } from '../../i18n/system.ts';
 import { ApiVersionsCard } from './api-versions-card.tsx';
 import { BrokerCard } from './broker-card.tsx';
 import { CronCard } from './cron-card.tsx';
+import { FilesCard } from './files-card.tsx';
 import { IncidentsCard } from './incidents-card.tsx';
 import { SloCard } from './slo-card.tsx';
 import { systemStatusQuery } from './status.ts';
@@ -23,12 +24,13 @@ function SystemStatusCards({ workspaceId }: { readonly workspaceId: string }) {
       <p className="text-muted-foreground text-sm">{m.loading()}</p>
     );
   }
-  const { broker, slo, cron, incidents, apiVersions } = status.data;
+  const { broker, slo, cron, storedFiles, incidents, apiVersions } = status.data;
   return (
     <>
       <SloCard slo={slo} />
       <BrokerCard broker={broker} />
       <CronCard cron={cron} />
+      <FilesCard files={storedFiles} />
       <IncidentsCard incidents={incidents} />
       <ApiVersionsCard versions={apiVersions} />
     </>

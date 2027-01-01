@@ -44,6 +44,18 @@ export function graceOver() {
     + make_interval(hours => ${GRACE_DAYS * 24}), false)`;
 }
 
+// For whoever puts a file in place for a row that is there already, as its first lock. The final delete holds the
+// workspace while it removes files, so it comes before or after, never in between.
+export async function lockKept(trx: TenantDb, workspaceId: string): Promise<boolean> {
+  const row = await trx
+    .selectFrom('workspaces')
+    .select(graceOver().as('over'))
+    .where('id', '=', workspaceId)
+    .forShare()
+    .executeTakeFirst();
+  return row?.over === false;
+}
+
 export function deleteAfter(deletionRequestedAt: Date): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(deletionRequestedAt.getTime()).add({
     hours: GRACE_DAYS * 24,

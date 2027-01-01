@@ -1,10 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { SessionLock } from '@kronaut/db';
+import { freeBytes } from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
 import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
-import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
 import { isErrno, moveFile } from './disk-names.ts';
 import type { ExportDeps } from './export.ts';

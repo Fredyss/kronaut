@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { type FileHandle, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { freeBytes } from '../../infrastructure/disk/free-bytes.ts';
+import { freeBytes } from '@kronaut/media';
 
 const DIR_MODE = 0o700;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';

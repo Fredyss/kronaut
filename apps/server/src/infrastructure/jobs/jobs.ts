@@ -18,6 +18,10 @@ export const JOBS = {
   connectionEnded: 'connection_ended',
 } as const;
 
+// The queues media, media-import, workspace-export and stored-files each hold a slot for a long time. The fifth is for
+// what can't wait, such as a post that is due.
+export const WORKER_CONCURRENCY = 5;
+
 export interface RevokeJob {
   readonly workspaceId: string;
   readonly accountId: string;

@@ -1,5 +1,6 @@
 import { type CronItem, type ParsedCronItem, parseCronItems } from 'graphile-worker';
 import { CRON_TASKS, type CronTask, DAY_MS } from './cron-tasks.ts';
+import { MEDIA_CHECK_KEY, STORED_FILES_QUEUE } from './media-jobs.ts';
 
 const CRON_ITEMS: readonly CronItem[] = [
   {
@@ -45,6 +46,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
   {
+    task: CRON_TASKS.damagedFiles,
+    identifier: CRON_TASKS.damagedFiles,
+    match: '14 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
     task: CRON_TASKS.evergreenFill,
     identifier: CRON_TASKS.evergreenFill,
     match: '41 * * * *',
@@ -61,6 +68,17 @@ const CRON_ITEMS: readonly CronItem[] = [
     identifier: CRON_TASKS.instanceRetention,
     match: '29 3 * * *',
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
+  },
+  {
+    task: CRON_TASKS.mediaCheck,
+    identifier: CRON_TASKS.mediaCheck,
+    match: '11 2 * * *',
+    options: {
+      backfillPeriod: DAY_MS,
+      maxAttempts: 1,
+      queueName: STORED_FILES_QUEUE,
+      jobKey: MEDIA_CHECK_KEY,
+    },
   },
   {
     task: CRON_TASKS.mediaGc,

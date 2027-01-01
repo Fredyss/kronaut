@@ -5,12 +5,14 @@ import type { Logger } from 'pino';
 import { refreshCapabilities } from './access/channels/capabilities-refresh.ts';
 import { purgeDisconnectedCredentials } from './access/channels/retention.ts';
 import { fillEvergreen } from './actors/evergreen/fill.ts';
+import { mediaCheckTask } from './actors/media/check/task.ts';
 import { collectMedia, type MediaGcDeps } from './actors/media/gc.ts';
 import { mediaFiles } from './actors/media/workspace-files.ts';
 import { feedCheckTask } from './actors/rss-feeds/check.ts';
 import { RSS_EGRESS } from './actors/rss-feeds/fetch.ts';
 import { pollFeeds } from './actors/rss-feeds/poll.ts';
 import { advanceSeries } from './actors/series/advance.ts';
+import { countDamagedFiles } from './actors/system/damaged-files.ts';
 import { purgeInstanceRetention } from './actors/system/instance-retention.ts';
 import { checkApiVersionSunsets } from './actors/system/sunset.ts';
 import { type DeletionTaskDeps, finishDeletions } from './actors/workspace-deletion/tasks.ts';
@@ -70,6 +72,16 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
   return details.join(' ');
 }
 
+function storedFileTasks(db: Database, sweeps: CronDeps): TaskList {
+  return {
+    [CRON_TASKS.damagedFiles]: recorded(db, CRON_TASKS.damagedFiles, () =>
+      countDamagedFiles(sweeps),
+    ),
+    [CRON_TASKS.mediaCheck]: mediaCheckTask({ ...sweeps, db }),
+    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
+  };
+}
+
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
   const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
   return {
@@ -123,15 +135,13 @@ export function cronTaskList(
       );
     },
     [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
-    [CRON_TASKS.idempotencyRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.idempotencyRetention, () =>
-        purgeIdempotencyKeys({ db, logger }),
-      );
-    },
+    [CRON_TASKS.idempotencyRetention]: recorded(db, CRON_TASKS.idempotencyRetention, () =>
+      purgeIdempotencyKeys({ db, logger }),
+    ),
     [CRON_TASKS.instanceRetention]: recorded(db, CRON_TASKS.instanceRetention, () =>
       purgeInstanceRetention(db),
     ),
-    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
+    ...storedFileTasks(db, sweeps),
     [CRON_TASKS.notificationRetention]: recorded(db, CRON_TASKS.notificationRetention, () =>
       purgeNotifications(sweeps),
     ),

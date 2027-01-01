@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
-import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
+import { enqueueMediaCheck, type MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
+import { hasDamagedThumbnail } from '../../../records/original-availability/thumbnail.ts';
 import { holdPicturesOf } from '../labelled.ts';
 import {
   lastMarkedBy,
@@ -12,6 +12,7 @@ import {
   recordReupload,
   workerRecorder,
 } from '../media-audit.ts';
+import { POSTER_TRANSFORM, type Poster } from './poster.ts';
 
 export type RejectedReason =
   | 'video_stream_missing'
@@ -29,11 +30,10 @@ export interface ProcessedVideo {
   readonly height: number;
   readonly durationMs: number;
   readonly frameRateMilli: number | null;
-  readonly poster: { readonly key: string; readonly sha256: Buffer; readonly bytes: number };
+  readonly poster: Poster;
 }
 
 const SYSTEM: Actor = { kind: 'system' };
-export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1').digest();
 
 function lockProcessing(trx: TenantDb, job: MediaJob) {
   return trx
@@ -117,6 +117,7 @@ async function keepDuplicate(
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
     .execute();
+  if (await hasDamagedThumbnail(trx, target)) await enqueueMediaCheck(trx, { from: 'start' });
   return true;
 }
 
@@ -149,7 +150,7 @@ async function markReady(trx: TenantDb, job: MediaJob, video: ProcessedVideo): P
       storage_key: video.poster.key,
       sha256: video.poster.sha256,
       mime: 'image/webp',
-      bytes: video.poster.bytes,
+      bytes: video.poster.picture.byteLength,
     })
     .onConflict((oc) =>
       oc.columns(['workspace_id', 'media_asset_id', 'transform_hash']).doNothing(),

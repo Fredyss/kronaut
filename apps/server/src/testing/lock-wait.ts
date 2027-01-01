@@ -68,13 +68,15 @@ export async function whileHeld<T = Response>(
   const apart = AsyncLocalStorage.snapshot();
   const [pending] = await db.withActor(SYSTEM, async (trx) => {
     await hold(trx);
-    const calls = [apart(request)];
+    const call = apart(request);
+    // It can fail as soon as the lock is gone, before the last line here waits for it.
+    call.catch(() => {});
     await vi.waitFor(async () => expect(await lockWaiters(db)).toBeGreaterThan(0), {
       timeout: 10_000,
       interval: 25,
     });
     await onceWaiting();
-    return calls;
+    return [call];
   });
   if (pending === undefined) throw new Error('no request');
   return await pending;

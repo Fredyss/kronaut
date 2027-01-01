@@ -18,12 +18,18 @@ async function keyReferenced(trx: TenantDb, workspaceId: string, key: string): P
     .select('storage_key')
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '=', key);
+  const logos = trx
+    .selectFrom('brand_logos')
+    .select('storage_key')
+    .where('workspace_id', '=', workspaceId)
+    .where('storage_key', '=', key);
   const rows = await trx
     .selectFrom('media_renditions')
     .select('storage_key')
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '=', key)
     .union(assets)
+    .union(logos)
     .execute();
   return rows.length > 0;
 }

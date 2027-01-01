@@ -3,6 +3,7 @@ import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { sweepCron } from '../../../infrastructure/jobs/workspace-sweep.ts';
+import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -14,7 +15,7 @@ export const UNUSED = sql<boolean>`NOT EXISTS (
 // Saving a style locks the brand too, so a logo can't come into use while this drops it.
 async function dropOldUnused(trx: TenantDb, workspaceId: string): Promise<string[]> {
   const old = sql`l.workspace_id = ${workspaceId} AND l.created_at < now() - interval '1 day' AND ${UNUSED}
-    AND NOT EXISTS (
+    AND NOT instance_paused() AND NOT EXISTS (
       SELECT 1 FROM brand_styles r
        WHERE r.workspace_id = l.workspace_id AND r.brand_id = l.brand_id
          AND r.updated_at >= now() - interval '1 day')`;
@@ -41,7 +42,7 @@ export async function removeUnusedLogos({ db, store, logger }: UnusedLogoDeps): 
     const keys = await db.withTenant(workspaceId, SYSTEM, (trx) => dropOldUnused(trx, workspaceId));
     counts.logos += keys.length;
     for (const key of keys) {
-      await store.delete(key).catch((err: unknown) => {
+      await removeIfUnreferenced(db, store, workspaceId, key).catch((err: unknown) => {
         logger.error({ err, workspaceId, key }, 'the file of an unused logo could not be removed');
         counts.orphaned += 1;
       });

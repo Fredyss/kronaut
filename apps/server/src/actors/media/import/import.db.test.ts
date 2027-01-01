@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { createHttpClient, EgressError } from '@kronaut/egress';
 import { runOnce } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { installJobQueue, jobLogger } from '../../../infrastructure/jobs/job-queue.ts';
 import { JOBS } from '../../../infrastructure/jobs/jobs.ts';
@@ -447,14 +447,16 @@ describe('secrecy of the URL', () => {
 
   async function runQueued(reply: Reply) {
     const { logger, lines } = capturedLogger();
-    await runOnce({
-      connectionString: test.ownerUrl,
-      logger: jobLogger(logger),
-      noHandleSignals: true,
-      taskList: {
-        [JOBS.mediaImport]: mediaImportTask(deps(scriptedHttp(reply), logger)),
-      },
-    });
+    await withPool(test.ownerUrl, (pgPool) =>
+      runOnce({
+        pgPool,
+        logger: jobLogger(logger),
+        noHandleSignals: true,
+        taskList: {
+          [JOBS.mediaImport]: mediaImportTask(deps(scriptedHttp(reply), logger)),
+        },
+      }),
+    );
     return lines;
   }
 
@@ -466,12 +468,8 @@ describe('secrecy of the URL', () => {
 
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.join('')).not.toContain(CANARY);
-    // runOnce returns before graphile-worker's un-awaited failJob has written last_error
-    const entry = await vi.waitFor(async () => {
-      const [row] = await queued(JOBS.mediaImport, job.id);
-      expect(row?.last_error).toContain('fetch_failed');
-      return row;
-    });
+    const [entry] = await queued(JOBS.mediaImport, job.id);
+    expect(entry?.last_error).toContain('fetch_failed');
     expect(JSON.stringify(entry)).not.toContain(CANARY);
     expect(await importRow(fx.db, job)).toMatchObject({ state: 'fetching' });
   });

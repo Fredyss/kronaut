@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor, TenantDb } from '@kronaut/db';
+import { isDiskFull, SPARE_BYTES } from '@kronaut/media';
 import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
@@ -19,7 +20,6 @@ import {
 } from './store.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
-const SPARE_BYTES = 1024 ** 3;
 const RUN_LIMIT_MS = 3 * 60 * 60 * 1000;
 
 const PayloadSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
@@ -41,12 +41,6 @@ class NoSpace extends Error {
     super('too little free disk space for the export');
     this.name = 'NoSpace';
   }
-}
-
-const DISK_FULL: ReadonlySet<unknown> = new Set(['ENOSPC', 'EDQUOT']);
-
-function isDiskFull(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && DISK_FULL.has(error.code);
 }
 
 async function start(deps: ExportDeps, ref: ExportRef, runId: string): Promise<boolean> {

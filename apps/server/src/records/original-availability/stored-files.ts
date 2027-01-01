@@ -3,6 +3,7 @@ import { type FileCheck, type MediaStore, readObject } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import type { RequestContext } from '../../base/http/request.ts';
+import { graceOver } from '../../base/workspaces/open.ts';
 import { lockStorageKeys } from './key-lock.ts';
 import { ORIGINAL_COLUMNS, ORIGINAL_STORED, originalOf } from './original.ts';
 
@@ -55,7 +56,17 @@ function mark(
        and ${kind === 'original' ? ORIGINAL_STORED : sql`true`}`;
 }
 
-// The one place that compares a stored file with its row and sets the mark. An upload that puts the file back empties it too.
+// Files are removed together with their rows, and those of a closed workspace before them once its 7 days are over.
+// Nobody misses a file like that.
+async function markNamed(trx: TenantDb, file: StoredFile, good: boolean): Promise<boolean> {
+  const kept = sql`exists (
+    select 1 from workspaces where id = ${file.workspaceId} and not ${graceOver()})`;
+  const { numAffectedRows } = await sql`${mark(file, good)} and ${kept}`.execute(trx);
+  return numAffectedRows !== undefined && numAffectedRows > 0n;
+}
+
+// The one place that compares a stored file with its row and sets the mark. An upload that puts the file back, an undone
+// clearing and a new thumbnail empty it too.
 export async function checkFile(
   { db, store, logger }: StoredFilesDeps,
   file: StoredFile,
@@ -65,12 +76,12 @@ export async function checkFile(
   const seen = await store.check(key, sha256, signal);
   if ((seen.state === 'good') !== file.marked) return seen.state;
   // An upload may have put the file back meanwhile, so what goes into the row is read under the lock it takes.
-  const found = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+  const { found, named } = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
     await lockStorageKeys(trx, [key]);
     const again = await store.check(key, sha256, signal);
-    await mark(file, again.state === 'good').execute(trx);
-    return again;
+    return { found: again, named: await markNamed(trx, file, again.state === 'good') };
   });
+  if (!named) return found.state;
   const about = { workspaceId, kind, key };
   if (found.state === 'good') logger.info(about, 'a damaged file is good again');
   if (found.state === 'damaged') logger.error(about, 'a stored file has other bytes than it had');

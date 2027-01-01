@@ -9480,6 +9480,15 @@ export type SystemStatusResponses = {
                 unconfirmedPct: number | null;
             };
         };
+        storedFiles: {
+            damaged: Array<{
+                files: number;
+                kind: 'original' | 'thumbnail' | 'logo';
+                since: string;
+                workspaces: number;
+            }>;
+            look: 'never' | 'running' | 'failed' | 'ok';
+        };
     };
 };
 

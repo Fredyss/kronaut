@@ -19,6 +19,19 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{}} System_Files_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
+/** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_LogoInputs */
+/** @typedef {{}} System_Files_Logo_FixInputs */
+/** @typedef {{}} System_Files_NeverInputs */
+/** @typedef {{}} System_Files_OriginalInputs */
+/** @typedef {{}} System_Files_Original_FixInputs */
+/** @typedef {{}} System_Files_RunningInputs */
+/** @typedef {{}} System_Files_ThumbnailInputs */
+/** @typedef {{}} System_Files_Thumbnail_FixInputs */
+/** @typedef {{}} System_Files_TitleInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -226,6 +239,62 @@ export const system_cron_stale = /** @type {(inputs: System_Cron_StaleInputs) =>
 
 export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Úlohy na pozadí`)
+};
+
+export const system_files_damaged = /** @type {(inputs: System_Files_DamagedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Poškozené nebo chybějící: ${i?.count}`)
+};
+
+export const system_files_failed = /** @type {(inputs: System_Files_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poslední kontrola uložených souborů selhala nebo má zpoždění, takže poškozených souborů může být víc, než tu vidíte. Důvod najdete v části Úlohy na pozadí u media_check nebo damaged_files.`)
+};
+
+export const system_files_found = /** @type {(inputs: System_Files_FoundInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} pracovním prostoru, poprvé zjištěno ${i?.when}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Ve ${i?.count} pracovních prostorech, poprvé zjištěno ${i?.when}`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} pracovního prostoru, poprvé zjištěno ${i?.when}`);
+	return /** @type {LocalizedString} */ (`V ${i?.count} pracovních prostorech, poprvé zjištěno ${i?.when}`)
+};
+
+export const system_files_good = /** @type {(inputs: System_Files_GoodInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut nenašel žádný poškozený ani chybějící soubor. Každý soubor čte jednou týdně.`)
+};
+
+export const system_files_logo = /** @type {(inputs: System_Files_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Loga značek`)
+};
+
+export const system_files_logo_fix = /** @type {(inputs: System_Files_Logo_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahrajte logo znovu v části Nastavení → Značky.`)
+};
+
+export const system_files_never = /** @type {(inputs: System_Files_NeverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut uložené soubory ještě nečetl. Začne do jednoho dne.`)
+};
+
+export const system_files_original = /** @type {(inputs: System_Files_OriginalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obrázky a videa`)
+};
+
+export const system_files_original_fix = /** @type {(inputs: System_Files_Original_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Které to jsou, ukazuje knihovna médií v daném pracovním prostoru. Soubor se vrátí, když ho někdo znovu přidá do příspěvku.`)
+};
+
+export const system_files_running = /** @type {(inputs: System_Files_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut právě čte uložené soubory.`)
+};
+
+export const system_files_thumbnail = /** @type {(inputs: System_Files_ThumbnailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Náhledy videí`)
+};
+
+export const system_files_thumbnail_fix = /** @type {(inputs: System_Files_Thumbnail_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut vytvoří náhled znovu, jakmile je soubor jeho videa v pořádku.`)
+};
+
+export const system_files_title = /** @type {(inputs: System_Files_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložené soubory`)
 };
 
 export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {

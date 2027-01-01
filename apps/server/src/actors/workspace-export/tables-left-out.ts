@@ -38,6 +38,7 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
     'ephemeral_kv',
     'inbound_events',
     'instance_state',
+    'media_checks',
     'meta_lifecycle_requests',
     'oauth_clients',
     'provider_app_incidents',
