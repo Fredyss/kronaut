@@ -9,6 +9,7 @@ export interface SubmitTarget {
 export interface FailedImage {
   readonly index: number;
   readonly variant: number | null;
+  readonly cover?: boolean;
 }
 
 export type SubmitStep =

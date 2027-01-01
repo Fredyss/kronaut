@@ -17,7 +17,13 @@ function captionField(text: string): Record<string, string> {
 }
 
 function aiFlag(media: readonly MediaRef[]): Record<string, string> {
-  return media.some((ref) => ref.aiGenerated) ? { is_ai_generated: 'true' } : {};
+  return media.some((ref) => ref.aiGenerated || ref.cover?.aiGenerated === true)
+    ? { is_ai_generated: 'true' }
+    : {};
+}
+
+async function coverField(ctx: PublishContext, ref: MediaRef): Promise<Record<string, string>> {
+  return ref.cover === undefined ? {} : { cover_url: await ctx.media.signedUrl(ref.cover.id) };
 }
 
 function altField(ref: MediaRef): Record<string, string> {
@@ -34,7 +40,12 @@ async function singleForm(
   if (ref === undefined) throw permanent('too_few_images');
   const url = await ctx.media.signedUrl(ref.id);
   const media = reel
-    ? { media_type: 'REELS', video_url: url, share_to_feed: 'true' }
+    ? {
+        media_type: 'REELS',
+        video_url: url,
+        share_to_feed: 'true',
+        ...(await coverField(ctx, ref)),
+      }
     : { image_url: url };
   return {
     ...media,

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { convertVideo, extractPoster, POSTER_MAX_SIDE } from './video-convert.ts';
+import { convertVideo, extractPoster, extractStill, POSTER_MAX_SIDE } from './video-convert.ts';
 import { probeVideo } from './video-probe.ts';
 import { VideoToolError } from './video-run.ts';
 
@@ -97,6 +97,41 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
       const meta = await sharp(poster).metadata();
       expect(meta.format).toBe('webp');
       expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(POSTER_MAX_SIDE);
+    },
+    SLOW_MS,
+  );
+
+  it(
+    'takes a still in full size at the moment asked for, and the last frame past the end',
+    async () => {
+      const input = join(dir, 'portrait.mp4');
+      const early = await extractStill(input, 500);
+      expect(await sharp(early).metadata()).toMatchObject({
+        format: 'jpeg',
+        width: 1080,
+        height: 1920,
+      });
+      expect(Buffer.from(await extractStill(input, 500)).equals(early)).toBe(true);
+      const last = Buffer.from(await extractStill(input, 3966));
+      expect(last.equals(early)).toBe(false);
+      expect(last.equals(await extractStill(input, 60_000))).toBe(true);
+    },
+    SLOW_MS,
+  );
+
+  it(
+    'keeps the colours of the video in a still and in the poster',
+    async () => {
+      const [input, master] = [join(dir, 'colour.mp4'), join(dir, 'colour-master.mp4')];
+      const colour = ['-f', 'lavfi', '-i', 'color=0x20C040:s=320x240:r=30:d=2', input];
+      expect(spawnSync('ffmpeg', ['-y', ...colour]).status).toBe(0);
+      await convertVideo(input, master, await probeVideo(input));
+      for (const picture of [await extractStill(master, 500), await extractPoster(master, 2000)]) {
+        const { channels } = await sharp(picture).stats();
+        const [red = 0, green = 0, blue = 0] = channels.map(({ mean }) => mean);
+        const off = [red - 0x20, green - 0xc0, blue - 0x40].map(Math.abs);
+        expect(Math.max(...off)).toBeLessThan(8);
+      }
     },
     SLOW_MS,
   );

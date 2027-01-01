@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { MediaRef } from '@kronaut/core';
+import type { CoverRef } from '@kronaut/core';
 import { MediaSizeError, type MediaStore, readObject } from '@kronaut/media';
 
 export class MediaChanged extends Error {}
@@ -70,7 +70,7 @@ export interface MediaFiles {
 export async function readChecked(
   store: MediaStore,
   key: string,
-  media: MediaRef,
+  media: Pick<CoverRef, 'bytes' | 'sha256'>,
 ): Promise<Uint8Array> {
   const bytes = await readObject(store, key, media.bytes).catch((err: unknown) => {
     throw err instanceof MediaSizeError ? new MediaChanged() : err;

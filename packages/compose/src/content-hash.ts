@@ -9,11 +9,18 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 const ITEM_ROLES: ReadonlySet<string> = new Set<ItemRole>(['main', 'thread', 'comment']);
 
+export interface HashCover {
+  readonly sha256: string;
+  readonly ai: boolean;
+  readonly atMs?: number | undefined;
+}
+
 export interface HashMedia {
   readonly sha256: string;
   readonly transform: Readonly<Record<string, number>> | null;
   readonly alt: string | null;
   readonly ai: boolean;
+  readonly cover?: HashCover | undefined;
 }
 
 export interface HashItem {
@@ -34,15 +41,24 @@ export interface ContentHashInput {
   readonly settings: unknown;
 }
 
-function hashMediaPayload(media: HashMedia) {
-  if (!SHA256_PATTERN.test(media.sha256)) {
+function checkedSha256(value: string): string {
+  if (!SHA256_PATTERN.test(value)) {
     throw new TypeError('contentHash: media sha256 must be 64 lowercase hex characters');
   }
+  return value;
+}
+
+function hashCoverPayload({ sha256, ai, atMs }: HashCover) {
+  return { sha256: checkedSha256(sha256), ai, ...(atMs === undefined ? {} : { at_ms: atMs }) };
+}
+
+function hashMediaPayload(media: HashMedia) {
   return {
-    sha256: media.sha256,
+    sha256: checkedSha256(media.sha256),
     transform: media.transform,
     alt: media.alt === null ? null : media.alt.normalize('NFC'),
     ai: media.ai,
+    ...(media.cover === undefined ? {} : { cover: hashCoverPayload(media.cover) }),
   };
 }
 

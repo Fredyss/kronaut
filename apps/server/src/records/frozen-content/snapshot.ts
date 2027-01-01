@@ -6,12 +6,21 @@ import {
   type HashItem,
   toPlainText,
 } from '@kronaut/compose';
-import type { MediaRef, PublishItem } from '@kronaut/core';
+import type { CoverRef, MediaRef, PublishItem } from '@kronaut/core';
 import * as z from 'zod';
 
 export const SNAPSHOT_V = 1;
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+const CoverSnapshotSchema = z.object({
+  assetId: z.uuid(),
+  sha256: z.string().regex(SHA256_HEX),
+  mime: z.string().min(1),
+  bytes: z.number().int().nonnegative(),
+  aiGenerated: z.boolean(),
+  atMs: z.number().int().nonnegative().optional(),
+});
 
 const MediaSnapshotSchema = z.object({
   assetId: z.uuid(),
@@ -25,6 +34,7 @@ const MediaSnapshotSchema = z.object({
   altText: z.string().nullable(),
   aiGenerated: z.boolean(),
   transform: z.record(z.string(), z.number().int()).nullable(),
+  cover: CoverSnapshotSchema.optional(),
 });
 
 const ItemSnapshotSchema = z.object({
@@ -62,6 +72,7 @@ export const RevisionSnapshotSchema = z.object({
   destinations: z.array(DestinationSnapshotSchema),
 });
 
+type CoverSnapshot = z.output<typeof CoverSnapshotSchema>;
 type MediaSnapshot = z.output<typeof MediaSnapshotSchema>;
 export type ItemSnapshot = z.output<typeof ItemSnapshotSchema>;
 export type VariantSnapshot = z.output<typeof VariantSnapshotSchema>;
@@ -145,6 +156,11 @@ export function contentHashInput(resolved: ResolvedDestination): ContentHashInpu
           transform: m.transform,
           alt: m.altText,
           ai: m.aiGenerated,
+          ...(m.cover === undefined
+            ? {}
+            : {
+                cover: { sha256: m.cover.sha256, ai: m.cover.aiGenerated, atMs: m.cover.atMs },
+              }),
         })),
         delayMinutes: item.delayMinutes,
       }),
@@ -155,6 +171,17 @@ export function contentHashInput(resolved: ResolvedDestination): ContentHashInpu
 
 export function unsignedHashInput(resolved: ResolvedDestination): ContentHashInput {
   return contentHashInput({ ...resolved, items: byPosition(resolved.variant) });
+}
+
+function coverRef({ assetId, sha256, mime, bytes, aiGenerated, atMs }: CoverSnapshot): CoverRef {
+  return {
+    id: assetId,
+    sha256,
+    mime,
+    bytes,
+    aiGenerated,
+    ...(atMs === undefined ? {} : { atMs }),
+  };
 }
 
 function mediaRef(m: MediaSnapshot): MediaRef {
@@ -168,6 +195,7 @@ function mediaRef(m: MediaSnapshot): MediaRef {
     ...(m.height === undefined ? {} : { height: m.height }),
     ...(m.durationMs === undefined ? {} : { durationMs: m.durationMs }),
     ...(m.altText === null ? {} : { altText: m.altText }),
+    ...(m.cover === undefined ? {} : { cover: coverRef(m.cover) }),
   };
 }
 
@@ -198,6 +226,7 @@ export function draftItems(resolved: ResolvedDestination): DraftItem[] {
       ...(m.height === undefined ? {} : { height: m.height }),
       ...(m.durationMs === undefined ? {} : { durationMs: m.durationMs }),
       ...(m.altText === null ? {} : { altText: m.altText }),
+      ...(m.cover === undefined ? {} : { cover: { mime: m.cover.mime, bytes: m.cover.bytes } }),
     })),
   }));
 }

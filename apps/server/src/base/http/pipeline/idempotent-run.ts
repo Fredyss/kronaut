@@ -26,6 +26,8 @@ export interface IdempotentRun {
   readonly now: Temporal.Instant;
   readonly idempotencyRetentionMs: number;
   readonly execution: Execution;
+  // Set for a key or agent, whose rights are otherwise read only at the start of the request.
+  readonly recheckKey: (() => Promise<void>) | null;
 }
 
 export type Settled =
@@ -49,7 +51,9 @@ export async function executeIdempotent(run: IdempotentRun): Promise<Settled> {
     const prepared = await prepare(run, target, slot, hash);
     return 'kind' in prepared
       ? replayed(prepared)
-      : await reserveAndRun({ ...run, execution: prepared }, target, slot, hash);
+      : await undoing(execution, () =>
+          reserveAndRun({ ...run, execution: prepared }, target, slot, hash),
+        );
   });
 }
 
@@ -58,25 +62,38 @@ function replayed({ status, body }: Replay): Settled {
 }
 
 async function prepare(
-  { db, now, execution, outsideCalls }: IdempotentRun,
+  { db, now, execution, outsideCalls, recheckKey }: IdempotentRun,
   target: TenantTarget,
   slot: IdempotencySlot,
   hash: Buffer,
 ): Promise<Execution | Replay> {
   const { bound, input, ctx } = execution;
   const ready = bound.prepare;
-  if (ready === undefined) return execution;
+  if (ready === undefined || bound.preparesFor?.(input) === false) return execution;
   const stored = () =>
     db.withTenant(target.workspaceId, target.actor, (trx) => findReplay(trx, slot, hash, now));
   const replay = await stored();
   if (replay !== null) return replay;
+  let finish: Awaited<ReturnType<typeof ready>>;
   try {
-    const finish = await outsideCalls(target.workspaceId, () => ready(input, ctx));
-    return { ...execution, bound: { ...bound, handler: finish } };
+    finish = await outsideCalls(target.workspaceId, () => ready(input, ctx));
   } catch (err) {
     // Another process may have finished the same request meanwhile, which can be why this one failed.
     const late = await stored();
     if (late !== null) return late;
+    throw err;
+  }
+  await recheckKey?.();
+  return { ...execution, bound: { ...bound, handler: finish } };
+}
+
+async function undoing<T>({ state, logger }: Execution, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    for (const undo of state.undo) {
+      await undo().catch((failed: unknown) => logger.error({ err: failed }, 'an undo failed'));
+    }
     throw err;
   }
 }

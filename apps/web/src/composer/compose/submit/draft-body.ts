@@ -1,7 +1,9 @@
 import type { PostsCreateData } from '@kronaut/sdk';
 import type {
   ComposeContent,
+  ComposeCover,
   ComposeDestination,
+  ComposeImage,
   ComposeInput,
   ComposePart,
 } from './compose-input.ts';
@@ -17,21 +19,36 @@ function withAlt(mediaId: string, alt: string) {
   return altText === '' ? { mediaId } : { mediaId, altText };
 }
 
-function mainMedia(content: ComposeContent, ids: ReadonlyMap<string, string>) {
+type Ids = ReadonlyMap<string, string>;
+
+function uploadedId(ids: Ids, { id }: ComposeImage): string {
+  const mediaId = ids.get(id);
+  if (mediaId === undefined) throw new Error(`image ${id} was not uploaded`);
+  return mediaId;
+}
+
+function coverBody(cover: ComposeCover, ids: Ids) {
+  return cover.kind === 'image' ? { mediaId: uploadedId(ids, cover.image) } : { atMs: cover.atMs };
+}
+
+export function filesOf({ images, video }: ComposeContent): readonly ComposeImage[] {
+  return video?.cover?.kind === 'image' ? [video.cover.image] : images;
+}
+
+function mainMedia(content: ComposeContent, ids: Ids) {
   const { video } = content;
-  if (video !== null) return [withAlt(video.id, video.altText)];
-  return content.images.map((image) => {
-    const mediaId = ids.get(image.id);
-    if (mediaId === undefined) throw new Error(`image ${image.id} was not uploaded`);
-    return withAlt(mediaId, image.altText);
-  });
+  if (video !== null) {
+    const cover = video.cover ? { cover: coverBody(video.cover, ids) } : {};
+    return [{ ...withAlt(video.id, video.altText), ...cover }];
+  }
+  return content.images.map((image) => withAlt(uploadedId(ids, image), image.altText));
 }
 
 function laterItem(role: 'thread' | 'comment', { doc, delayMinutes }: ComposePart): DraftItem {
   return { role, doc: { ...doc }, media: [], ...(delayMinutes == null ? {} : { delayMinutes }) };
 }
 
-function toItems(content: ComposeContent, ids: ReadonlyMap<string, string>): DraftItem[] {
+function toItems(content: ComposeContent, ids: Ids): DraftItem[] {
   const main: DraftItem = { role: 'main', doc: { ...content.doc }, media: mainMedia(content, ids) };
   const replies = content.replies.map((reply) => laterItem('thread', reply));
   const { comment } = content;
@@ -53,7 +70,7 @@ function toDestination(destination: ComposeDestination) {
   };
 }
 
-export function draftBody(input: DraftInput, ids: ReadonlyMap<string, string>): DraftBody {
+export function draftBody(input: DraftInput, ids: Ids): DraftBody {
   const variants = input.variants.map((v) => ({ items: toItems(v, ids) }));
   return {
     items: toItems(input.content, ids),
@@ -63,6 +80,6 @@ export function draftBody(input: DraftInput, ids: ReadonlyMap<string, string>): 
 }
 
 export function formFingerprint(input: DraftInput): string {
-  const images = [input.content, ...input.variants].flatMap((content) => content.images);
+  const images = [input.content, ...input.variants].flatMap(filesOf);
   return JSON.stringify(draftBody(input, new Map(images.map(({ id }) => [id, id]))));
 }

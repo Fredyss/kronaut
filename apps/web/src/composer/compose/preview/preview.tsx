@@ -1,6 +1,12 @@
 import { toPlainText } from '@kronaut/compose/text';
 import { type ComponentType, type ReactNode, useId } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
+import { providerUi } from '../../../base/providers/ui.ts';
+import {
+  VideoCover,
+  type VideoCoverPicture,
+  type VideoCoverUse,
+} from '../../../base/ui/video-cover.tsx';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import { Chat } from './chat.tsx';
@@ -17,6 +23,7 @@ export interface PreviewTarget {
   readonly images: readonly PreviewImage[];
   readonly video: string | null;
   readonly poster?: string | null;
+  readonly cover?: { readonly picture: VideoCoverPicture; readonly use: VideoCoverUse } | null;
   readonly publishType: string;
   readonly replies?: readonly PreviewReply[];
 }
@@ -40,6 +47,11 @@ function cardFor({ channel, publishType }: PreviewTarget): ComponentType<CardPro
   return publishType === 'reel' ? Reel : CARDS[channel.preview];
 }
 
+function posterOf({ cover, poster = null }: PreviewTarget): string | null {
+  if (cover?.picture.kind !== 'image' || cover.use.setBy === 'nobody') return poster;
+  return cover.picture.url ?? poster;
+}
+
 function aspectOf({ channel, publishType }: PreviewTarget) {
   return channel.postTypes.find((postType) => postType.id === publishType)?.imageAspect ?? null;
 }
@@ -54,17 +66,25 @@ export default function Previews({
   const cards = targets.flatMap((target) => {
     const Card = cardFor(target);
     if (Card === undefined) return [];
-    const { channel, replies } = target;
-    const card = (
+    const { channel, replies, cover } = target;
+    const main = (
       <Card
         key={channel.id}
         channel={channel}
         text={toPlainText(target.doc)}
         images={target.images}
         video={target.video}
-        poster={target.poster ?? null}
+        poster={posterOf(target)}
         aspect={aspectOf(target)}
       />
+    );
+    const card = cover ? (
+      <div key={channel.id} className="flex w-full max-w-md flex-col gap-4">
+        {main}
+        <VideoCover {...cover} network={providerUi(channel.provider).name()} />
+      </div>
+    ) : (
+      main
     );
     if (replies === undefined) return [card];
     return [
