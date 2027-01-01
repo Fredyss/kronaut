@@ -365,6 +365,23 @@ describe('the cover of a video in the composer', () => {
     expect(note.textContent).toContain('remove that cover from every version');
   });
 
+  it('is no matter in the version of a channel that the post no longer goes to', async () => {
+    const page = await compose(goneOnMoment('damaged'));
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Ada on Instagram/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customize for Ada on Instagram' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const text = /^The stored file of this video is damaged/;
+    expect((await screen.findByText(text)).textContent).toContain('remove that cover');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ada on Instagram/ }));
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    expect(screen.getByText(text).textContent).toContain('You can save the draft as it is.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+  });
+
   it('sends the first draft again when it may be saved, even if there was no turn since', async () => {
     const answers = [
       () => Response.error(),

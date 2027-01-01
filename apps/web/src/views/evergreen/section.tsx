@@ -59,7 +59,7 @@ export function useToggle(path: EvergreenScope) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(failureText(error, REFUSED), 'destructive');
     },
-    // Marking reads the damaged files of the post again.
+    // A refusal can name a damaged file that the page shows without its note.
     onSettled: () => refreshMedia(queryClient, path.workspaceId),
   });
 }
