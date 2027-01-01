@@ -84,7 +84,11 @@ function postChanged(error: SubmitError, code: string | null): boolean {
   return code === 'version_conflict' || (code === 'conflict' && error.step === 'unschedule');
 }
 
-function uploadReason(error: SubmitError): string | null {
+// What the headline leaves out: why an upload failed, and that the tags can't be saved before the next sign-in.
+function reasonOf(error: SubmitError): string | null {
+  if (tagHeadline(error.step) !== null && isUnauthenticated(error.cause)) {
+    return m.login_session_expired();
+  }
   if (error.step !== 'upload' || error.cause instanceof MarkedImageError) return null;
   const status = errorStatus(error.cause);
   if (status === 415) return issueMessage('mime_unsupported');
@@ -102,7 +106,7 @@ export function Failure({
   readonly onReload?: (() => void) | undefined;
 }) {
   const details = needsApproval(error.cause) ? [] : errorDetails(error.cause);
-  const reason = uploadReason(error);
+  const reason = reasonOf(error);
   const code = error.cause instanceof ApiRequestError ? error.cause.code : null;
   const changed = onReload !== undefined && postChanged(error, code);
   const nameOf: ChannelName = (target) =>

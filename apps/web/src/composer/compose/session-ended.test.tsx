@@ -146,3 +146,39 @@ it('asks anew when the session works again and ends once more', async () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   }
 });
+
+it('forgets the session also when an answer from before its end comes late', async () => {
+  const late = Promise.withResolvers<Response>();
+  let asked = 0;
+  const { queryClient, router } = mount(({ path }) => {
+    if (path !== '/v1/me') return asked === 0 ? undefined : refused(401, 'unauthenticated');
+    asked += queryClient.getQueryData(ME_KEY) === undefined ? 0 : 1;
+    if (asked === 0) return undefined;
+    return asked === 1 ? late.promise : refused(401, 'unauthenticated');
+  });
+  fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
+  const account = queryClient.getQueryData(ME_KEY);
+  await act(async () => void queryClient.refetchQueries({ queryKey: ME_KEY }));
+  await waitFor(() => expect(asked).toBe(1));
+  await act(() => queryClient.refetchQueries({ predicate: isOfChannels }));
+  const discard = await screen.findByRole('button', { name: 'Discard' });
+  await act(async () => late.resolve(Response.json(account)));
+  fireEvent.click(discard);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  expect(queryClient.getQueryData(ME_KEY)).toBeUndefined();
+});
+
+it('says that the session ended when only the tags were refused', async () => {
+  const tag = { id: 'tag_1', name: 'Launch', color: 'teal' };
+  mount(({ path, method }) => {
+    if (path.endsWith('/tags') && method !== 'GET') return refused(401, 'unauthenticated');
+    if (path.endsWith('/tags')) return Response.json({ items: [tag] });
+    return path.endsWith(POST_ID) ? Response.json({ ...DRAFT, tags: [tag] }) : undefined;
+  }, `/compose?post=${POST_ID}`);
+  fireEvent.click(await screen.findByRole('button', { name: /Remove.*Launch|Launch.*Remove/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain("The tags weren't saved");
+  expect(alert.textContent).toContain(ENDED);
+});

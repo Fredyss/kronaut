@@ -1,5 +1,11 @@
 import { ApiRequestError, type Client } from '@kronaut/sdk';
-import { MutationCache, QueryCache, QueryClient, type QueryMeta } from '@tanstack/react-query';
+import {
+  hashKey,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  type QueryMeta,
+} from '@tanstack/react-query';
 import { isUnauthenticated } from '../../base/api/errors.ts';
 import { askAccountAgain, ME_KEY, meQuery } from '../../base/api/me.ts';
 import { holdRequests, resendCrossedRequests } from '../../base/api/resend.ts';
@@ -39,9 +45,14 @@ export function createSession(client: Client, page: Page): Session {
   recallChanges();
   let isOver = false;
   let keepsState = false;
-  let endedAt: number | undefined;
+  let hasEnded = false;
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
+    queryCache: new QueryCache({
+      onError: (error, query) => expired(error, query.meta),
+      onSuccess: (_answer, { queryHash }) => {
+        if (queryHash === hashKey(ME_KEY)) hasEnded = false;
+      },
+    }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => expired(error, mutation.meta),
     }),
@@ -69,21 +80,18 @@ export function createSession(client: Client, page: Page): Session {
     forgetChanges();
     page.loadAnew(to);
   }
-  const knownAt = () => {
-    const account = queryClient.getQueryState(ME_KEY);
-    return account?.data === undefined ? undefined : account.dataUpdatedAt;
-  };
   function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (isOver || !isUnauthenticated(error) || meta?.authAttempt === true) return;
-    const known = knownAt();
-    if (known === undefined || known === endedAt) return;
+    if (hasEnded || queryClient.getQueryData(ME_KEY) === undefined) return;
     if (runOnceFree(checkSession)) return;
     // Such a request isn't sent again when it crossed a new cookie, so its 401 alone doesn't end the session.
     if (meta?.isProof === true) {
       checkSession();
       return;
     }
-    endedAt = known;
+    hasEnded = true;
+    // An answer from before the end would say that the session still works.
+    if (queryClient.isFetching({ queryKey: ME_KEY }) > 0) askAccountAgain(queryClient);
     page.toSignIn(lostReason() ?? 'expired');
   }
   const untilSure = async () => {
@@ -108,7 +116,9 @@ export function createSession(client: Client, page: Page): Session {
   return {
     queryClient,
     forgetEnded: () => {
-      if (endedAt !== undefined && knownAt() === endedAt) queryClient.clear();
+      if (!hasEnded) return;
+      hasEnded = false;
+      queryClient.clear();
     },
     signOut: () => {
       signedOut();
