@@ -62,6 +62,33 @@ describe('validate: media counts and roles', () => {
   });
 });
 
+describe("validate: a video's cover", () => {
+  const limits = { mimes: ['image/jpeg'], maxBytes: 100, shows: [] };
+  const taking = {
+    ...GRAM,
+    postTypes: GRAM.postTypes.map((type) => {
+      const { video } = type.media;
+      if (video === undefined) return type;
+      return { ...type, media: { ...type.media, video: { ...video, cover: limits } } };
+    }),
+  };
+  const withCover = (mime: string, bytes: number) => [
+    main('x', [jpeg(), mp4({ cover: { mime, bytes } })]),
+  ];
+
+  it('refuses a cover that the network would refuse', () => {
+    expect(validate(taking, 'carousel', withCover('image/jpeg', 100))).toStrictEqual([]);
+    expect(validate(taking, 'carousel', withCover('image/png', 101))).toStrictEqual([
+      { code: 'cover_type_unsupported', itemIndex: 0, mediaIndex: 1 },
+      { code: 'cover_too_large', itemIndex: 0, mediaIndex: 1, limit: 100, actual: 101 },
+    ]);
+  });
+
+  it('lets any cover pass where the network gets the video without it', () => {
+    expect(validate(GRAM, 'carousel', withCover('image/png', 101))).toStrictEqual([]);
+  });
+});
+
 describe('validate: single media files', () => {
   it('reports an unsupported kind and skips every other check for that media', () => {
     const video = mp4({ mime: 'video/quicktime', bytes: 999_999_999_999, durationMs: 1 });

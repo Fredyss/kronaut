@@ -1,5 +1,6 @@
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
+import * as postEn from '@kronaut/i18n/post/messages/en';
 import { expect, type Page, test } from '@playwright/test';
 import { appUrl, CHANNEL } from './env.ts';
 import { expectFits, expectInside, expectReadable, NAME, routeChannels } from './long-names.ts';
@@ -145,7 +146,7 @@ test('keeps long names of a post inside a small phone', async ({ page }) => {
   await page.reload();
   const row = page.getByText('Hi', { exact: true }).locator('..');
   await expectReadable(row.getByText(NAME, { exact: true }));
-  const copied = page.getByRole('heading', { name: en.evergreen_copies({}) }).locator('..');
+  const copied = page.getByRole('heading', { name: postEn.evergreen_copies({}) }).locator('..');
   await expectReadable(copied.getByRole('listitem').filter({ hasText: NAME }));
   await page.getByRole('link', { name: en.post_action_edit({}) }).click();
   const dialog = page.getByRole('dialog', { name: en.post_edit_title({}) });

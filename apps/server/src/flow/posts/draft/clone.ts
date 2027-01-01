@@ -54,7 +54,7 @@ async function loadSource(trx: TenantDb, input: CloneInput) {
       ? []
       : await trx
           .selectFrom('item_media')
-          .select(['item_id', 'media_asset_id', 'alt_text'])
+          .select(['item_id', 'media_asset_id', 'alt_text', 'cover_asset_id'])
           .where('workspace_id', '=', workspaceId)
           .where(
             'item_id',
@@ -89,6 +89,10 @@ function itemsOf(source: Source, variantId: string) {
         .map((m) => ({
           mediaId: encodePublicId('media', m.media_asset_id),
           altText: m.alt_text,
+          cover:
+            m.cover_asset_id === null
+              ? null
+              : { mediaId: encodePublicId('media', m.cover_asset_id) },
         })),
       delayMinutes: item.delay_minutes,
     }));

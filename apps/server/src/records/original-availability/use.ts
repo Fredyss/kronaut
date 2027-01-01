@@ -28,7 +28,8 @@ export function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder
     SELECT i.post_id FROM item_media im
       JOIN variant_items i ON i.workspace_id = im.workspace_id AND i.id = im.item_id
       JOIN posts p ON p.workspace_id = i.workspace_id AND p.id = i.post_id AND p.deleted_at IS NULL
-     WHERE im.workspace_id = ${workspaceId} AND im.media_asset_id = ${mediaId}
+     WHERE im.workspace_id = ${workspaceId}
+       AND (im.media_asset_id = ${mediaId} OR im.cover_asset_id = ${mediaId})
     UNION
     SELECT d.post_id FROM destination_media dm
       JOIN post_destinations d ON d.workspace_id = dm.workspace_id AND d.id = dm.destination_id
@@ -43,7 +44,8 @@ export function usedByPost(workspaceId: string, mediaId: string) {
 // Counts deleted posts too: until one is erased, its rows still point at the asset.
 export function referenced(workspaceId: string, mediaId: string) {
   return sql<boolean>`(
-    EXISTS (SELECT 1 FROM item_media WHERE workspace_id = ${workspaceId} AND media_asset_id = ${mediaId})
+    EXISTS (SELECT 1 FROM item_media WHERE workspace_id = ${workspaceId}
+             AND (media_asset_id = ${mediaId} OR cover_asset_id = ${mediaId}))
     OR EXISTS (SELECT 1 FROM destination_media WHERE workspace_id = ${workspaceId} AND media_asset_id = ${mediaId}))`;
 }
 
@@ -59,6 +61,6 @@ export function frozenWith(mediaId: string) {
        AND e->>'socialAccountId' = d.social_account_id::text
        AND e->>'publishType' = d.publish_type
        AND v->>'id' = e->>'variantId'
-       AND jsonb_path_exists(v, '$.items[*].media[*] ? (@.assetId == $id)',
+       AND jsonb_path_exists(v, '$.items[*].media[*] ? (@.assetId == $id || @.cover.assetId == $id)',
                              jsonb_build_object('id', ${mediaId}::text)))`;
 }

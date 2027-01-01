@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import type { Channel } from '../../../../records/channels/queries.ts';
 import { docText, isBlank } from '../../../../records/posts/doc.ts';
-import { type Content, type Contents, effective } from '../contents.ts';
+import { type Content, type Contents, type Cover, effective } from '../contents.ts';
 import { itemDocs, type PostTypeRules, takesItem } from '../items.ts';
+
+function coverKey(cover: Cover | null | undefined) {
+  if (cover == null) return null;
+  return cover.kind === 'image' ? cover.image.id : cover.atMs;
+}
 
 function fingerprint(content: Content, postTypes: readonly PostTypeRules[]): string {
   const { doc, images, video } = content;
@@ -13,7 +18,7 @@ function fingerprint(content: Content, postTypes: readonly PostTypeRules[]): str
   return JSON.stringify([
     docText(doc),
     images.map(({ id, altText }) => [id, altText]),
-    video === null ? null : [video.id, video.altText],
+    video === null ? null : [video.id, video.altText, coverKey(video.cover)],
     items,
   ]);
 }

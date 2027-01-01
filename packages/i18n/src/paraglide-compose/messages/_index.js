@@ -31,6 +31,24 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Consent_FirstInputs */
 /** @typedef {{}} Compose_Copy_BehindInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
+/** @typedef {{}} Compose_Cover_AiInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
+/** @typedef {{}} Compose_Cover_ChosenInputs */
+/** @typedef {{}} Compose_Cover_HintInputs */
+/** @typedef {{}} Compose_Cover_LibraryInputs */
+/** @typedef {{}} Compose_Cover_Library_EmptyInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Compose_Cover_Library_ImageInputs */
+/** @typedef {{}} Compose_Cover_Library_MoreInputs */
+/** @typedef {{}} Compose_Cover_MomentInputs */
+/** @typedef {{}} Compose_Cover_Moment_PositionInputs */
+/** @typedef {{}} Compose_Cover_Moment_UnplayableInputs */
+/** @typedef {{}} Compose_Cover_Moment_UseInputs */
+/** @typedef {{}} Compose_Cover_Moment_VideoInputs */
+/** @typedef {{}} Compose_Cover_Moment_WaitInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
+/** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
+/** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
@@ -46,6 +64,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Error_Approval_RequiredInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Board_MissingInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Error_Channel_GoneInputs */
+/** @typedef {{}} Compose_Error_Cover_Ai_MarkedInputs */
+/** @typedef {{}} Compose_Error_Cover_UploadInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Cover_Upload_ChannelInputs */
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
@@ -627,6 +648,276 @@ export const compose_copy_unchanged = /** @type {((inputs: Compose_Copy_Unchange
 /**
 * | output |
 * | --- |
+* | "The cover is AI-generated" |
+*
+* @param {Compose_Cover_AiInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_ai = /** @type {((inputs?: Compose_Cover_AiInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_AiInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_ai(inputs)
+	if (locale === "cs") return __cs.compose_cover_ai(inputs)
+	return __en.compose_cover_ai(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You set it yourself when you publish: {channels}" |
+*
+* @param {Compose_Cover_By_Hand_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_by_hand_on = /** @type {((inputs: Compose_Cover_By_Hand_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_By_Hand_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_by_hand_on(inputs)
+	if (locale === "cs") return __cs.compose_cover_by_hand_on(inputs)
+	return __en.compose_cover_by_hand_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Chosen cover" |
+*
+* @param {Compose_Cover_ChosenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_chosen = /** @type {((inputs?: Compose_Cover_ChosenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_ChosenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_chosen(inputs)
+	if (locale === "cs") return __cs.compose_cover_chosen(inputs)
+	return __en.compose_cover_chosen(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The picture people see before they play the video. Without one, the network picks it." |
+*
+* @param {Compose_Cover_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_hint = /** @type {((inputs?: Compose_Cover_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_hint(inputs)
+	if (locale === "cs") return __cs.compose_cover_hint(inputs)
+	return __en.compose_cover_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose from the library" |
+*
+* @param {Compose_Cover_LibraryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_library = /** @type {((inputs?: Compose_Cover_LibraryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_LibraryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_library(inputs)
+	if (locale === "cs") return __cs.compose_cover_library(inputs)
+	return __en.compose_cover_library(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "There are no images in the library yet." |
+*
+* @param {Compose_Cover_Library_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_library_empty = /** @type {((inputs?: Compose_Cover_Library_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Library_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_library_empty(inputs)
+	if (locale === "cs") return __cs.compose_cover_library_empty(inputs)
+	return __en.compose_cover_library_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Image from {date}" |
+*
+* @param {Compose_Cover_Library_ImageInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_library_image = /** @type {((inputs: Compose_Cover_Library_ImageInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Library_ImageInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_library_image(inputs)
+	if (locale === "cs") return __cs.compose_cover_library_image(inputs)
+	return __en.compose_cover_library_image(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Show more" |
+*
+* @param {Compose_Cover_Library_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_library_more = /** @type {((inputs?: Compose_Cover_Library_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Library_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_library_more(inputs)
+	if (locale === "cs") return __cs.compose_cover_library_more(inputs)
+	return __en.compose_cover_library_more(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a moment" |
+*
+* @param {Compose_Cover_MomentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment = /** @type {((inputs?: Compose_Cover_MomentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_MomentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment(inputs)
+	return __en.compose_cover_moment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Moment in the video" |
+*
+* @param {Compose_Cover_Moment_PositionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment_position = /** @type {((inputs?: Compose_Cover_Moment_PositionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Moment_PositionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment_position(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment_position(inputs)
+	return __en.compose_cover_moment_position(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This video can't be played here, so a moment can't be chosen. Upload an image instead." |
+*
+* @param {Compose_Cover_Moment_UnplayableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment_unplayable = /** @type {((inputs?: Compose_Cover_Moment_UnplayableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Moment_UnplayableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment_unplayable(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment_unplayable(inputs)
+	return __en.compose_cover_moment_unplayable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use this moment" |
+*
+* @param {Compose_Cover_Moment_UseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment_use = /** @type {((inputs?: Compose_Cover_Moment_UseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Moment_UseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment_use(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment_use(inputs)
+	return __en.compose_cover_moment_use(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video for choosing the cover" |
+*
+* @param {Compose_Cover_Moment_VideoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment_video = /** @type {((inputs?: Compose_Cover_Moment_VideoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Moment_VideoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment_video(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment_video(inputs)
+	return __en.compose_cover_moment_video(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your browser can't play this file. You can choose a moment once the video is processed." |
+*
+* @param {Compose_Cover_Moment_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_moment_wait = /** @type {((inputs?: Compose_Cover_Moment_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Moment_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_moment_wait(inputs)
+	if (locale === "cs") return __cs.compose_cover_moment_wait(inputs)
+	return __en.compose_cover_moment_wait(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not shown on: {channels}" |
+*
+* @param {Compose_Cover_Not_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_not_on = /** @type {((inputs: Compose_Cover_Not_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Not_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_not_on(inputs)
+	if (locale === "cs") return __cs.compose_cover_not_on(inputs)
+	return __en.compose_cover_not_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove the cover" |
+*
+* @param {Compose_Cover_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_remove = /** @type {((inputs?: Compose_Cover_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_remove(inputs)
+	if (locale === "cs") return __cs.compose_cover_remove(inputs)
+	return __en.compose_cover_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Shown on: {channels}" |
+*
+* @param {Compose_Cover_Shown_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_shown_on = /** @type {((inputs: Compose_Cover_Shown_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Shown_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_shown_on(inputs)
+	if (locale === "cs") return __cs.compose_cover_shown_on(inputs)
+	return __en.compose_cover_shown_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Upload an image" |
+*
+* @param {Compose_Cover_UploadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_upload = /** @type {((inputs?: Compose_Cover_UploadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_UploadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_upload(inputs)
+	if (locale === "cs") return __cs.compose_cover_upload(inputs)
+	return __en.compose_cover_upload(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Customize for {channel}" |
 *
 * @param {Compose_CustomizeInputs} inputs
@@ -848,6 +1139,51 @@ export const compose_error_channel_gone = /** @type {((inputs: Compose_Error_Cha
 	if (locale === "sk") return __sk.compose_error_channel_gone(inputs)
 	if (locale === "cs") return __cs.compose_error_channel_gone(inputs)
 	return __en.compose_error_channel_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover is already marked as AI-generated in this workspace, and the mark can't be removed yet. Tick “The cover is AI-generated” to post it, or use a diffe..." |
+*
+* @param {Compose_Error_Cover_Ai_MarkedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_cover_ai_marked = /** @type {((inputs?: Compose_Error_Cover_Ai_MarkedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Cover_Ai_MarkedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_cover_ai_marked(inputs)
+	if (locale === "cs") return __cs.compose_error_cover_ai_marked(inputs)
+	return __en.compose_error_cover_ai_marked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover couldn't be uploaded." |
+*
+* @param {Compose_Error_Cover_UploadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_cover_upload = /** @type {((inputs?: Compose_Error_Cover_UploadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Cover_UploadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_cover_upload(inputs)
+	if (locale === "cs") return __cs.compose_error_cover_upload(inputs)
+	return __en.compose_error_cover_upload(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover for {channel} couldn't be uploaded." |
+*
+* @param {Compose_Error_Cover_Upload_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_cover_upload_channel = /** @type {((inputs: Compose_Error_Cover_Upload_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Cover_Upload_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_cover_upload_channel(inputs)
+	if (locale === "cs") return __cs.compose_error_cover_upload_channel(inputs)
+	return __en.compose_error_cover_upload_channel(inputs)
 });
 /**
 * | output |

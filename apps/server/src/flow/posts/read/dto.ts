@@ -16,6 +16,20 @@ const PostMediaSchema = z.object({
   mediaId: z.string(),
   position: z.number().int().nonnegative(),
   altText: z.string().nullable(),
+  cover: z
+    .object({
+      mediaId: z.string(),
+      atMs: z
+        .number()
+        .int()
+        .nonnegative()
+        .nullable()
+        .describe(
+          'The moment of the video that the picture was taken from; null for another image.',
+        ),
+    })
+    .nullable()
+    .describe('The picture people see before they play this video, on networks that take one.'),
 });
 
 const PostItemSchema = z.object({
@@ -182,15 +196,22 @@ async function loadItems(trx: TenantDb, workspaceId: string, postId: string) {
     items.length === 0
       ? []
       : await trx
-          .selectFrom('item_media')
-          .select(['item_id', 'media_asset_id', 'position', 'alt_text'])
-          .where('workspace_id', '=', workspaceId)
+          .selectFrom('item_media as m')
+          .leftJoin('media_stills as s', (join) =>
+            join
+              .onRef('s.workspace_id', '=', 'm.workspace_id')
+              .onRef('s.image_id', '=', 'm.cover_asset_id')
+              .onRef('s.video_id', '=', 'm.media_asset_id'),
+          )
+          .select(['m.item_id', 'm.media_asset_id', 'm.position', 'm.alt_text'])
+          .select(['m.cover_asset_id', 's.at_ms'])
+          .where('m.workspace_id', '=', workspaceId)
           .where(
-            'item_id',
+            'm.item_id',
             'in',
             items.map((item) => item.id),
           )
-          .orderBy('position')
+          .orderBy('m.position')
           .execute();
   return items.map((item) => ({
     variantId: item.variant_id,
@@ -204,6 +225,10 @@ async function loadItems(trx: TenantDb, workspaceId: string, postId: string) {
         mediaId: encodePublicId('media', m.media_asset_id),
         position: m.position,
         altText: m.alt_text,
+        cover:
+          m.cover_asset_id === null
+            ? null
+            : { mediaId: encodePublicId('media', m.cover_asset_id), atMs: m.at_ms },
       })),
     delayMinutes: item.delay_minutes,
   }));

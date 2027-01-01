@@ -59,7 +59,8 @@
         "maxDurationMs": 9007199254740991,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -93,7 +94,8 @@
         "maxDurationMs": 9007199254740991,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -157,7 +159,8 @@
           }
         },
         "maxFrameRate": 60,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -263,7 +266,21 @@
           }
         },
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": {
+          "mimes": ["image/jpeg"],
+          "maxBytes": 8000000,
+          "shows": [
+            {
+              "width": 9,
+              "height": 16
+            },
+            {
+              "width": 1,
+              "height": 1
+            }
+          ]
+        }
       },
       "thread": null,
       "comment": null
@@ -318,7 +335,8 @@
         "maxDurationMs": 1800000,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -384,7 +402,8 @@
         "maxDurationMs": 900000,
         "aspect": null,
         "maxFrameRate": 120,
-        "maxPixels": 8294400
+        "maxPixels": 8294400,
+        "cover": null
       },
       "thread": {
         "maxItems": 24
@@ -441,7 +460,8 @@
         "maxDurationMs": 900000,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -529,7 +549,8 @@
         "maxDurationMs": 9007199254740991,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -593,7 +614,8 @@
           }
         },
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -624,7 +646,8 @@
         "maxDurationMs": 600000,
         "aspect": null,
         "maxFrameRate": 60,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null
@@ -667,7 +690,8 @@
           }
         },
         "maxFrameRate": 60,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": {
         "maxItems": 24
@@ -701,7 +725,8 @@
         "maxDurationMs": 900000,
         "aspect": null,
         "maxFrameRate": null,
-        "maxPixels": null
+        "maxPixels": null,
+        "cover": null
       },
       "thread": null,
       "comment": null

@@ -45,6 +45,14 @@ const reel: MediaLimits = {
     maxDurationMs: 900_000,
     minAspect: { width: 1, height: 100 },
     maxAspect: { width: 10, height: 1 },
+    cover: {
+      mimes: ['image/jpeg'],
+      maxBytes: 8_000_000,
+      shows: [
+        { width: 9, height: 16 },
+        { width: 1, height: 1 },
+      ],
+    },
   },
   mixed: false,
   altText: { supported: false, required: false, maxLength: 0 },
