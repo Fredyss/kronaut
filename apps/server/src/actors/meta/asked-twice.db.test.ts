@@ -5,6 +5,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createTestUser, provisionTestWorkspace } from '../../base/http/testing.ts';
+import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { registerSecretApp } from '../cli/provider-apps.ts';
 import { runMetaLifecycle } from './lifecycle.ts';
@@ -27,6 +28,7 @@ beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
   root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
   operator = createDatabase({ connectionString: test.operatorUrl });
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   for (const provider of ['facebook', 'instagram']) {

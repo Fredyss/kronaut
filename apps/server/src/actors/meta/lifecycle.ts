@@ -6,7 +6,7 @@ import * as z from 'zod';
 import type { BrokerInput } from '../../base/broker/actions.ts';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
-import { JOBS } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueEmptiedLog, JOBS } from '../../infrastructure/jobs/jobs.ts';
 import { visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -47,6 +47,10 @@ export async function runMetaLifecycle(
   const failed = await visitWorkspaces({ db, logger }, walk, async (workspaceId) => {
     matched += (await askBroker(broker, 'meta.apply', { ...request, workspaceId })).changed;
   });
+  // Also while a workspace fails: what the others lost may be back after a restore, whether this request ends or not.
+  if (request.kind === 'deletion' && matched > 0) {
+    await db.withActor(SYSTEM, (trx) => enqueueEmptiedLog(trx, requestId));
+  }
   if (failed > 0) throw new Error(`a Meta request failed in ${failed} workspaces`);
   const done = await db.withActor(SYSTEM, (trx) =>
     trx

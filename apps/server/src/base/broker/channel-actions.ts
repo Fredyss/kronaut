@@ -260,4 +260,9 @@ export const META_ACTIONS = {
     answer: z.strictObject({ changed: z.int().nonnegative() }),
     deadlineMs: DEADLINE_MS,
   }),
+  'meta.empty_channel': action({
+    input: z.strictObject({ workspaceId: Id, requestId: Id, accountId: Id }),
+    answer: z.strictObject({}),
+    deadlineMs: DEADLINE_MS,
+  }),
 } as const;

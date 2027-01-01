@@ -24,7 +24,14 @@ export interface ReviewerEntry {
   readonly reviewLinkIds: readonly string[];
 }
 
-export type DeletionEntry = WorkspaceEntry | ReviewerEntry;
+export interface ChannelEntry {
+  readonly kind: 'channel.data_deleted';
+  readonly workspaceId: string;
+  readonly requestId: string;
+  readonly channelIds: readonly string[];
+}
+
+export type DeletionEntry = WorkspaceEntry | ReviewerEntry | ChannelEntry;
 
 export interface LogHead {
   readonly id: string;

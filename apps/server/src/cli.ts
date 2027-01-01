@@ -1,5 +1,6 @@
 import type { CliMessages } from '@kronaut/i18n/cli';
 import { backupCommand, exportCommand, importCommand } from './actors/cli/backup-command.ts';
+import { channelCommand } from './actors/cli/channel-command.ts';
 import { locale, logger, messages, stderrLogger } from './actors/cli/context.ts';
 import { deletionsCommand } from './actors/cli/deletions-command.ts';
 import { CommandError, UsageError } from './actors/cli/errors.ts';
@@ -62,6 +63,7 @@ function usage(m: CliMessages): string {
     '  kronaut user second-factor-missing',
     '  kronaut workspace delete <workspace-id> [--yes]',
     '  kronaut workspace undo-deletion <workspace-id> [--yes]',
+    '  kronaut channel delete-data <workspace-id> <channel-id> [--yes]',
     '  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]',
     '  kronaut restore-complete',
     '  kronaut release',
@@ -91,6 +93,9 @@ async function run(argv: readonly string[]): Promise<void> {
       return;
     case 'workspace':
       await workspaceCommand(rest);
+      return;
+    case 'channel':
+      await channelCommand(rest);
       return;
     case 'deletions':
       await deletionsCommand(rest);

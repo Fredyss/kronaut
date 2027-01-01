@@ -23,6 +23,12 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_DoneInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_PlanInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Channel_Id_InvalidInputs */
+/** @typedef {{}} Channel_ModeInputs */
+/** @typedef {{}} Channel_NoneInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Channel_Not_Of_MetaInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -31,6 +37,8 @@
 /** @typedef {{}} Deletions_BackInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
@@ -245,6 +253,30 @@ export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesIn
 	return /** @type {LocalizedString} */ (`na stdin pošlite tajný kľúč klienta a token bota, každý na samostatnom riadku`)
 };
 
+export const channel_delete_done = /** @type {(inputs: Channel_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`server teraz maže, čo má zo siete ${i?.provider} o kanáli ${i?.id}. Keď skončí, \`kronaut deletions list\` už kanál neuvedie.`)
+};
+
+export const channel_delete_plan = /** @type {(inputs: Channel_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento príkaz by vymazal, čo má Kronaut zo siete ${i?.provider} o kanáli ${i?.id}: tokeny, meno, čísla a odkazy na príspevky. Kanál sa odpojí, príspevky zostanú. Nedá sa to vrátiť späť. Ak to chcete urobiť, pridajte --yes.`)
+};
+
+export const channel_id_invalid = /** @type {(inputs: Channel_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`ID kanála musí byť UUID alebo sa začínať na ${i?.prefix}`)
+};
+
+export const channel_mode = /** @type {(inputs: Channel_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadajte \`channel delete-data\``)
+};
+
+export const channel_none = /** @type {(inputs: Channel_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento pracovný priestor nemá kanál s týmto ID`)
+};
+
+export const channel_not_of_meta = /** @type {(inputs: Channel_Not_Of_MetaInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento príkaz znova vymaže údaje kanála na sieti Mety a ${i?.provider} medzi ne nepatrí`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`toto client id už na tomto serveri používa vlastná aplikácia pracovného priestoru`)
 };
@@ -275,6 +307,14 @@ export const deletions_back_deleted = /** @type {(inputs: Deletions_Back_Deleted
 
 export const deletions_back_requested = /** @type {(inputs: Deletions_Back_RequestedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.id}, o odstránenie požiadané ${i?.date}`)
+};
+
+export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) v ${i?.workspaceId}, vymazané ${i?.date}`)
+};
+
+export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály, ktoré sú späť, hoci Meta požiadala o vymazanie ich údajov:`)
 };
 
 export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {

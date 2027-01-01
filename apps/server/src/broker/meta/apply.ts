@@ -2,14 +2,13 @@ import type { Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditChannel } from '../../access/channels/audit/system-audit.ts';
-import { DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
+import { DATA_DELETED, DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { takesMetaCallbacks } from '../../base/providers/meta-callbacks.ts';
 import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import { deleteCredentials, retryDeadlock, wipeEverything } from '../../broker-steps/wipe/wipe.ts';
 
-const DELETED = 'channel.data_deleted';
 const DEAUTHORIZED = 'channel.deauthorized';
 const BY_ACCOUNT_ID: ReadonlySet<string> = new Set(['instagram', 'threads']);
 
@@ -23,7 +22,7 @@ type Input = BrokerInput<'meta.apply'>;
 
 interface Step {
   readonly trx: TenantDb;
-  readonly request: Input;
+  readonly request: Pick<Input, 'workspaceId' | 'requestId'>;
   readonly account: Awaited<ReturnType<typeof matching>>[number];
 }
 
@@ -57,7 +56,7 @@ async function deleteData(step: Step): Promise<void> {
   if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REQUESTED)
     return;
   await wipeEverything(trx, channel, DATA_DELETION_REQUESTED);
-  await audit(step, DELETED);
+  await audit(step, DATA_DELETED);
 }
 
 async function deauthorize(step: Step): Promise<void> {
@@ -82,7 +81,7 @@ async function deauthorize(step: Step): Promise<void> {
 // A channel that was connected again after an earlier call for this request keeps its new credential.
 async function handledBefore(
   trx: TenantDb,
-  { workspaceId, requestId }: Input,
+  { workspaceId, requestId }: Step['request'],
 ): Promise<ReadonlySet<string | null>> {
   const rows = await trx
     .selectFrom('audit_events')
@@ -100,7 +99,7 @@ async function changedBy(trx: TenantDb, { workspaceId, requestId }: Input): Prom
     .select(sql<number>`count(distinct resource_id)::integer`.as('changed'))
     .where('workspace_id', '=', workspaceId)
     .where('correlation_id', '=', requestId)
-    .where('action', 'in', [DELETED, DEAUTHORIZED])
+    .where('action', 'in', [DATA_DELETED, DEAUTHORIZED])
     .executeTakeFirstOrThrow();
   return changed;
 }
@@ -120,6 +119,29 @@ export async function applyRequest(
         else await deauthorize(step);
       }
       return { changed: await changedBy(trx, request) };
+    }),
+  );
+}
+
+// For one channel that a restore brought back. Whoever it belongs to now, nothing else of theirs is touched.
+export async function emptyChannel(
+  { db }: MetaDeps,
+  request: BrokerInput<'meta.empty_channel'>,
+): Promise<BrokerAnswer<'meta.empty_channel'>> {
+  return await retryDeadlock(() =>
+    db.withTenant(request.workspaceId, { kind: 'system' }, async (trx) => {
+      const account = await trx
+        .selectFrom('social_accounts')
+        .select(['id', 'provider', 'status', 'status_reason'])
+        .where('workspace_id', '=', request.workspaceId)
+        .where('id', '=', request.accountId)
+        .forNoKeyUpdate()
+        .executeTakeFirst();
+      if (account === undefined) return {};
+      if (!takesMetaCallbacks(account.provider)) throw new InvalidRequest('not a network of Meta');
+      const handled = await handledBefore(trx, request);
+      if (!handled.has(account.id)) await deleteData({ trx, request, account });
+      return {};
     }),
   );
 }

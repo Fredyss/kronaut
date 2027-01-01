@@ -79,8 +79,19 @@ function reviewerLine({
   return noted(line, notes.length === 0 ? null : notes.join(', '));
 }
 
+function channelLine({
+  id,
+  provider,
+  workspaceId,
+  at,
+  confirmed,
+}: DeletionsReview['channels'][number]): string {
+  const line = messages.deletions_channel({ id, provider, workspaceId, date: moment(locale, at) });
+  return noted(line, confirmed ? null : messages.deletions_unconfirmed({}));
+}
+
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.
-function commands({ closed, back }: DeletionsReview): string[] {
+function commands({ closed, back, channels }: DeletionsReview): string[] {
   const undone = closed.filter(({ undo }) => undo !== null);
   const command = (line: string, sure: boolean) =>
     sure ? line : `${line}  # ${messages.deletions_unconfirmed({})}`;
@@ -89,11 +100,14 @@ function commands({ closed, back }: DeletionsReview): string[] {
       command(`kronaut workspace undo-deletion ${id}`, undo === 'undone'),
     ),
     ...back.map(({ id, confirmed }) => command(`kronaut workspace delete ${id}`, confirmed)),
+    ...channels.map(({ workspaceId, id, confirmed }) =>
+      command(`kronaut channel delete-data ${workspaceId} ${id}`, confirmed),
+    ),
   ];
 }
 
 function report(review: DeletionsReview, { unreadable }: Logs): string {
-  const { receipts, closed, back, reviewers, logIncomplete } = review;
+  const { receipts, closed, back, channels, reviewers, logIncomplete } = review;
   const parts = [
     section(
       messages.deletions_receipts({}),
@@ -107,6 +121,9 @@ function report(review: DeletionsReview, { unreadable }: Logs): string {
     ),
     section(messages.deletions_back({}), back.map(backLine)),
   ];
+  if (channels.length > 0) {
+    parts.push(section(messages.deletions_channels({}), channels.map(channelLine)));
+  }
   const repeat = commands(review);
   if (repeat.length > 0) parts.push(section(messages.deletions_repeat({}), repeat));
   if (reviewers.length > 0) {

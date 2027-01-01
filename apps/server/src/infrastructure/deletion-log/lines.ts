@@ -17,6 +17,11 @@ const Entry = z.strictObject({ entry: z.uuid(), at: At, workspaceId: z.uuid() })
 const LineSchema = z.union([
   Entry.extend({ kind: z.enum(WORKSPACE_KINDS) }),
   Entry.extend({ kind: z.literal('reviewer.erased'), reviewLinkIds: z.array(z.uuid()).min(1) }),
+  Entry.extend({
+    kind: z.literal('channel.data_deleted'),
+    requestId: z.uuid(),
+    channelIds: z.array(z.uuid()).min(1),
+  }),
   z.strictObject({ log: z.uuid(), at: At, afterImport: z.boolean().optional() }),
   z.strictObject({ confirms: z.uuid(), at: At }),
   z.strictObject({ aborts: z.uuid(), at: At }),

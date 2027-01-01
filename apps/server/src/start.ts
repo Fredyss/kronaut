@@ -13,6 +13,7 @@ import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/impo
 import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
 import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
+import { emptiedLogTask, emptyChannelTask } from './actors/meta/emptied-channels.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { stopPostsTask } from './actors/workspace-deletion/tasks.ts';
@@ -110,6 +111,8 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
     [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
+    [JOBS.emptyChannel]: emptyChannelTask({ db, broker: boot.broker, logger }),
+    [JOBS.emptiedLog]: emptiedLogTask({ db, log: boot.deletionLog, logger }),
     [JOBS.shortLinks]: shortLinksTask(boot),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
     [JOBS.securityNotice]: securityNoticeTask({
