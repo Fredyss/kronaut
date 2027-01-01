@@ -1,9 +1,11 @@
 import { useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { LIMIT_MS } from '../api/lost-answer.ts';
 
 // `codes`: recovery codes on the screen that aren't saved yet. `change`: the answer to a sign-in change is on its way.
-// `shown`: saved codes that are still on the screen. `leaving`: the person is signing out.
-const STRONGEST_FIRST = ['codes', 'change', 'shown', 'leaving'] as const;
+// `shown`: saved codes that are still on the screen. `post`: a post is being saved, which takes a few requests: a
+// scheduled one is a draft in between. `leaving`: the person is signing out.
+const STRONGEST_FIRST = ['codes', 'change', 'shown', 'post', 'leaving'] as const;
 export type Hold = (typeof STRONGEST_FIRST)[number];
 
 const KEEPS_PAGE: readonly (Hold | null)[] = ['codes', 'change', 'shown'];
@@ -46,6 +48,31 @@ export function startHold(hold: Hold, onBlocked: () => void = () => undefined): 
   };
 }
 
+// Signing out can fail, and then the person stays.
+export async function untilStays(): Promise<void> {
+  const isLeaving = () => [...holds].some(({ hold }) => hold === 'leaving');
+  if (!isLeaving()) return;
+  await new Promise<void>((resolve) => {
+    const stop = subscribe(() => {
+      if (isLeaving()) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
+// For work that mustn't be cut off in the middle, but can't hold the page for good either.
+export async function holdWhile<T>(hold: Hold, work: () => Promise<T>): Promise<T> {
+  const letGo = startHold(hold);
+  const timer = setTimeout(letGo, LIMIT_MS);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    letGo();
+  }
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -56,7 +83,7 @@ export function useHeld(): Hold | null {
   return useSyncExternalStore(subscribe, strongest);
 }
 
-// Whether no sign-in change may start now.
+// Whether no sign-in change and no save of a post may start now.
 export function isBusy(): boolean {
   return [...holds].some(({ hold }) => hold === 'change' || hold === 'leaving');
 }

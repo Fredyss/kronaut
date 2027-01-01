@@ -142,6 +142,15 @@ describe('a pick that is being saved', () => {
     expect(wanted()).toBe('en');
     await answer(0);
     expect(saved()).toBe('en');
+    expect(reads).toHaveLength(1);
+  });
+
+  it('asks nothing once nobody is signed in', async () => {
+    const { queryClient, reads, pick, answer } = start();
+    await pick('cs');
+    queryClient.clear();
+    await pick('sk');
+    await answer(0);
     expect(reads).toHaveLength(0);
   });
 

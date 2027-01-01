@@ -9,6 +9,7 @@ import { Temporal } from 'temporal-polyfill';
 import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
 import { freshPatience, hadNoTurn } from '../../../base/api/when-free.ts';
+import { holdWhile, untilStays } from '../../../base/ui/use-stay.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { hasPassed } from '../when/passed.ts';
 import { approvalBody } from './approval-body.ts';
@@ -175,6 +176,17 @@ function finish(
 async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
   const accounts = input.destinations.map(({ accountId, variant }) => ({ accountId, variant }));
   const body = draftBody(input, await uploadMedia(s, input, accounts));
+  // Again after the upload, which can take longer than a hold lasts, so the person can be signing out by now.
+  await untilStays();
+  return await holdWhile('post', () => write(s, input, accounts, body));
+}
+
+async function write(
+  s: SaveSession,
+  input: ComposeInput,
+  accounts: readonly SubmitTarget[],
+  body: DraftBody,
+): Promise<Post> {
   const { when } = input;
   const next = { when, body, fingerprint: JSON.stringify(body) };
   await settlePending(s, when, accounts);
