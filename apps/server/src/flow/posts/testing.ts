@@ -71,7 +71,12 @@ export const TZ = 'Europe/Bratislava';
 export const MANUAL_PROVIDER = 'fake_manual';
 export const NO_REPEAT_PROVIDER = 'fake_no_repeat';
 export const VIDEO_PROVIDER = 'fake_video';
-const PRESET_PROVIDERS: ReadonlySet<string> = new Set(['pinterest', 'youtube']);
+const PRESET_PROVIDERS: ReadonlySet<string> = new Set([
+  'instagram',
+  'pinterest',
+  'threads',
+  'youtube',
+]);
 
 function withVideo(postType: PostTypeSpec): PostTypeSpec {
   const video = {

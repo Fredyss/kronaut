@@ -1648,6 +1648,28 @@ export type ReviewPostsResponses = {
                     };
                     media: Array<{
                         altText: string | null;
+                        /**
+                         * The picture people see before they play the video; an approval covers it with the text.
+                         */
+                        cover: {
+                            height: number | null;
+                            id: string;
+                            previewUrl: string | null;
+                            use: {
+                                /**
+                                 * Who sets the cover on this channel: Kronaut, the person who publishes the post by hand, or nobody, because the network gets the video without it.
+                                 */
+                                setBy: 'kronaut' | 'person' | 'nobody';
+                                /**
+                                 * The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.
+                                 */
+                                shows: Array<{
+                                    height: number;
+                                    width: number;
+                                }>;
+                            };
+                            width: number | null;
+                        } | null;
                         height: number | null;
                         id: string;
                         kind: 'image' | 'video';
@@ -3112,6 +3134,20 @@ export type ChannelsListResponses = {
                             width: number;
                         };
                     } | null;
+                    /**
+                     * The rules for a video's cover; null when the channel gets the video without it.
+                     */
+                    cover: {
+                        maxBytes: number;
+                        mimes: Array<string>;
+                        /**
+                         * The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.
+                         */
+                        shows: Array<{
+                            height: number;
+                            width: number;
+                        }>;
+                    } | null;
                     maxBytes: number;
                     maxDurationMs: number;
                     maxFrameRate: number | null;
@@ -3487,6 +3523,20 @@ export type AnalyticsChannelMetricsResponses = {
         before: {
             day: string;
             value: number | null;
+        } | null;
+        bestTimes: {
+            measure: 'views' | 'engagements';
+            posts: number;
+            postsNeeded: number;
+            times: Array<{
+                days: 'weekdays' | 'weekend';
+                hour: number;
+                minute: number;
+                nextAt: string;
+                posts: number;
+                ratio: number;
+            }>;
+            timezone: string;
         } | null;
         followers: Array<{
             day: string;
@@ -5468,6 +5518,17 @@ export type PostsImportData = {
                 };
                 media?: Array<{
                     altText?: string | null;
+                    /**
+                     * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                     */
+                    cover?: {
+                        mediaId: string;
+                    } | {
+                        /**
+                         * A moment of the video, in milliseconds.
+                         */
+                        atMs: number;
+                    } | null;
                     mediaId: string;
                 }>;
                 role?: 'main' | 'thread' | 'comment';
@@ -5541,6 +5602,17 @@ export type PostsImportCheckData = {
                 };
                 media?: Array<{
                     altText?: string | null;
+                    /**
+                     * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                     */
+                    cover?: {
+                        mediaId: string;
+                    } | {
+                        /**
+                         * A moment of the video, in milliseconds.
+                         */
+                        atMs: number;
+                    } | null;
                     mediaId: string;
                 }>;
                 role?: 'main' | 'thread' | 'comment';
@@ -5701,6 +5773,17 @@ export type PostsCreateData = {
             };
             media?: Array<{
                 altText?: string | null;
+                /**
+                 * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                 */
+                cover?: {
+                    mediaId: string;
+                } | {
+                    /**
+                     * A moment of the video, in milliseconds.
+                     */
+                    atMs: number;
+                } | null;
                 mediaId: string;
             }>;
             role?: 'main' | 'thread' | 'comment';
@@ -5717,6 +5800,17 @@ export type PostsCreateData = {
                 };
                 media?: Array<{
                     altText?: string | null;
+                    /**
+                     * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                     */
+                    cover?: {
+                        mediaId: string;
+                    } | {
+                        /**
+                         * A moment of the video, in milliseconds.
+                         */
+                        atMs: number;
+                    } | null;
                     mediaId: string;
                 }>;
                 role?: 'main' | 'thread' | 'comment';
@@ -5802,6 +5896,16 @@ export type PostsCreateResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -5831,6 +5935,16 @@ export type PostsCreateResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -5954,6 +6068,16 @@ export type PostsGetResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -5983,6 +6107,16 @@ export type PostsGetResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6023,6 +6157,17 @@ export type PostsUpdateData = {
             };
             media?: Array<{
                 altText?: string | null;
+                /**
+                 * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                 */
+                cover?: {
+                    mediaId: string;
+                } | {
+                    /**
+                     * A moment of the video, in milliseconds.
+                     */
+                    atMs: number;
+                } | null;
                 mediaId: string;
             }>;
             role?: 'main' | 'thread' | 'comment';
@@ -6039,6 +6184,17 @@ export type PostsUpdateData = {
                 };
                 media?: Array<{
                     altText?: string | null;
+                    /**
+                     * The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.
+                     */
+                    cover?: {
+                        mediaId: string;
+                    } | {
+                        /**
+                         * A moment of the video, in milliseconds.
+                         */
+                        atMs: number;
+                    } | null;
                     mediaId: string;
                 }>;
                 role?: 'main' | 'thread' | 'comment';
@@ -6125,6 +6281,16 @@ export type PostsUpdateResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6154,6 +6320,16 @@ export type PostsUpdateResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6366,6 +6542,16 @@ export type PostsRequestApprovalResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6395,6 +6581,16 @@ export type PostsRequestApprovalResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6492,6 +6688,16 @@ export type PostsCancelResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6521,6 +6727,16 @@ export type PostsCancelResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6715,6 +6931,16 @@ export type DestinationsCancelResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6744,6 +6970,16 @@ export type DestinationsCancelResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6842,6 +7078,16 @@ export type DestinationsMarkPublishedResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6871,6 +7117,16 @@ export type DestinationsMarkPublishedResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -6969,6 +7225,16 @@ export type DestinationsReturnToDraftResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -6998,6 +7264,16 @@ export type DestinationsReturnToDraftResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -7112,6 +7388,16 @@ export type DestinationsSendAgainResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -7141,6 +7427,16 @@ export type DestinationsSendAgainResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -7236,6 +7532,16 @@ export type PostsDuplicateResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -7265,6 +7571,16 @@ export type PostsDuplicateResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -7574,6 +7890,16 @@ export type PostsRescheduleResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -7603,6 +7929,16 @@ export type PostsRescheduleResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -7732,6 +8068,16 @@ export type PostsScheduleResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -7761,6 +8107,16 @@ export type PostsScheduleResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;
@@ -7973,6 +8329,16 @@ export type PostsUnscheduleResponses = {
             };
             media: Array<{
                 altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
                 mediaId: string;
                 position: number;
             }>;
@@ -8002,6 +8368,16 @@ export type PostsUnscheduleResponses = {
                 };
                 media: Array<{
                     altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
                     mediaId: string;
                     position: number;
                 }>;

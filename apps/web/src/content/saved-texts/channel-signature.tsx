@@ -43,7 +43,7 @@ function SignatureSelect({ workspaceId, channel }: SignatureSelectProps) {
       ? texts
       : [signature, ...texts];
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <label htmlFor={id} className="text-muted-foreground">
         {m.channels_signature()}
       </label>
@@ -52,7 +52,7 @@ function SignatureSelect({ workspaceId, channel }: SignatureSelectProps) {
         value={signature?.id ?? ''}
         disabled={save.isPending}
         onChange={(event) => save.mutate(event.currentTarget.value || null)}
-        className="max-w-56"
+        className="max-w-[min(100%,14rem)]"
       >
         <option value="">{m.channels_signature_none()}</option>
         {options.map((text) => (

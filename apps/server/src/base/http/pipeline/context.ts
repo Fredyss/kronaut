@@ -37,6 +37,7 @@ export interface RequestState extends ReadLedger {
   owed: boolean;
   shared: TenantDb | null;
   sharedCheck: Promise<void> | null;
+  readonly undo: (() => Promise<unknown>)[];
 }
 
 export interface ContextInput {
@@ -105,10 +106,18 @@ export function preauthorize(input: Preauthorization): boolean {
 // signed-in person binds them again inside its transaction, and what it authorizes there goes by the result. That is at
 // the first use of the transaction, so slow work before it holds no lock.
 async function recheckCaller(trx: TenantDb, input: Recheck, use: TenantUse): Promise<void> {
-  const { route: bound, session, target, now, state } = input;
+  const { session, target } = input;
   if (session === null || target?.actor.kind !== 'user') return;
   if (use === 'alone') await stopWrites(trx, session.userId);
   const { principal, accessScope } = await bindWriter(trx, target.workspaceId, session);
+  replaceCaller(input, principal, accessScope);
+}
+
+export function replaceCaller(
+  { route: bound, target, now, state }: Omit<Recheck, 'session'>,
+  principal: Principal | null,
+  accessScope: AccessScope | undefined,
+): void {
   const caller = { principal, scopeInput: accessScope === undefined ? {} : { accessScope } };
   const before = state.caller;
   state.caller = caller;
@@ -116,8 +125,39 @@ async function recheckCaller(trx: TenantDb, input: Recheck, use: TenantUse): Pro
   if (!preauthorize({ route: bound, target, now, ...before })) throw denyError('out_of_scope');
 }
 
+async function inTenant<T>(
+  input: ContextInput,
+  fn: (trx: TenantDb) => Promise<T>,
+  use: TenantUse = input.route.method === 'GET' ? 'read' : 'write',
+): Promise<T> {
+  const { db, route: bound, target, state } = input;
+  const shared = state.shared;
+  try {
+    if (shared !== null) {
+      if (use !== 'read') {
+        state.sharedCheck ??= recheckCaller(shared, input, use);
+        await state.sharedCheck;
+      }
+      return await fn(shared);
+    }
+    if (target === null) {
+      throw new HttpError('internal', 'No workspace is bound to this request.');
+    }
+    return await db.withTenant(target.workspaceId, target.actor, async (trx) => {
+      if (use !== 'read') await recheckCaller(trx, input, use);
+      const result = await fn(trx);
+      settle(state, bound);
+      return result;
+    });
+  } catch (err) {
+    const mapped = databaseError(err);
+    if (mapped !== err) input.logger.warn({ err }, 'a database rule refused the request');
+    throw mapped;
+  }
+}
+
 export function createContext(input: ContextInput): RequestContext {
-  const { db, route: bound, now, target, cookies, setCookies, state } = input;
+  const { route: bound, now, cookies, setCookies, state } = input;
   const decide = (action: Action, resource: Resource, inputs: Inputs): Allowed => {
     const { principal, scopeInput } = state.caller;
     if (principal === null) {
@@ -147,30 +187,10 @@ export function createContext(input: ContextInput): RequestContext {
     acceptLanguage: input.acceptLanguage,
     via: input.via,
     accessEmail: input.accessEmail,
-    async tenant(fn, use = bound.method === 'GET' ? 'read' : 'write') {
-      const shared = state.shared;
-      try {
-        if (shared !== null) {
-          if (use !== 'read') {
-            state.sharedCheck ??= recheckCaller(shared, input, use);
-            await state.sharedCheck;
-          }
-          return await fn(shared);
-        }
-        if (target === null) {
-          throw new HttpError('internal', 'No workspace is bound to this request.');
-        }
-        return await db.withTenant(target.workspaceId, target.actor, async (trx) => {
-          if (use !== 'read') await recheckCaller(trx, input, use);
-          const result = await fn(trx);
-          settle(state, bound);
-          return result;
-        });
-      } catch (err) {
-        const mapped = databaseError(err);
-        if (mapped !== err) input.logger.warn({ err }, 'a database rule refused the request');
-        throw mapped;
-      }
+    tenant: (fn, use) => inTenant(input, fn, use),
+    onRollback(undo) {
+      if (!bound.idempotency) throw new Error(`route ${bound.id} has no transaction to follow`);
+      state.undo.push(undo);
     },
     authorize(action, resource, inputs = {}) {
       if (decide(action, resource, inputs).kind === 'allow_scoped') {

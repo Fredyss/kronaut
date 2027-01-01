@@ -47,6 +47,11 @@
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
+/** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
+/** @typedef {{}} Best_Times_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_ViewsInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -70,6 +75,8 @@
 /** @typedef {{}} Compose_Add_To_QueueInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Cover_Issue_Too_LargeInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Cover_Issue_TypeInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
 /** @typedef {{}} Compose_Error_ConflictInputs */
@@ -123,6 +130,12 @@
 /** @typedef {{}} Compose_When_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, channel: NonNullable<unknown>, cost: NonNullable<unknown> }} Compose_X_CostInputs */
 /** @typedef {{ price: NonNullable<unknown>, linkPrice: NonNullable<unknown> }} Compose_X_Cost_RatesInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_By_HandInputs */
+/** @typedef {{ ratio: NonNullable<unknown> }} Cover_PartInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_PartsInputs */
+/** @typedef {{}} Cover_TitleInputs */
+/** @typedef {{}} Cover_UnavailableInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_UnusedInputs */
 /** @typedef {{}} Destination_State_Awaiting_ManualInputs */
 /** @typedef {{}} Destination_State_BlockedInputs */
 /** @typedef {{}} Destination_State_CanceledInputs */
@@ -160,11 +173,6 @@
 /** @typedef {{}} Error_UnavailableInputs */
 /** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
-/** @typedef {{}} Evergreen_CopiesInputs */
-/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
-/** @typedef {{}} Evergreen_LabelInputs */
-/** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
@@ -180,6 +188,12 @@
 /** @typedef {{}} Issue_Aspect_Out_Of_RangeInputs */
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
+/** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_Too_LargeInputs */
+/** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Too_SlowInputs */
+/** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
+/** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
@@ -400,12 +414,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
 /** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
-/** @typedef {{}} Series_ResumeInputs */
 /** @typedef {{ freq: NonNullable<unknown>, count: NonNullable<unknown>, days: NonNullable<unknown>, day: NonNullable<unknown> }} Series_RuleInputs */
-/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
-/** @typedef {{}} Series_StopInputs */
-/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
@@ -696,6 +705,32 @@ export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) =>
 	return /** @type {LocalizedString} */ (`Withdraw`)
 };
 
+export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the engagements of similar posts at other times`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the engagements of similar posts at other times`)
+};
+
+export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Posts counted so far: ${i?.posts} of ${i?.needed} needed. A post counts for 180 days once it has a week of numbers.`)
+};
+
+export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured post. It takes about three months of posts, often more than 100.`);
+	return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured posts. It takes about three months of posts, often more than 100.`)
+};
+
+export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Best times to post`)
+};
+
+export const best_times_views = /** @type {(inputs: Best_Times_ViewsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the views of similar posts at other times`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the views of similar posts at other times`)
+};
+
 export const brand_filter = /** @type {(inputs: Brand_FilterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Filter by brand`)
 };
@@ -786,6 +821,14 @@ export const compose_comment_near = /** @type {(inputs: Compose_Comment_NearInpu
 
 export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`The first comment is too long for ${i?.channel} (${i?.count}/${i?.max})`)
+};
+
+export const compose_cover_issue_too_large = /** @type {(inputs: Compose_Cover_Issue_Too_LargeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: the cover can have at most ${i?.max}.`)
+};
+
+export const compose_cover_issue_type = /** @type {(inputs: Compose_Cover_Issue_TypeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: the cover's image format isn't accepted there. Use a JPEG or a moment of the video.`)
 };
 
 export const compose_date = /** @type {(inputs: Compose_DateInputs) => LocalizedString} */ () => {
@@ -1004,6 +1047,30 @@ export const compose_x_cost_rates = /** @type {(inputs: Compose_X_Cost_RatesInpu
 	return /** @type {LocalizedString} */ (`X API pricing: ${i?.price} per post, ${i?.linkPrice} for a post with a link.`)
 };
 
+export const cover_by_hand = /** @type {(inputs: Cover_By_HandInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`This post is published by hand in ${i?.network}, and the cover is set there too.`)
+};
+
+export const cover_part = /** @type {(inputs: Cover_PartInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Cover cut to ${i?.ratio}`)
+};
+
+export const cover_parts = /** @type {(inputs: Cover_PartsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`What ${i?.network} shows of it:`)
+};
+
+export const cover_title = /** @type {(inputs: Cover_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cover`)
+};
+
+export const cover_unavailable = /** @type {(inputs: Cover_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This picture can't be shown.`)
+};
+
+export const cover_unused = /** @type {(inputs: Cover_UnusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.network} gets the video without this cover.`)
+};
+
 export const destination_state_awaiting_manual = /** @type {(inputs: Destination_State_Awaiting_ManualInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Waiting for you to post it`)
 };
@@ -1152,27 +1219,6 @@ export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_Type
 	return /** @type {LocalizedString} */ (`This file type isn't supported.`)
 };
 
-export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recent copies`)
-};
-
-export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
-};
-
-export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Evergreen`)
-};
-
-export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
-};
-
-export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
-	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Removed: its owner can no longer schedule posts.`);
-	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
-};
-
 export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Hide for a week`)
 };
@@ -1233,6 +1279,30 @@ export const issue_board_gone = /** @type {(inputs: Issue_Board_GoneInputs) => L
 
 export const issue_business_account_required = /** @type {(inputs: Issue_Business_Account_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pinterest lets Kronaut publish only for business accounts. Switch this Pinterest account to a business account, then connect it again.`)
+};
+
+export const issue_cover_after_the_end = /** @type {(inputs: Issue_Cover_After_The_EndInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The moment for the cover is after the end of the video. Choose another one.`)
+};
+
+export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The cover's file is too large for this network.`)
+};
+
+export const issue_cover_too_many_moments = /** @type {(inputs: Issue_Cover_Too_Many_MomentsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Too many different moments were chosen as covers at once.`)
+};
+
+export const issue_cover_too_slow = /** @type {(inputs: Issue_Cover_Too_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Taking the cover out of the video took too long. Choose another moment or upload an image.`)
+};
+
+export const issue_cover_type_unsupported = /** @type {(inputs: Issue_Cover_Type_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This network doesn't accept the cover's image format.`)
+};
+
+export const issue_cover_unreadable = /** @type {(inputs: Issue_Cover_UnreadableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't take this moment out of the video. Choose another one or upload an image.`)
 };
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {
@@ -2137,14 +2207,6 @@ export const series_count = /** @type {(inputs: Series_CountInputs) => Localized
 	return /** @type {LocalizedString} */ (`Ends after ${i?.count} posts`)
 };
 
-export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Next: ${i?.when} (${i?.tz})`)
-};
-
-export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Resume series`)
-};
-
 export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (i?.freq === "daily" && countPlural === "one") return /** @type {LocalizedString} */ (`Every day`);
@@ -2153,21 +2215,6 @@ export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedSt
 	if (i?.freq === "weekly") return /** @type {LocalizedString} */ (`Every ${i?.count} weeks on ${i?.days}`);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Every month on day ${i?.day}`);
 	return /** @type {LocalizedString} */ (`Every ${i?.count} months on day ${i?.day}`)
-};
-
-export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
-	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Paused: its owner can no longer schedule posts.`);
-	if (i?.state === "ended") return /** @type {LocalizedString} */ (`The series has ended.`);
-	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Paused: a post couldn't be scheduled.`);
-	return /** @type {LocalizedString} */ (`The series was stopped.`)
-};
-
-export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stop series`)
-};
-
-export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stop this series? Posts already created stay as they are.`)
 };
 
 export const series_until = /** @type {(inputs: Series_UntilInputs) => LocalizedString} */ (i) => {

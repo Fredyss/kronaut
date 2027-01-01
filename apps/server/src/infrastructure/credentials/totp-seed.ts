@@ -4,34 +4,17 @@ import { openValue, sealValue } from './credential-seal.ts';
 const PROVIDER = 'totp';
 const AAD_VERSION = 1;
 
-export interface SealedTotpSeed {
-  readonly ciphertext: Buffer;
-  readonly nonce: Buffer;
-  readonly wrappedDek: Buffer;
-  readonly kekVersion: number;
-}
+export type SealedTotpSeed = Omit<ReturnType<typeof sealValue>, 'aad_v'>;
 
-export function sealTotpSeed(keyring: Keyring, userId: string, seed: Uint8Array): SealedTotpSeed {
+export function sealTotpSeed(keyring: Keyring, userId: string, seed: Buffer): SealedTotpSeed {
   const aad = { credentialId: userId, workspaceId: userId, provider: PROVIDER };
-  const sealed = sealValue(keyring, aad, Buffer.from(seed).toString('base64'));
-  return {
-    ciphertext: sealed.ciphertext,
-    nonce: sealed.nonce,
-    wrappedDek: sealed.wrapped_dek,
-    kekVersion: sealed.kek_version,
-  };
+  const { aad_v: _version, ...sealed } = sealValue(keyring, aad, seed.toString('base64'));
+  return sealed;
 }
 
 export function openTotpSeed(keyring: Keyring, userId: string, sealed: SealedTotpSeed): Buffer {
-  const seed = openValue(keyring, userId, {
-    id: userId,
-    provider: PROVIDER,
-    ciphertext: sealed.ciphertext,
-    nonce: sealed.nonce,
-    wrapped_dek: sealed.wrappedDek,
-    kek_version: sealed.kekVersion,
-    aad_v: AAD_VERSION,
-  });
+  const bound = { id: userId, provider: PROVIDER, aad_v: AAD_VERSION };
+  const seed = openValue(keyring, userId, { ...sealed, ...bound });
   if (typeof seed !== 'string') throw new TypeError('the stored authenticator seed is malformed');
   return Buffer.from(seed, 'base64');
 }

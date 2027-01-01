@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import { encodePublicId, type ProviderRuntime } from '@kronaut/core';
-import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { HttpClient } from '@kronaut/egress';
@@ -32,6 +31,8 @@ const GRANT_TOKEN = `kro_${'e'.repeat(16)}_${'f'.repeat(32)}`;
 const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
+
+const ANY_SHAPE = { aspect: null, cover: null };
 
 let test: TestDatabase;
 let db: Database;
@@ -142,14 +143,14 @@ beforeAll(async () => {
     [...ids.map(runtime), ...runtimes],
     () => ({}) as HttpClient,
   );
-  const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
+  const { broker } = idleCronDeps();
   app = createHttpApp(deps, [
-    ...authRoutes({ ...deps, keyring, mailer: null }),
-    ...signInRoutes({ ...deps, keyring, mailer: null }),
+    ...authRoutes({ ...deps, broker, mailer: null }),
+    ...signInRoutes({ ...deps, broker, mailer: null }),
     ...channelRoutes({
       db,
       keys: deps.keys,
-      broker: idleCronDeps().broker,
+      broker,
       providers,
       publicBaseUrl: BASE,
       clock: deps.clock,
@@ -351,7 +352,7 @@ describe('channel listing', () => {
               maxBytes: 103_809_024,
               minDurationMs: 1,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: 120,
               maxPixels: 8_294_400,
             },
@@ -386,6 +387,7 @@ describe('channel listing', () => {
               aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
               maxFrameRate: null,
               maxPixels: null,
+              cover: null,
             },
             thread: null,
             comment: null,
@@ -407,7 +409,7 @@ describe('channel listing', () => {
               maxBytes: 256_000_000_000,
               minDurationMs: 3_000,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: null,
               maxPixels: null,
             },

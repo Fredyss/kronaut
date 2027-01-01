@@ -49,6 +49,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
+/** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
+/** @typedef {{}} Best_Times_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_ViewsInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -72,6 +77,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Add_To_QueueInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Cover_Issue_Too_LargeInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Cover_Issue_TypeInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
 /** @typedef {{}} Compose_Error_ConflictInputs */
@@ -125,6 +132,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_When_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, channel: NonNullable<unknown>, cost: NonNullable<unknown> }} Compose_X_CostInputs */
 /** @typedef {{ price: NonNullable<unknown>, linkPrice: NonNullable<unknown> }} Compose_X_Cost_RatesInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_By_HandInputs */
+/** @typedef {{ ratio: NonNullable<unknown> }} Cover_PartInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_PartsInputs */
+/** @typedef {{}} Cover_TitleInputs */
+/** @typedef {{}} Cover_UnavailableInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_UnusedInputs */
 /** @typedef {{}} Destination_State_Awaiting_ManualInputs */
 /** @typedef {{}} Destination_State_BlockedInputs */
 /** @typedef {{}} Destination_State_CanceledInputs */
@@ -162,11 +175,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_UnavailableInputs */
 /** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
-/** @typedef {{}} Evergreen_CopiesInputs */
-/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
-/** @typedef {{}} Evergreen_LabelInputs */
-/** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
@@ -182,6 +190,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Aspect_Out_Of_RangeInputs */
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
+/** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_Too_LargeInputs */
+/** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Too_SlowInputs */
+/** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
+/** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
@@ -402,12 +416,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
 /** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
-/** @typedef {{}} Series_ResumeInputs */
 /** @typedef {{ freq: NonNullable<unknown>, count: NonNullable<unknown>, days: NonNullable<unknown>, day: NonNullable<unknown> }} Series_RuleInputs */
-/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
-/** @typedef {{}} Series_StopInputs */
-/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
@@ -1225,6 +1234,84 @@ export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, 
 	return __en.approval_withdraw(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post, about {ratio}× the engagements of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the engagements of similar posts at other times" |
+*
+* @param {Best_Times_EngagementsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_engagements = /** @type {((inputs: Best_Times_EngagementsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_EngagementsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_engagements(inputs)
+	if (locale === "cs") return __cs.best_times_engagements(inputs)
+	return __en.best_times_engagements(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posts counted so far: {posts} of {needed} needed. A post counts for 180 days once it has a week of numbers." |
+*
+* @param {Best_Times_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_missing = /** @type {((inputs: Best_Times_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_missing(inputs)
+	if (locale === "cs") return __cs.best_times_missing(inputs)
+	return __en.best_times_missing(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "No time stands out clearly yet in {count} measured post. It takes about three months of posts, often more than 100." |
+* | * | "No time stands out clearly yet in {count} measured posts. It takes about three months of posts, often more than 100." |
+*
+* @param {Best_Times_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_none = /** @type {((inputs: Best_Times_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_none(inputs)
+	if (locale === "cs") return __cs.best_times_none(inputs)
+	return __en.best_times_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Best times to post" |
+*
+* @param {Best_Times_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_title = /** @type {((inputs?: Best_Times_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_title(inputs)
+	if (locale === "cs") return __cs.best_times_title(inputs)
+	return __en.best_times_title(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post, about {ratio}× the views of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the views of similar posts at other times" |
+*
+* @param {Best_Times_ViewsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_views = /** @type {((inputs: Best_Times_ViewsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_ViewsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_views(inputs)
+	if (locale === "cs") return __cs.best_times_views(inputs)
+	return __en.best_times_views(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "Filter by brand" |
@@ -1568,6 +1655,36 @@ export const compose_comment_too_long = /** @type {((inputs: Compose_Comment_Too
 	if (locale === "sk") return __sk.compose_comment_too_long(inputs)
 	if (locale === "cs") return __cs.compose_comment_too_long(inputs)
 	return __en.compose_comment_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel}: the cover can have at most {max}." |
+*
+* @param {Compose_Cover_Issue_Too_LargeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_issue_too_large = /** @type {((inputs: Compose_Cover_Issue_Too_LargeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Issue_Too_LargeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_issue_too_large(inputs)
+	if (locale === "cs") return __cs.compose_cover_issue_too_large(inputs)
+	return __en.compose_cover_issue_too_large(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel}: the cover's image format isn't accepted there. Use a JPEG or a moment of the video." |
+*
+* @param {Compose_Cover_Issue_TypeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_issue_type = /** @type {((inputs: Compose_Cover_Issue_TypeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Issue_TypeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_issue_type(inputs)
+	if (locale === "cs") return __cs.compose_cover_issue_type(inputs)
+	return __en.compose_cover_issue_type(inputs)
 });
 /**
 * | output |
@@ -2369,6 +2486,96 @@ export const compose_x_cost_rates = /** @type {((inputs: Compose_X_Cost_RatesInp
 /**
 * | output |
 * | --- |
+* | "This post is published by hand in {network}, and the cover is set there too." |
+*
+* @param {Cover_By_HandInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_by_hand = /** @type {((inputs: Cover_By_HandInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_By_HandInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_by_hand(inputs)
+	if (locale === "cs") return __cs.cover_by_hand(inputs)
+	return __en.cover_by_hand(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cover cut to {ratio}" |
+*
+* @param {Cover_PartInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_part = /** @type {((inputs: Cover_PartInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_PartInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_part(inputs)
+	if (locale === "cs") return __cs.cover_part(inputs)
+	return __en.cover_part(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What {network} shows of it:" |
+*
+* @param {Cover_PartsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_parts = /** @type {((inputs: Cover_PartsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_PartsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_parts(inputs)
+	if (locale === "cs") return __cs.cover_parts(inputs)
+	return __en.cover_parts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cover" |
+*
+* @param {Cover_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_title = /** @type {((inputs?: Cover_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_title(inputs)
+	if (locale === "cs") return __cs.cover_title(inputs)
+	return __en.cover_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This picture can't be shown." |
+*
+* @param {Cover_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_unavailable = /** @type {((inputs?: Cover_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_unavailable(inputs)
+	if (locale === "cs") return __cs.cover_unavailable(inputs)
+	return __en.cover_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{network} gets the video without this cover." |
+*
+* @param {Cover_UnusedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_unused = /** @type {((inputs: Cover_UnusedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_UnusedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_unused(inputs)
+	if (locale === "cs") return __cs.cover_unused(inputs)
+	return __en.cover_unused(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Waiting for you to post it" |
 *
 * @param {Destination_State_Awaiting_ManualInputs} inputs
@@ -2924,82 +3131,6 @@ export const error_unsupported_type = /** @type {((inputs?: Error_Unsupported_Ty
 /**
 * | output |
 * | --- |
-* | "Recent copies" |
-*
-* @param {Evergreen_CopiesInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_copies = /** @type {((inputs?: Evergreen_CopiesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_CopiesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_copies(inputs)
-	if (locale === "cs") return __cs.evergreen_copies(inputs)
-	return __en.evergreen_copies(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "{channel}, {when}" |
-*
-* @param {Evergreen_CopyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_copy = /** @type {((inputs: Evergreen_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_copy(inputs)
-	if (locale === "cs") return __cs.evergreen_copy(inputs)
-	return __en.evergreen_copy(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Evergreen" |
-*
-* @param {Evergreen_LabelInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_label(inputs)
-	if (locale === "cs") return __cs.evergreen_label(inputs)
-	return __en.evergreen_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
-*
-* @param {Evergreen_Media_ClearedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_media_cleared(inputs)
-	if (locale === "cs") return __cs.evergreen_media_cleared(inputs)
-	return __en.evergreen_media_cleared(inputs)
-});
-/**
-* | reason | output |
-* | --- | --- |
-* | "owner_lost" | "Removed: its owner can no longer schedule posts." |
-* | * | "Removed: a copy couldn't be created." |
-*
-* @param {Evergreen_ReasonInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_reason = /** @type {((inputs: Evergreen_ReasonInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_ReasonInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_reason(inputs)
-	if (locale === "cs") return __cs.evergreen_reason(inputs)
-	return __en.evergreen_reason(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Hide for a week" |
 *
 * @param {Factor_Bar_HideInputs} inputs
@@ -3222,6 +3353,96 @@ export const issue_business_account_required = /** @type {((inputs?: Issue_Busin
 	if (locale === "sk") return __sk.issue_business_account_required(inputs)
 	if (locale === "cs") return __cs.issue_business_account_required(inputs)
 	return __en.issue_business_account_required(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The moment for the cover is after the end of the video. Choose another one." |
+*
+* @param {Issue_Cover_After_The_EndInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_after_the_end = /** @type {((inputs?: Issue_Cover_After_The_EndInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_After_The_EndInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_after_the_end(inputs)
+	if (locale === "cs") return __cs.issue_cover_after_the_end(inputs)
+	return __en.issue_cover_after_the_end(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover's file is too large for this network." |
+*
+* @param {Issue_Cover_Too_LargeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_too_large = /** @type {((inputs?: Issue_Cover_Too_LargeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_Too_LargeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_too_large(inputs)
+	if (locale === "cs") return __cs.issue_cover_too_large(inputs)
+	return __en.issue_cover_too_large(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Too many different moments were chosen as covers at once." |
+*
+* @param {Issue_Cover_Too_Many_MomentsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_too_many_moments = /** @type {((inputs?: Issue_Cover_Too_Many_MomentsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_Too_Many_MomentsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_too_many_moments(inputs)
+	if (locale === "cs") return __cs.issue_cover_too_many_moments(inputs)
+	return __en.issue_cover_too_many_moments(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Taking the cover out of the video took too long. Choose another moment or upload an image." |
+*
+* @param {Issue_Cover_Too_SlowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_too_slow = /** @type {((inputs?: Issue_Cover_Too_SlowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_Too_SlowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_too_slow(inputs)
+	if (locale === "cs") return __cs.issue_cover_too_slow(inputs)
+	return __en.issue_cover_too_slow(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This network doesn't accept the cover's image format." |
+*
+* @param {Issue_Cover_Type_UnsupportedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_type_unsupported = /** @type {((inputs?: Issue_Cover_Type_UnsupportedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_Type_UnsupportedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_type_unsupported(inputs)
+	if (locale === "cs") return __cs.issue_cover_type_unsupported(inputs)
+	return __en.issue_cover_type_unsupported(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't take this moment out of the video. Choose another one or upload an image." |
+*
+* @param {Issue_Cover_UnreadableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_unreadable = /** @type {((inputs?: Issue_Cover_UnreadableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_UnreadableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_unreadable(inputs)
+	if (locale === "cs") return __cs.issue_cover_unreadable(inputs)
+	return __en.issue_cover_unreadable(inputs)
 });
 /**
 * | output |
@@ -6539,36 +6760,6 @@ export const series_count = /** @type {((inputs: Series_CountInputs, options?: {
 	return __en.series_count(inputs)
 });
 /**
-* | output |
-* | --- |
-* | "Next: {when} ({tz})" |
-*
-* @param {Series_NextInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const series_next = /** @type {((inputs: Series_NextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_NextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.series_next(inputs)
-	if (locale === "cs") return __cs.series_next(inputs)
-	return __en.series_next(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Resume series" |
-*
-* @param {Series_ResumeInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const series_resume = /** @type {((inputs?: Series_ResumeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_ResumeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.series_resume(inputs)
-	if (locale === "cs") return __cs.series_resume(inputs)
-	return __en.series_resume(inputs)
-});
-/**
 * | freq | countPlural | output |
 * | --- | --- | --- |
 * | "daily" | "one" | "Every day" |
@@ -6587,54 +6778,6 @@ export const series_rule = /** @type {((inputs: Series_RuleInputs, options?: { l
 	if (locale === "sk") return __sk.series_rule(inputs)
 	if (locale === "cs") return __cs.series_rule(inputs)
 	return __en.series_rule(inputs)
-});
-/**
-* | state | output |
-* | --- | --- |
-* | "paused" | "Paused: its owner can no longer schedule posts." |
-* | "ended" | "The series has ended." |
-* | "failed" | "Paused: a post couldn't be scheduled." |
-* | * | "The series was stopped." |
-*
-* @param {Series_StateInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const series_state = /** @type {((inputs: Series_StateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_StateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.series_state(inputs)
-	if (locale === "cs") return __cs.series_state(inputs)
-	return __en.series_state(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Stop series" |
-*
-* @param {Series_StopInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const series_stop = /** @type {((inputs?: Series_StopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_StopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.series_stop(inputs)
-	if (locale === "cs") return __cs.series_stop(inputs)
-	return __en.series_stop(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Stop this series? Posts already created stay as they are." |
-*
-* @param {Series_Stop_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const series_stop_body = /** @type {((inputs?: Series_Stop_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Series_Stop_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.series_stop_body(inputs)
-	if (locale === "cs") return __cs.series_stop_body(inputs)
-	return __en.series_stop_body(inputs)
 });
 /**
 * | output |

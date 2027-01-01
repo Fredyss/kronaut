@@ -228,6 +228,7 @@ describe('the structure rules', () => {
     const keyring = 'packages/credentials/src/keyring.ts';
     const imports: ImportGraph = new Map([
       [server('start.ts'), [vault, store]],
+      [server('start-broker.ts'), [vault]],
       [server('actors/cli/context.ts'), [vault, store]],
       [server('broker/publish/begin.ts'), [store]],
       [server('infrastructure/credentials/credential-seal.ts'), [vault]],
@@ -247,6 +248,7 @@ describe('the structure rules', () => {
       'apps/server/src/media/probe.ts -> packages/credentials/src/keyring.ts',
       'apps/server/src/posts/list.ts -> apps/server/src/infrastructure/credentials/credential-store.ts',
       'apps/server/src/start.ts -> apps/server/src/infrastructure/credentials/credential-store.ts',
+      'apps/server/src/start.ts -> packages/credentials/src/index.ts',
     ]);
   });
 

@@ -5,15 +5,8 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as mediaText } from '../../i18n/media.ts';
-import {
-  clearAiLabel,
-  deleteAsset,
-  libraryKey,
-  libraryLists,
-  putSaved,
-  type SavedFields,
-  saveAltText,
-} from './queries.ts';
+import { libraryKey, libraryLists } from '../../records/media/library.ts';
+import { clearAiLabel, deleteAsset, putSaved, type SavedFields, saveAltText } from './queries.ts';
 
 function failure(error: unknown): string | null {
   if (errorStatus(error) === 401) return null;

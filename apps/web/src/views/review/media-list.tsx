@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { VideoCover } from '../../base/ui/video-cover.tsx';
 import { m as reviewText } from '../../i18n/review.ts';
 import { type ReviewMedia, refreshPosts } from './reviewer-queries.ts';
 
@@ -108,7 +109,12 @@ function Video({ url, poster, label }: VideoProps) {
   );
 }
 
-export function MediaList({ media }: { readonly media: readonly ReviewMedia[] }) {
+interface MediaListProps {
+  readonly media: readonly ReviewMedia[];
+  readonly network: string;
+}
+
+export function MediaList({ media, network }: MediaListProps) {
   if (media.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-2">
@@ -120,6 +126,15 @@ export function MediaList({ media }: { readonly media: readonly ReviewMedia[] })
               {reviewText.review_alt_text({ text: item.altText })}
             </p>
           )}
+          {item.cover ? (
+            <div className="mt-3">
+              <VideoCover
+                picture={{ kind: 'image', url: item.cover.previewUrl }}
+                use={item.cover.use}
+                network={network}
+              />
+            </div>
+          ) : null}
         </li>
       ))}
     </ul>

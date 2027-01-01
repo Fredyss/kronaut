@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
     "site/index.html",
+    "site/privacy.html",
     "apps/docs/src/build.ts",
     "apps/docs/src/client/docs.ts",
     "apps/docs/assets/*.{css,js}",

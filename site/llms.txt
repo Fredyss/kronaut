@@ -11,6 +11,7 @@
 ## Links
 
 - [Website](https://kronautai.com/)
+- [Privacy policy](https://kronautai.com/privacy)
 - [Source code](https://github.com/Fredyss/kronaut)
 - [Docs](https://docs.kronautai.com/), listed for agents in [llms.txt](https://docs.kronautai.com/llms.txt)
 - [Self-hosting guide](https://docs.kronautai.com/self-hosting)

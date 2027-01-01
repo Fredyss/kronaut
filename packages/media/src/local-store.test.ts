@@ -381,6 +381,21 @@ describe('symlinks and non-regular files', () => {
     expect((await readFile(target)).toString()).toBe(secret);
   });
 
+  it('lends out the path of a file, and nothing for what is no file', async () => {
+    await put(KEY, Buffer.from('x'));
+    const read = (path: string) => readFile(path, 'utf8');
+    expect(await store.withFile(KEY, read)).toBe('x');
+    expect(await store.withFile(OTHER_KEY, read)).toBeNull();
+    await symlink(join(dir, 'elsewhere'), join(root, OTHER_KEY.slice(0, 2), OTHER_KEY)).catch(
+      async () => {
+        await mkdir(join(root, OTHER_KEY.slice(0, 2)), { recursive: true });
+        await symlink(join(dir, 'elsewhere'), join(root, OTHER_KEY.slice(0, 2), OTHER_KEY));
+      },
+    );
+    expect(await store.withFile(OTHER_KEY, read)).toBeNull();
+    await expect(store.withFile('../secret', read)).rejects.toThrow('invalid storage key');
+  });
+
   it('refuses a directory at a key path', async () => {
     await mkdir(join(root, KEY.slice(0, 2), KEY));
     await expect(store.open(KEY)).rejects.toThrow('not a regular file');

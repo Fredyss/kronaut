@@ -167,6 +167,7 @@ describe('get_channel_metrics', () => {
         { day: '2026-11-15', value: 15 },
       ],
       before: { day: '2026-11-01', value: 10 },
+      bestTimes: null,
     });
   });
 

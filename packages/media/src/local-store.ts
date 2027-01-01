@@ -23,6 +23,8 @@ export interface MediaStore {
     range?: ByteRange,
   ): Promise<{ stream: NodeJS.ReadableStream; size: number } | null>;
   has(key: string): Promise<boolean>;
+  // For tools that jump around in a file, such as ffmpeg. The path is only good while `use` runs.
+  withFile<T>(key: string, use: (path: string) => Promise<T>): Promise<T | null>;
   delete(key: string): Promise<void>;
   removeTemporaryBefore(before: Date): Promise<number>;
 }
@@ -220,6 +222,13 @@ export function createLocalStore(root: string): MediaStore {
     async has(key) {
       assertKey(key);
       return (await lstatOrNull(pathFor(key)))?.isFile() ?? false;
+    },
+
+    async withFile(key, use) {
+      assertKey(key);
+      const path = pathFor(key);
+      if ((await lstatOrNull(path))?.isFile() !== true) return null;
+      return await use(path);
     },
 
     async delete(key) {

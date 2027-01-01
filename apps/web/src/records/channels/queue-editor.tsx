@@ -105,7 +105,7 @@ function QueueForm({ initial, ...props }: EditorProps & { readonly initial: Queu
     );
   return (
     <form
-      className="flex basis-full flex-col gap-3 rounded-lg border bg-card p-3 text-sm"
+      className="flex min-w-0 basis-full flex-col gap-3 rounded-lg border bg-card p-3 text-sm"
       onSubmit={(event) => {
         event.preventDefault();
         if (!save.isPending) save.mutate({ timezone: zone, slots });

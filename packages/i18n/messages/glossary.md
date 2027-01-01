@@ -21,6 +21,7 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | draft | koncept | koncept | A post that is saved but not scheduled. Never "návrh"; that reads as a proposal. |
 | publish / publish now | uverejniť / uverejniť hneď | zveřejnit / zveřejnit hned | Sending a post to its channels; "now" means as soon as possible, without a time. |
 | alt text | alternatívny text | alternativní text | The image description for people who can't see it. Not "popis", which is the caption. |
+| cover | titulný obrázok | úvodní obrázek | The picture people see before they play a video. Never "obálka". |
 | calendar | kalendár | kalendář | The week, month and list views of scheduled posts. |
 | drafts | koncepty | koncepty | The list of posts with no scheduled time; plural of "draft". |
 | time zone | časové pásmo | časové pásmo | An IANA zone such as Europe/Bratislava; never "zóna". |

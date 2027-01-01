@@ -109,6 +109,19 @@ function validateVideo(
   }
 }
 
+function validateCover(
+  { cover }: DraftMedia,
+  limits: VideoLimits['cover'],
+  at: MediaAt,
+  issues: ValidationIssue[],
+): void {
+  if (cover === undefined || limits === undefined) return;
+  if (!limits.mimes.includes(cover.mime)) issues.push({ code: 'cover_type_unsupported', ...at });
+  if (cover.bytes > limits.maxBytes) {
+    issues.push({ code: 'cover_too_large', ...at, limit: limits.maxBytes, actual: cover.bytes });
+  }
+}
+
 function validateAltText(
   media: DraftMedia,
   altText: MediaLimits['altText'],
@@ -164,6 +177,7 @@ function validateMediaFile(
     }
     validateFile(media, limits.video, at, issues);
     validateVideo(media, limits.video, at, issues);
+    validateCover(media, limits.video.cover, at, issues);
   }
   validateAltText(media, limits.altText, at, issues);
 }
