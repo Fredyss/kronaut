@@ -15,7 +15,7 @@ let url: string;
 beforeAll(async () => {
   container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   url = await createDatabaseIn(container, 'guarded');
-  await recordThrough(url, 100);
+  await recordThrough(url, 101);
   const row = (key: string, state: string) =>
     `('${key}', '${id(9)}', '${id(8)}', '${id(7)}', '${key}', 'mastodon', 'post', 'auto', 'manual', 'Account',
       '${state}', '${LONG_AGO}')`;

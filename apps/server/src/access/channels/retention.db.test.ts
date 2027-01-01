@@ -134,7 +134,7 @@ async function withData(accountId: string, provider: string): Promise<string> {
     const origin = { observed_at, provider, api_version: 'v3' };
     await trx
       .updateTable('post_destinations')
-      .set({ remote_id: 'kept-video' })
+      .set({ remote_id: 'kept-video', remote_url: 'https://x.test/kept-video' })
       .where('id', '=', destinationId)
       .execute();
     await trx
@@ -180,7 +180,7 @@ async function stateOf(accountId: string, destinationId: string) {
       .executeTakeFirstOrThrow();
     const destination = await trx
       .selectFrom('post_destinations')
-      .select('remote_id')
+      .select(['remote_id', 'remote_url', 'account_label'])
       .where('id', '=', destinationId)
       .executeTakeFirst();
     const audits = await trx
@@ -198,6 +198,8 @@ async function stateOf(accountId: string, destinationId: string) {
         Number(daily.n),
       ],
       remoteId: destination?.remote_id ?? null,
+      linked: destination?.remote_url !== null,
+      label: destination?.account_label,
       audits: Number(audits.n),
     };
   });
@@ -314,8 +316,10 @@ describe('provider data retention', () => {
     expect(await runRetention()).toMatchObject({ purgedAccounts: 0 });
 
     const state = (id: string) => stateOf(id, destinations.get(id) ?? '');
-    const purged = { displayName: '', wiped: true, data: [0, 0, 0], remoteId: 'kept-video' };
-    const kept = { displayName: 'Fake account', wiped: false, data: [1, 1, 1], audits: 0 };
+    const post = { remoteId: 'kept-video', linked: true };
+    const purged = { displayName: '', label: '', wiped: true, data: [0, 0, 0], ...post };
+    const name = 'Fake account';
+    const kept = { displayName: name, label: name, wiped: false, data: [1, 1, 1], audits: 0 };
     expect(await state(cases.disconnected)).toEqual({ ...purged, audits: 1 });
     expect(await state(cases.lapsed)).toEqual({ ...purged, audits: 1 });
     expect(await state(cases.marginDisconnect)).toEqual({ ...purged, audits: 1 });
@@ -333,6 +337,22 @@ describe('provider data retention', () => {
     expect(credentials).toEqual(
       expect.arrayContaining([cases.recentDisconnect, cases.recentLapse, cases.otherProvider]),
     );
+  });
+
+  it('finds a channel that was cleaned before the name on its posts was', async () => {
+    const id = await account('disconnected', 8, RETAINED);
+    const destination = await withData(id, RETAINED);
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    await fixture.owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ account_label: 'Left over' })
+        .where('id', '=', destination)
+        .execute(),
+    );
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    expect(await stateOf(id, destination)).toMatchObject({ label: '' });
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 0 });
   });
 
   it('keeps the numbers of a channel that is connected again before the broker is asked', async () => {
