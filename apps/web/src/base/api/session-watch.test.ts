@@ -64,6 +64,22 @@ describe('requests of a page that is of somebody else, or may be', () => {
     expect(await result).toBe(0);
   });
 
+  it('ask anew when the question has no answer for half a minute', async () => {
+    const { askAgain, asks, answer, goes } = open();
+    askAgain.mockImplementation(asks);
+    await answer('usr_1');
+    localStorage.setItem(SIGNED_IN_KEY, 'a later one');
+    await goes();
+    await vi.advanceTimersByTimeAsync(29_999);
+    await goes();
+    expect(askAgain).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    const { result } = await goes();
+    expect(askAgain).toHaveBeenCalledTimes(2);
+    await answer('usr_1');
+    expect(await result).toBe('sent');
+  });
+
   it('are refused when the session ends during the question, and ask again after it', async () => {
     const { queryClient, askAgain, asks, answer, goes } = open();
     await answer('usr_1');

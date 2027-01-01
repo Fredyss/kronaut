@@ -10,6 +10,7 @@ import { SIGNED_IN_KEY } from '../../base/api/session-watch.ts';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   clearToasts();
   localStorage.clear();
@@ -210,6 +211,15 @@ describe('a page that does not know who is signed in now', () => {
     await answer(null);
     await waitFor(() => expect(saves).toHaveLength(2));
     expect(loadPage).not.toHaveBeenCalled();
+  });
+
+  it('goes on after a new question when the first one hangs', async () => {
+    const { server, client, saves, questions } = await withWaitingSwitch();
+    server.late = null;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31_000 });
+    await act(() => client.get({ url: SWITCHES }).then(() => undefined));
+    expect(questions()).toBe(3);
+    await waitFor(() => expect(saves).toHaveLength(2));
   });
 
   it('says that a save failed when nobody can tell', async () => {

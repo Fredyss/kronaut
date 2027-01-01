@@ -7,6 +7,9 @@ import { sessionWorks, settlesAt } from './session-change.ts';
 // that knows an older value can belong to somebody else by now.
 export const SIGNED_IN_KEY = 'kronaut:signed-in';
 
+// A question without an answer by then is asked anew. Longer than a request waits, or a slow answer would never count.
+const ANSWER_MS = 30_000;
+
 const signedInHere = new WeakSet<QueryClient>();
 
 function lastSignIn(): string | null {
@@ -66,13 +69,14 @@ export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: W
   let isOfAnother = false;
   let askedAfter: string | null = null;
   let sureAfter = lastSignIn();
-  let isAsked = false;
+  let waitsSince = 0;
   const queue = createQueue();
   const askOnceSettled = onceSettled(askAgain);
   const isUnsure = () =>
     owner !== undefined &&
     (isOfAnother || signedInHere.has(queryClient) || lastSignIn() !== sureAfter);
   const makeSure = () => {
+    const isAsked = Date.now() - waitsSince < ANSWER_MS;
     if (isAsked && askedAfter === lastSignIn()) return;
     askAgain();
   };
@@ -105,24 +109,24 @@ export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: W
     if (event.query.queryHash !== me) return;
     // The session has ended, or the next one has begun. Nobody hears the answer any more.
     if (event.type === 'removed') {
-      isAsked = false;
+      waitsSince = 0;
       queue.refuse();
     }
     if (event.type !== 'updated') return;
     const { action, query } = event;
     if (action.type === 'fetch') askedAt = Date.now();
     if (action.type === 'error') {
-      isAsked = false;
+      waitsSince = 0;
       queue.fail(action.error);
     }
     if (action.type === 'success' && action.manual !== true) {
-      isAsked = false;
+      waitsSince = 0;
       answered((query.state.data as Me).user.id);
     }
   });
   return {
     asks: () => {
-      isAsked = true;
+      waitsSince = Date.now();
       askedAfter = lastSignIn();
     },
     untilSure: () => {
