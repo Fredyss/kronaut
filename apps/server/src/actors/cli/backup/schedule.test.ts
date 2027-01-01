@@ -143,6 +143,22 @@ describe('runSchedule', () => {
     ]);
   });
 
+  it('keeps the file of an earlier try when the retries make none', async () => {
+    const h = harness({
+      start: '2026-10-26T01:00:00Z',
+      names: ['kronaut-20261025T033000Z.age'],
+      recipient: RECIPIENT,
+      fail: true,
+      until: '2026-10-26T12:00:00Z',
+    });
+    const file = 'kronaut-1.age';
+    const run = vi.fn(h.deps.runBackup).mockRejectedValueOnce(new UnsafeBackupError(file, 2));
+    await runSchedule({ ...h.deps, runBackup: run }, h.controller.signal);
+    expect(run).toHaveBeenCalledTimes(3);
+    expect(h.statuses).toHaveLength(3);
+    expect(h.statuses.at(-1)).toMatchObject({ ok: false, at: '2026-10-26T03:30:00Z', file });
+  });
+
   it('catches up at startup when the newest archive is older than 24 h', async () => {
     const h = harness({
       start: '2026-10-26T01:00:00Z',

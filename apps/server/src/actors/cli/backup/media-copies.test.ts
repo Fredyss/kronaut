@@ -3,20 +3,23 @@ import {
   lstat,
   mkdir,
   mkdtemp,
+  open,
   readdir,
   rename,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import type { MediaStore } from '@kronaut/media';
-import { Encrypter } from 'age-encryption';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { copyMedia, hasCopy, stageCopies } from './media-copies.ts';
+import { copyMedia, hasCopy, opens, stageCopies } from './media-copies.ts';
+import { backupEncrypter } from './seal.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
@@ -25,6 +28,8 @@ vi.mock('node:fs/promises', async (original) => {
     link: vi.fn(real.link),
     lstat: vi.fn(real.lstat),
     mkdir: vi.fn(real.mkdir),
+    open: vi.fn(real.open),
+    stat: vi.fn(real.stat),
     rename: vi.fn(real.rename),
   };
 });
@@ -177,6 +182,52 @@ describe('stageCopies', () => {
     const { published } = await publishOne();
     await published;
     expect(await files()).toContain(`${FIRST}.age`);
+  });
+
+  it('takes a link to a folder for the copies, as on another disk', async () => {
+    await mkdir(join(dir, 'other disk'));
+    await rm(join(dir, 'media-copies'), { recursive: true, force: true });
+    await symlink(join(dir, 'other disk'), join(dir, 'media-copies'));
+    const { published } = await publishOne();
+    await published;
+    expect(await readdir(join(dir, 'other disk', FIRST.slice(0, 2)))).toEqual([`${FIRST}.age`]);
+  });
+
+  it('gives the reason when the disk cannot say what lies in the place of a folder', async () => {
+    await stageCopies(dir, pino({ level: 'silent' }));
+    vi.mocked(stat).mockRejectedValueOnce(failure());
+    await expect(stageCopies(dir, pino({ level: 'silent' }))).rejects.toThrow('EIO');
+  });
+
+  it('counts a copy as good when only closing it fails', async () => {
+    const identity = await generateIdentity();
+    const recipient = await identityToRecipient(identity);
+    const encrypter = backupEncrypter(recipient);
+    const staging = await stageCopies(dir, pino({ level: 'silent' }));
+    const store = createLocalStore(join(dir, 'media'));
+    const key = 'ab'.repeat(32);
+    await store.putUnchecked(key, Buffer.from('x'));
+    const sealed = await copyMedia({ stagingDir: staging.dir, recipient, encrypter }, store, key);
+    if (sealed === null) throw new Error('no copy');
+    await writeFile(join(dir, 'list'), 'list');
+    await staging.publish({ from: join(dir, 'list'), to: join(dir, LIST) }, new Map());
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    const closed = vi.fn();
+    vi.mocked(open).mockImplementationOnce(async (...args) => {
+      const handle = await real.open(...args);
+      const close = handle.close.bind(handle);
+      const fail = async () => {
+        closed();
+        await close();
+        throw failure();
+      };
+      return Object.assign(handle, { close: fail });
+    });
+    const decrypter = new Decrypter();
+    decrypter.addIdentity(identity);
+    const source = { backupDir: dir, recipient, decrypter };
+    expect(await opens(source, { key, mtimeMs: 0, ...sealed })).toBe(true);
+    expect(closed).toHaveBeenCalled();
   });
 
   it('gives the reason when a folder cannot be made', async () => {

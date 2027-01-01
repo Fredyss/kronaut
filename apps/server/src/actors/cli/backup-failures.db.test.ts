@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createKeyring } from '@kronaut/credentials';
@@ -20,6 +20,11 @@ import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
 import { listNameOf } from './backup/rotation.ts';
 import { runBackup } from './backup/run.ts';
 import { dockerLauncher, psql } from './testing.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>();
+  return { ...real, open: vi.fn(real.open) };
+});
 
 const NOW = Temporal.Instant.from('2026-10-01T03:30:00Z');
 const KEY = 'ab'.repeat(32);
@@ -194,16 +199,70 @@ describe('an import that fails', () => {
     const name = (await readMediaList(listNameOf(first))).copies.get(KEY)?.name ?? '';
     const path = join(dir, 'media-copies', name.slice(0, 2), `${name}.age`);
     await rm(path);
+    const old = 'kronaut-20261002T013000Z.age';
+    await writeFile(join(dir, old), 'x');
     await mkdir(join(path, 'in the way'), { recursive: true });
     const second = runBackup({ ...(await deps()), now: NOW.add({ hours: 24 }) }, dir);
     await expect(second).rejects.toThrow(/kronaut-20261002T033000Z\.age was made.* 1 media file /);
-    expect(await readdir(dir)).toContain('kronaut-20261002T033000Z.age');
+    const left = await readdir(dir);
+    expect(left).toContain('kronaut-20261002T033000Z.age');
+    expect(left).not.toContain(old);
   });
 
   it('finds the copies when it opens the archive through a link in another folder', async () => {
     const link = join(dir, '../latest.age');
     await symlink(await runBackup(await deps(), dir), link);
     expect((await restore(link)).manifest.media.files).toBe(1);
+  });
+
+  it('blames no stored file when the disk is too full for an export', async () => {
+    const store = createLocalStore(join(dir, '../media'));
+    for (const digit of 'cdef') await store.putUnchecked(digit.repeat(64), randomBytes(500_000));
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(open).mockImplementationOnce(async (path, flags, mode) => {
+      const handle = await real.open(path, flags, mode);
+      const write = handle.write.bind(handle);
+      let written = 0;
+      const limited = async (bytes: Uint8Array, ...rest: number[]) => {
+        written += bytes.byteLength;
+        if (written > 1_000_000) throw Object.assign(new Error('full'), { code: 'ENOSPC' });
+        return await write(bytes, ...rest);
+      };
+      return Object.assign(handle, { write: limited, writev: undefined });
+    });
+    const failing = exportArchive(await deps(), join(dir, 'x.age'));
+    await expect(failing).rejects.toMatchObject({ code: 'ENOSPC' });
+    expect(logs).not.toContainEqual(expect.objectContaining({ level: 50 }));
+  });
+
+  it('restores an archive that only fails to close', async () => {
+    const archive = await runBackup(await deps(), dir);
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    const closed = vi.fn();
+    vi.mocked(open).mockImplementation(async (path, flags, mode) => {
+      const handle = await real.open(path, flags, mode);
+      if (path !== archive) return handle;
+      const close = handle.close.bind(handle);
+      const fail = async () => {
+        closed();
+        await close();
+        throw Object.assign(new Error('EIO'), { code: 'EIO' });
+      };
+      return Object.assign(handle, { close: fail });
+    });
+    onTestFinished(() => void vi.mocked(open).mockImplementation(real.open));
+    expect((await restore(archive)).manifest.media.files).toBe(1);
+    expect(closed).toHaveBeenCalled();
+  });
+
+  it('compares with the newest list that names a file', async () => {
+    const path = join(dir, '../media', KEY.slice(0, 2), KEY);
+    await runBackup(await deps(), dir);
+    await writeFile(path, randomBytes(100));
+    await runBackup({ ...(await deps()), now: NOW.add({ hours: 24 }) }, dir);
+    logs = [];
+    await runBackup({ ...(await deps()), now: NOW.add({ hours: 48 }) }, dir);
+    expect(logs).not.toContainEqual(expect.objectContaining({ key: KEY }));
   });
 
   it.each(['run', 'export'])('names the stored file that ends a backup, with %s', async (how) => {

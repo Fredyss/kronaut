@@ -1,13 +1,16 @@
-import type { Readable } from 'node:stream';
 import { toDate } from '@kronaut/core';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, MANIFEST_NAME, MEDIA_PREFIX } from './archive.ts';
-import { type AddEntry, createArchiveFile, writeSealedTar } from './archive-file.ts';
-import { ignoreLateErrors } from './disk-names.ts';
+import {
+  type AddEntry,
+  createArchiveFile,
+  PackClosedError,
+  writeSealedTar,
+} from './archive-file.ts';
 import { dumpDatabase, type Snapshot } from './dump.ts';
-import { listMedia, logUnreadable } from './live-media.ts';
+import { listMedia, logUnreadable, readStored } from './live-media.ts';
 import { FULL_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import { type PgTools, requireMajor } from './pg-tools.ts';
 import { backupEncrypter } from './seal.ts';
@@ -49,16 +52,19 @@ export async function addManifest(
 }
 
 // The size, or null for a file that is gone.
-async function addFile(add: AddEntry, store: MediaStore, key: string): Promise<number | null> {
-  const opened = await store.open(key);
-  if (opened === null) return null;
-  const stream = ignoreLateErrors(opened.stream as Readable);
-  try {
-    await add(`${MEDIA_PREFIX}${key}`, opened.size, () => stream as AsyncIterable<Uint8Array>);
-  } finally {
-    stream.destroy();
-  }
-  return opened.size;
+async function addFile(
+  add: AddEntry,
+  { store, logger }: { store: MediaStore; logger: Logger },
+  key: string,
+): Promise<number | null> {
+  return await readStored(store, key, async (source, size) => {
+    await add(`${MEDIA_PREFIX}${key}`, size, () => source);
+    return size;
+  }).catch((error: unknown) => {
+    // Then writing the archive failed, and the stored file is fine.
+    if (error instanceof PackClosedError) throw error;
+    return logUnreadable(logger, key)(error);
+  });
 }
 
 async function addMedia(
@@ -68,7 +74,7 @@ async function addMedia(
   const store = createLocalStore(mediaDir);
   const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   for (const key of await listMedia(mediaDir, logger)) {
-    const size = await addFile(add, store, key).catch(logUnreadable(logger, key));
+    const size = await addFile(add, { store, logger }, key);
     if (size === null) {
       media.skipped += 1;
       continue;

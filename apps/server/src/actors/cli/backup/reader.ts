@@ -6,6 +6,7 @@ import { Decrypter } from 'age-encryption';
 import tar from 'tar-stream';
 import { CommandError } from '../errors.ts';
 import { type ArchiveEntry, classifyEntry, entryOrder } from './archive.ts';
+import { streamOf } from './disk-names.ts';
 import { describeError } from './schedule.ts';
 
 export type Entry = Readable & { header: tar.Header };
@@ -51,9 +52,7 @@ export async function walkArchive(
   let plaintext: WebReadableStream<Uint8Array>;
   try {
     plaintext = (await decrypter.decrypt(
-      ReadableStream.from(
-        archive.createReadStream({ start: 0, autoClose: false }) as AsyncIterable<Uint8Array>,
-      ),
+      ReadableStream.from(streamOf(archive) as AsyncIterable<Uint8Array>),
     )) as WebReadableStream<Uint8Array>;
   } catch {
     throw new CommandError((m) => m.archive_undecryptable({}));

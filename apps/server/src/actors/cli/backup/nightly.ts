@@ -9,7 +9,6 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, LIST_NAME } from './archive.ts';
 import { createArchiveFile, type OpenArchive, writeSealedTar } from './archive-file.ts';
-import { ignoreLateErrors } from './disk-names.ts';
 import { type HasRoom, requireRoom } from './disk-room.ts';
 import { dumpDatabase } from './dump.ts';
 import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
@@ -163,9 +162,7 @@ export async function writeListedArchive(
     );
     const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
       await add(DUMP_NAME, dump.size, () => dump.read());
-      await add(LIST_NAME, (await stat(listPath)).size, () =>
-        ignoreLateErrors(createReadStream(listPath)),
-      );
+      await add(LIST_NAME, (await stat(listPath)).size, () => createReadStream(listPath));
       return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
     });
     await options.beforeNaming();

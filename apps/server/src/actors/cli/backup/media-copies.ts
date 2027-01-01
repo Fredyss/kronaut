@@ -2,12 +2,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
 import { lstat, mkdtemp, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { MediaStore } from '@kronaut/media';
 import type { Decrypter, Encrypter } from 'age-encryption';
 import type { Logger } from 'pino';
-import { ignoreLateErrors, isErrno, isGone, linkFile, makeDir, moveFile } from './disk-names.ts';
+import { isErrno, isGone, linkFile, makeDir, moveFile, streamOf } from './disk-names.ts';
+import { readStored } from './live-media.ts';
 import { copyName, isCopyName, type MediaCopy } from './media-list.ts';
 import { tryRemove } from './removal.ts';
 import { describeError } from './schedule.ts';
@@ -64,7 +64,7 @@ async function readAll(source: AsyncIterable<Uint8Array>): Promise<Tally> {
 export async function hashMedia(store: MediaStore, key: string): Promise<Buffer | null> {
   const opened = await store.open(key);
   if (opened === null) return null;
-  return (await readAll(ignoreLateErrors(opened.stream as Readable))).sha256();
+  return (await readAll(opened.stream as AsyncIterable<Uint8Array>)).sha256();
 }
 
 export async function unfinishedCopies(backupDir: string): Promise<string[]> {
@@ -159,10 +159,7 @@ export async function copyMedia(
   store: MediaStore,
   key: string,
 ): Promise<SealedFile | null> {
-  const opened = await store.open(key);
-  if (opened === null) return null;
-  const source = ignoreLateErrors(opened.stream as Readable);
-  try {
+  return await readStored(store, key, async (source) => {
     const tmpPath = join(stagingDir, randomBytes(16).toString('hex'));
     const plain = tally();
     const sealed = tally();
@@ -180,9 +177,7 @@ export async function copyMedia(
       sealedBytes: sealed.bytes,
       sealedSha256: sealed.sha256().toString('hex'),
     };
-  } finally {
-    source.destroy();
-  }
+  });
 }
 
 export async function hasCopy(backupDir: string, name: string): Promise<boolean> {
@@ -206,10 +201,7 @@ export async function isIntact(
     const stats = await lstat(path);
     if (!stats.isFile() || stats.size !== copy.sealedBytes) return false;
     if (!readWhole) return true;
-    return (
-      (await readAll(ignoreLateErrors(createReadStream(path)))).sha256().toString('hex') ===
-      copy.sealedSha256
-    );
+    return (await readAll(createReadStream(path))).sha256().toString('hex') === copy.sealedSha256;
   } catch {
     return false;
   }
@@ -272,7 +264,7 @@ export async function* openCopy(
   const handle = await open(copyPath(backupDir, copy.name), flags);
   try {
     if (!(await handle.stat()).isFile()) throw new DamagedCopyError();
-    const sealed = handle.createReadStream({ autoClose: false }) as AsyncIterable<Uint8Array>;
+    const sealed = streamOf(handle) as AsyncIterable<Uint8Array>;
     const plain = (await decrypter.decrypt(
       ReadableStream.from(sealed),
     )) as WebReadableStream<Uint8Array>;

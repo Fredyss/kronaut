@@ -49,7 +49,7 @@ async function openPartial(path: string): Promise<FileHandle> {
 }
 
 // Says only that the pack was taken down; the side that reads the pack fails with the reason.
-class PackClosedError extends Error {}
+export class PackClosedError extends Error {}
 
 // A pack that was taken down never drains, and waiting for it would hold the source open for good.
 function backpressure(sink: Entry, done: Promise<void>): () => Promise<void> {

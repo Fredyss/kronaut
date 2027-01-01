@@ -3,7 +3,6 @@ import { createReadStream } from 'node:fs';
 import { isStorageKey } from '@kronaut/media';
 import * as z from 'zod';
 import { ArchiveError } from './archive.ts';
-import { ignoreLateErrors } from './disk-names.ts';
 
 const LIST_FORMAT = 1;
 const LINE_MAX = 4096;
@@ -144,5 +143,5 @@ export async function parseMediaList(
 }
 
 export async function readMediaList(path: string, isWanted?: Wanted): Promise<MediaList> {
-  return await parseMediaList(ignoreLateErrors(createReadStream(path)), isWanted);
+  return await parseMediaList(createReadStream(path), isWanted);
 }

@@ -99,7 +99,7 @@ async function sleepUntil(
   }
 }
 
-async function backUp(deps: ScheduleDeps): Promise<{ outcome: Outcome; status: BackupStatus }> {
+async function backUp(deps: ScheduleDeps): Promise<Attempt> {
   try {
     const recipient = deps.recipient();
     if (recipient === undefined) {
@@ -120,24 +120,33 @@ async function backUp(deps: ScheduleDeps): Promise<{ outcome: Outcome; status: B
   }
 }
 
-async function attempt(deps: ScheduleDeps): Promise<Outcome> {
-  const { outcome, status } = await backUp(deps);
+interface Attempt {
+  readonly outcome: Outcome;
+  readonly status: BackupStatus;
+}
+
+// A retry that made no archive says less than an earlier try that did, so its status stays.
+async function attempt(deps: ScheduleDeps, earlier?: BackupStatus): Promise<Attempt> {
+  const { outcome, status: own } = await backUp(deps);
+  const status = own.file === undefined && earlier?.file !== undefined ? earlier : own;
   try {
     await deps.writeStatus(status);
   } catch (err) {
     deps.logger.error({ error: describeError(err) }, 'cannot write last-backup.json');
   }
-  return outcome;
+  return { outcome, status };
 }
 
 async function attemptWithRetries(deps: ScheduleDeps, signal: AbortSignal): Promise<void> {
+  let last: Attempt | undefined;
   for (let retry = 0; retry <= MAX_RETRIES; retry++) {
     if (retry > 0) {
       deps.logger.info({ retry, of: MAX_RETRIES }, 'retrying the backup in 1 h');
       await sleepUntil(deps, deps.now().add(RETRY_DELAY), signal);
       if (signal.aborted) return;
     }
-    if ((await attempt(deps)) !== 'failed') return;
+    last = await attempt(deps, last?.status);
+    if (last.outcome !== 'failed') return;
   }
 }
 

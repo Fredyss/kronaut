@@ -3,7 +3,6 @@ import { createReadStream } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
 import type { Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { ignoreLateErrors } from './disk-names.ts';
 
 const ALGORITHM = 'aes-256-gcm';
 
@@ -37,7 +36,7 @@ export async function spool(
     async *read() {
       const decipher = createDecipheriv(ALGORITHM, key, iv);
       decipher.setAuthTag(tag);
-      for await (const chunk of ignoreLateErrors(createReadStream(path))) {
+      for await (const chunk of createReadStream(path)) {
         yield decipher.update(chunk as Buffer);
       }
       yield decipher.final();
