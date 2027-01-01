@@ -38,31 +38,32 @@ interface PartsProps {
   readonly items: readonly Item[];
   readonly assets: Assets;
   readonly loading: boolean;
+  readonly canKeep: boolean;
 }
 
 interface BodyProps extends Omit<PartsProps, 'items'> {
   readonly item: Item;
 }
 
-function Body({ workspaceId, item, assets, loading }: BodyProps) {
+function Body({ item, ...shared }: BodyProps) {
   return (
     <>
       <ItemText doc={item.doc} className="text-sm" />
       {item.media.length === 0 ? null : (
         <div className="overflow-hidden rounded-lg">
-          <Pieces item={item} assets={assets} loading={loading} />
+          <Pieces item={item} assets={shared.assets} loading={shared.loading} />
         </div>
       )}
-      <MediaFacts workspaceId={workspaceId} item={item} assets={assets} loading={loading} />
+      <MediaFacts {...shared} item={item} />
     </>
   );
 }
 
-export function Parts({ workspaceId, items, assets, loading }: PartsProps) {
+export function Parts({ items, ...shared }: PartsProps) {
   const { locale } = useLocale();
   return items.map((item) => {
     const label = itemLabel(item);
-    const body = <Body workspaceId={workspaceId} item={item} assets={assets} loading={loading} />;
+    const body = <Body {...shared} item={item} />;
     if (label === null) {
       return (
         <div key={item.position} className="flex flex-col gap-2">

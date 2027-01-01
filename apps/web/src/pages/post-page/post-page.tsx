@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
-import { canComment, SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
+import { canComment, DRAFT_ROLES, SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
 import { pollDelay } from '../../records/posts/poll-delay.ts';
 import { postMediaQuery } from '../../records/posts/post-media.ts';
 import { type Post, postQuery } from '../../records/posts/queries.ts';
@@ -50,7 +50,13 @@ function PostView({ workspace, post, channels, queue, decisions }: PostViewProps
   return (
     <>
       <div className="min-w-0 bg-card lg:col-start-1 lg:row-start-2 lg:overflow-y-auto xl:col-start-(--stage) xl:row-start-1">
-        <Stage workspaceId={workspace.id} versions={versions} assets={assets} loading={loading} />
+        <Stage
+          workspaceId={workspace.id}
+          versions={versions}
+          assets={assets}
+          loading={loading}
+          canKeep={DRAFT_ROLES.has(workspace.role)}
+        />
       </div>
       <aside
         aria-label={m.post_title()}

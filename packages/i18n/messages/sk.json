@@ -296,6 +296,12 @@
   "media_download": "Stiahnuť",
   "media_download_failed": "Súbor sa nepodarilo stiahnuť. Skúste to znova.",
   "media_download_slow": "Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.",
+  "video_clears_on": "Súbor videa sa vymaže {date}.",
+  "video_clears_paused": "Súbor videa sa vymaže, ale nie, kým je uverejňovanie na tomto serveri pozastavené.",
+  "video_kept": "Súbor tohto videa sa ponecháva, po uverejnení sa nevymaže.",
+  "video_keep": "Ponechať",
+  "video_unkeep": "Neponechávať",
+  "video_unkept": "Súbor videa sa už neponecháva",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

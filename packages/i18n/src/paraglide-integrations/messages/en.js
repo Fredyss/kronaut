@@ -153,6 +153,7 @@
 /** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
 /** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_PasswordInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Review_AskInputs */
@@ -895,6 +896,10 @@ export const integrations_paused_needs_consent = /** @type {(inputs: Integration
 
 export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again.`)
+};
+
+export const integrations_paused_password = /** @type {(inputs: Integrations_Paused_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirming what came back with a backup needs your password.`)
 };
 
 export const integrations_paused_self_approval = /** @type {(inputs: Integrations_Paused_Self_ApprovalInputs) => LocalizedString} */ () => {

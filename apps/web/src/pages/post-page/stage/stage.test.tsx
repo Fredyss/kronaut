@@ -36,6 +36,8 @@ function asset(id: string, kind: string, extra: object = {}) {
       durationMs: kind === 'video' ? 6000 : null,
       previewUrl: `https://media.test/${id}.jpg`,
       playUrl: kind === 'video' ? `https://media.test/${id}.mp4` : null,
+      kept: false,
+      clearsOn: null,
       ...extra,
     },
   };

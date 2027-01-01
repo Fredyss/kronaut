@@ -131,6 +131,7 @@ export function EndpointRow({
         <StepUpButton
           label={integrationsText.integrations_paused_confirm()}
           named={integrationsText.integrations_paused_confirm_named({ name: host })}
+          body={integrationsText.integrations_paused_password()}
           write={confirm}
         />
       ) : null}

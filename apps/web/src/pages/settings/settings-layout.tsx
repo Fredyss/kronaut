@@ -68,6 +68,11 @@ const API_KEYS_SECTION = {
   label: () => settingsText.settings_api_keys_nav(),
 } as const;
 
+const STORAGE_SECTION = {
+  to: '/settings/storage',
+  label: () => settingsText.settings_storage_nav(),
+} as const;
+
 const WORKSPACE_DATA_SECTION = {
   to: '/settings/workspace-data',
   label: () => settingsText.settings_workspace_data_nav(),
@@ -159,6 +164,7 @@ export function SettingsLayout() {
           WORKSPACE_APPS_SECTION,
           WEBHOOKS_SECTION,
           API_KEYS_SECTION,
+          STORAGE_SECTION,
         ]
       : []),
     ...(isOwner ? [WORKSPACE_DATA_SECTION] : []),

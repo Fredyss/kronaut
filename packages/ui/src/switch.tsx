@@ -20,7 +20,7 @@ export function Switch({ checked, onCheckedChange, className, ...props }: Switch
         'inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 outline-none transition-colors',
         'bg-input data-[state=checked]:bg-primary dark:bg-input/80 dark:data-[state=checked]:bg-primary',
         'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
         className,
       )}
       {...props}

@@ -132,6 +132,7 @@ describe('ingestImage', () => {
       original: 'stored',
       kept: false,
       clearsOn: null,
+      clearingPaused: false,
     });
     const row = await rowOf(a, asset);
     const key = storageKey(a.workspaceId, sha256(master));

@@ -61,9 +61,11 @@ interface StageProps {
   readonly versions: readonly Version[];
   readonly assets: Assets;
   readonly loading: boolean;
+  readonly canKeep: boolean;
 }
 
-export function Stage({ workspaceId, versions, assets, loading }: StageProps) {
+export function Stage({ versions, ...shared }: StageProps) {
+  const { assets, loading } = shared;
   const [picked, setPicked] = useState<string | null>(null);
   const version = versions.find(({ id }) => id === picked) ?? versions[0];
   if (version === undefined) return null;
@@ -84,11 +86,13 @@ export function Stage({ workspaceId, versions, assets, loading }: StageProps) {
         <PostCard version={version} assets={assets} loading={loading} />
         {main === undefined ? null : (
           <div className={reelOf(version, assets) === null ? undefined : 'text-center'}>
-            <MediaFacts workspaceId={workspaceId} item={main} assets={assets} loading={loading} />
+            <MediaFacts {...shared} item={main} />
           </div>
         )}
-        {loading ? null : <MainCover workspaceId={workspaceId} version={version} assets={assets} />}
-        <Parts workspaceId={workspaceId} items={rest} assets={assets} loading={loading} />
+        {loading ? null : (
+          <MainCover workspaceId={shared.workspaceId} version={version} assets={assets} />
+        )}
+        <Parts {...shared} items={rest} />
       </article>
     </div>
   );

@@ -20,9 +20,10 @@ import { useKeepPage } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
+import { mediaSearch } from './lists/media/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { channelsSearch } from './pages/channels-page/search.ts';
-import { loginSearch } from './records/auth/login-search.ts';
+import { loginSearch, nextSearch } from './records/auth/login-search.ts';
 import { createSession, lostReason } from './records/auth/session.ts';
 import { rememberAccountHere } from './records/auth/sign-up/has-account.ts';
 import { isNewHere, skipWhenSignedUp } from './records/auth/sign-up/sign-up-offer.ts';
@@ -76,8 +77,7 @@ const resetPasswordRoute = createRoute({
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-up',
-  validateSearch: ({ next }: Record<string, unknown>): { readonly next?: string } =>
-    typeof next === 'string' ? { next } : {},
+  validateSearch: nextSearch,
   beforeLoad: ({ context }) => skipWhenSignedUp(context.queryClient),
   component: lazyRouteComponent(
     () => import('./routes/settings/account-sign-up.tsx'),
@@ -169,8 +169,7 @@ const secondFactorRoute = createRoute({
 const accessReviewRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/access-review',
-  validateSearch: (search: Record<string, unknown>): { readonly next?: string } =>
-    typeof search.next === 'string' ? { next: search.next } : {},
+  validateSearch: nextSearch,
   component: lazyRouteComponent(
     () => import('./routes/settings/integrations-api-keys.tsx'),
     'AccessReviewPage',
@@ -210,6 +209,7 @@ const inboxRoute = createRoute({
 const mediaRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/media',
+  validateSearch: mediaSearch,
   component: lazyRouteComponent(() => import('./routes/media.tsx'), 'MediaPage'),
 });
 

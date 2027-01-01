@@ -263,6 +263,29 @@ describe('changing after how many days', () => {
     expect(await trail()).toEqual([updated(30), updated(7), updated(null)]);
   });
 
+  it('refuses a change that was decided on other days than the ones now, and changes nothing', async () => {
+    const decided = (expectedDays: number | null, clearAfterDays: number | null) =>
+      call('PATCH', PATH, ownerAuth, { clearAfterDays, expectedDays });
+    await expectError(await decided(30, 14), 409, 'version_conflict');
+    expect(await settingsRow()).toBeUndefined();
+    expect((await settingsIn(await decided(null, 60))).clearAfterDays).toBe(60);
+    const before = await settingsRow();
+    await expectError(await decided(null, 30), 409, 'version_conflict');
+    await expectError(await decided(7, 14), 409, 'version_conflict');
+    await expectError(await decided(7, null), 409, 'version_conflict');
+    expect(await settingsRow()).toEqual(before);
+    expect(await trail()).toHaveLength(1);
+    expect((await settingsIn(await decided(7, 60))).clearAfterDays).toBe(60);
+    expect(await settingsRow()).toEqual(before);
+    expect((await settingsIn(await decided(60, 14))).clearAfterDays).toBe(14);
+    expect((await settingsIn(await change(null))).clearAfterDays).toBeNull();
+  });
+
+  it.each([0, DAYS_MAX + 1, '30'])('refuses %s as the days somebody saw', async (expectedDays) => {
+    const body = { clearAfterDays: 30, expectedDays };
+    await expectError(await call('PATCH', PATH, ownerAuth, body), 400, 'invalid_request');
+  });
+
   it('answers a repeated request once', async () => {
     const key = randomUUID();
     const send = () => callWithKey('PATCH', PATH, ownerAuth, { body: { clearAfterDays: 14 }, key });
@@ -344,7 +367,7 @@ describe('what the setting does with the videos there are', () => {
       { reason: 'damaged', count: 1, bytes: 100, names: ['damaged'] },
       { reason: 'in_use', count: 1, bytes: 100, names: ['in a draft'] },
       { reason: 'repeats', count: 1, bytes: 100, names: ['evergreen'] },
-      { reason: 'never_published', count: 1, bytes: 100, names: ['unused'] },
+      { reason: 'no_published_post', count: 1, bytes: 100, names: ['unused'] },
       { reason: 'thumbnail_damaged', count: 1, bytes: 100, names: ['bare'] },
     ]);
     expect(overview.held[1]?.videos[0]?.mediaId).toBe(damaged);
@@ -353,7 +376,7 @@ describe('what the setting does with the videos there are', () => {
   it(`names the newest ${HELD_MAX} videos of each reason and counts them all`, async () => {
     for (let n = 1; n <= HELD_MAX + 1; n += 1) await video(`video ${n}`);
     const [unused] = (await read()).held;
-    expect(unused).toMatchObject({ reason: 'never_published', count: HELD_MAX + 1 });
+    expect(unused).toMatchObject({ reason: 'no_published_post', count: HELD_MAX + 1 });
     expect(unused?.videos.map(({ name }) => name)).toEqual(
       Array.from({ length: HELD_MAX }, (_, index) => `video ${HELD_MAX + 1 - index}`),
     );
@@ -423,6 +446,19 @@ describe('confirming after a restore', () => {
     await change(null);
     await restore();
     expect(await read()).toMatchObject({ clearAfterDays: null, needsConfirmation: false });
+  });
+
+  it('says whether publishing is paused on the server, because no wait begins until then', async () => {
+    const pausePublishing = (paused: boolean) =>
+      asOwner((trx) =>
+        sql`update instance_state set publishing_paused = ${paused},
+                   paused_reason = ${paused ? 'operator' : null}`.execute(trx),
+      );
+    expect(await read()).toMatchObject({ publishingPaused: false });
+    await pausePublishing(true);
+    const answers = [await read(), await settingsIn(await change(30))];
+    await pausePublishing(false);
+    expect(answers).toMatchObject([{ publishingPaused: true }, { publishingPaused: true }]);
   });
 
   it('lets it go on, with every wait from the beginning', async () => {

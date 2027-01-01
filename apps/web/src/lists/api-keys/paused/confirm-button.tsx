@@ -13,6 +13,7 @@ export function ConfirmPaused({ workspaceId, item, name }: ConfirmPausedProps) {
     <StepUpButton
       label={integrationsText.integrations_paused_confirm()}
       named={integrationsText.integrations_paused_confirm_named({ name })}
+      body={integrationsText.integrations_paused_password()}
       write={useConfirmPaused(workspaceId, item)}
     />
   );

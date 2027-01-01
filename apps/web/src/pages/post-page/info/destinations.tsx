@@ -44,6 +44,7 @@ interface Shared {
   readonly assets: Assets;
   readonly loading: boolean;
   readonly stats: boolean;
+  readonly canKeep: boolean;
   format(iso: string): string;
 }
 
@@ -99,6 +100,7 @@ function OwnVersion({
           items={items}
           assets={shared.assets}
           loading={shared.loading}
+          canKeep={shared.canKeep}
         />
       </div>
     </details>

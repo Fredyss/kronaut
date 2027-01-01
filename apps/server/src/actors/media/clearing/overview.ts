@@ -9,6 +9,7 @@ import {
   type StoredVideo,
   storedVideos,
 } from '../../../records/original-availability/held.ts';
+import { isPaused } from '../check/paused.ts';
 
 export const DAYS_MAX = 365;
 export const HELD_MAX = 10;
@@ -21,6 +22,7 @@ const AmountSchema = z.object({
 export const ClearingSettingsSchema = z.object({
   clearAfterDays: z.number().int().min(1).max(DAYS_MAX).nullable(),
   needsConfirmation: z.boolean(),
+  publishingPaused: z.boolean(),
 });
 
 export const ClearingSchema = ClearingSettingsSchema.extend({
@@ -60,6 +62,7 @@ export async function clearingSettings(trx: TenantDb, workspaceId: string) {
   return ClearingSettingsSchema.parse({
     clearAfterDays: settings?.clear_after_days ?? null,
     needsConfirmation: settings !== undefined && settings.paused_at !== null,
+    publishingPaused: await isPaused(trx),
   });
 }
 

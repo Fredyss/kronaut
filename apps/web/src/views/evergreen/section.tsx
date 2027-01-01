@@ -59,7 +59,7 @@ export function useToggle(path: EvergreenScope) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(failureText(error, REFUSED), 'destructive');
     },
-    // A refusal can name a damaged file that the page shows without its note.
+    // It changes when a video is cleared, and a refusal can name a damaged file that the page shows without its note.
     onSettled: () => refreshMedia(queryClient, path.workspaceId),
   });
 }

@@ -482,6 +482,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Video_ClearedInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Video_Clears_OnInputs */
+/** @typedef {{}} Video_Clears_PausedInputs */
+/** @typedef {{}} Video_KeepInputs */
+/** @typedef {{}} Video_KeptInputs */
+/** @typedef {{}} Video_UnkeepInputs */
+/** @typedef {{}} Video_UnkeptInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -7752,6 +7758,96 @@ export const video_cleared = /** @type {((inputs?: Video_ClearedInputs, options?
 	if (locale === "sk") return __sk.video_cleared(inputs)
 	if (locale === "cs") return __cs.video_cleared(inputs)
 	return __en.video_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video file will be deleted on {date}." |
+*
+* @param {Video_Clears_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_clears_on = /** @type {((inputs: Video_Clears_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_Clears_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_clears_on(inputs)
+	if (locale === "cs") return __cs.video_clears_on(inputs)
+	return __en.video_clears_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video file will be deleted, but not while publishing is paused on this server." |
+*
+* @param {Video_Clears_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_clears_paused = /** @type {((inputs?: Video_Clears_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_Clears_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_clears_paused(inputs)
+	if (locale === "cs") return __cs.video_clears_paused(inputs)
+	return __en.video_clears_paused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep" |
+*
+* @param {Video_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_keep = /** @type {((inputs?: Video_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_keep(inputs)
+	if (locale === "cs") return __cs.video_keep(inputs)
+	return __en.video_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This video file is kept, so it isn't deleted after publishing." |
+*
+* @param {Video_KeptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_kept = /** @type {((inputs?: Video_KeptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_KeptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_kept(inputs)
+	if (locale === "cs") return __cs.video_kept(inputs)
+	return __en.video_kept(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Don't keep" |
+*
+* @param {Video_UnkeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_unkeep = /** @type {((inputs?: Video_UnkeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_UnkeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_unkeep(inputs)
+	if (locale === "cs") return __cs.video_unkeep(inputs)
+	return __en.video_unkeep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video file isn't kept any more" |
+*
+* @param {Video_UnkeptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_unkept = /** @type {((inputs?: Video_UnkeptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_UnkeptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_unkept(inputs)
+	if (locale === "cs") return __cs.video_unkept(inputs)
+	return __en.video_unkept(inputs)
 });
 /**
 * | output |

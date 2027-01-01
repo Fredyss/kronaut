@@ -45,5 +45,164 @@
   "workspace_deletion_wrong_name": "Takhle se tento prostor nejmenuje.",
   "workspace_deletion_exporting": "Export se ještě připravuje. Počkejte, až bude hotový, a potom prostor smažte.",
   "workspace_deletion_done": "Prostor {name} je zavřený. Smaže se po {when}.",
-  "workspace_deletion_password": "Ke smazání pracovního prostoru je potřeba zadat heslo."
+  "workspace_deletion_password": "Ke smazání pracovního prostoru je potřeba zadat heslo.",
+  "storage_title": "Úložiště",
+  "storage_intro": "Kolik místa zabírají vaše videa a jestli se jejich soubory po zveřejnění smažou.",
+  "storage_managers_only": "Vidět a měnit to mohou jen vlastníci a správci.",
+  "storage_files_title": "Soubory videí",
+  "storage_stored": "Uloženo teď",
+  "storage_clearable": "Už nepotřebná",
+  "storage_clearable_hint": "Každý příspěvek s nimi je zveřejněný na všech svých kanálech a nikdo nezvolil, že se mají ponechat.",
+  "storage_amount": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} video, {size}",
+        "countPlural=few": "{shown} videa, {size}",
+        "countPlural=many": "{shown} videa, {size}",
+        "countPlural=*": "{shown} videí, {size}"
+      }
+    }
+  ],
+  "storage_amount_none": "Žádná",
+  "storage_next": "Nejbližší smazání",
+  "storage_next_on": "nejdřív {date}",
+  "storage_next_none": "Nic nečeká na smazání",
+  "storage_next_soon": "Termín se určí do hodiny",
+  "storage_next_paused": "Dokud je zveřejňování na tomto serveru pozastavené, nic se nesmaže",
+  "storage_clearing_title": "Po zveřejnění",
+  "storage_clearing_switch": "Mazat soubory videí po zveřejnění",
+  "storage_clearing_hint": "Smaže se jen soubor videa. Náhled, příspěvek, jeho text a odkazy zůstanou.",
+  "storage_days": "Kolik dní počkat",
+  "storage_days_hint": "Od 1 do {max}. Čekání začne, až bude každý příspěvek s videem zveřejněný na všech svých kanálech.",
+  "storage_days_change": "Po změně se 24 hodin nic nesmaže.",
+  "storage_days_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} video ({size}). Pokud už čekalo aspoň nový počet dní, jeho soubor se po 24 hodinách natrvalo smaže.",
+        "countPlural=few": "Dny, které video už čekalo, se počítají. Už nejsou potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.",
+        "countPlural=many": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.",
+        "countPlural=*": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videí ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou."
+      }
+    }
+  ],
+  "storage_days_fewer_paused": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} video ({size}). Pokud už čekalo aspoň nový počet dní, jeho soubor se natrvalo smaže 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=few": "Dny, které video už čekalo, se počítají. Už nejsou potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=many": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=*": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videí ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat."
+      }
+    }
+  ],
+  "storage_days_now": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Teď je nastavený {count} den.",
+        "countPlural=few": "Teď jsou nastavené {count} dny.",
+        "countPlural=many": "Teď je nastaveno {count} dne.",
+        "countPlural=*": "Teď je nastaveno {count} dní."
+      }
+    }
+  ],
+  "storage_days_wrong": "Zadejte celé číslo od 1 do {max}.",
+  "storage_days_save": "Uložit",
+  "storage_days_saved": "Počet dní je uložený. Mazání je pořád pozastavené.",
+  "storage_saved_paused": "Uloženo. Dokud je zveřejňování na tomto serveru pozastavené, nic se nesmaže.",
+  "storage_on_title": "Mazat soubory videí po zveřejnění?",
+  "storage_on_now": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Právě teď už není potřeba {shown} video ({size}). Jeho soubor se smaže jako první.",
+        "countPlural=few": "Právě teď už nejsou potřeba {shown} videa ({size}). Jejich soubory se smažou jako první.",
+        "countPlural=many": "Právě teď už není potřeba {shown} videa ({size}). Jejich soubory se smažou jako první.",
+        "countPlural=*": "Právě teď už není potřeba {shown} videí ({size}). Jejich soubory se smažou jako první."
+      }
+    }
+  ],
+  "storage_on_now_none": "Právě teď není žádné video, jehož soubor by se mohl smazat.",
+  "storage_on_now_reading": "Kronaut právě počítá videa, která už nejsou potřeba.",
+  "storage_on_now_unread": "Kronaut nedokázal spočítat videa, která už nejsou potřeba, proto tu neumí říct, kolik souborů se smaže jako první.",
+  "storage_on_gone": "Co se smaže, je pryč. Kronaut soubor videa neumí vrátit, proto si stáhněte, co ještě chcete mít.",
+  "storage_on_stays": "Náhled, příspěvek, jeho text a odkazy zůstanou. Videa v nadčasových příspěvcích a v běžících sériích se nesmažou a jednotlivá videa můžete v knihovně médií ponechat, i než tohle zapnete.",
+  "storage_on_wait": "Dny se počítají odteď a prvních 24 hodin se nic nesmaže. Datum předem uvidíte u příspěvku i v knihovně.",
+  "storage_on_wait_paused": "Zveřejňování je na tomto serveru pozastavené, proto se dny začnou počítat, až bude pokračovat. Datum předem uvidíte u příspěvku i v knihovně.",
+  "storage_on_confirm": "Zapnout",
+  "storage_on_cancel": "Teď ne",
+  "storage_on_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Soubory videí se odteď smažou {count} den po zveřejnění",
+        "countPlural=few": "Soubory videí se odteď smažou {count} dny po zveřejnění",
+        "countPlural=many": "Soubory videí se odteď smažou {count} dne po zveřejnění",
+        "countPlural=*": "Soubory videí se odteď smažou {count} dní po zveřejnění"
+      }
+    }
+  ],
+  "storage_changed": "Toto nastavení se mezitím změnilo, proto se nic neuložilo. Zkontrolujte ho a zkuste to znovu.",
+  "storage_off_done": "Soubory videí se už nemažou",
+  "storage_password": "Ke smazání souborů videí je potřeba zadat heslo.",
+  "storage_restored_title": "Mazání je po obnovení ze zálohy pozastavené",
+  "storage_restored_body": "Tento server byl obnovený ze zálohy. Záloha neví, která videa se od té doby někdo rozhodl ponechat ani jestli někdo toto nastavení vypnul. Zkontrolujte obojí a u každého videa, které má zůstat, zvolte v knihovně médií „Ponechat“. Potom nechte mazání pokračovat. Každé čekání začne od začátku.",
+  "storage_restored_confirm": "Pokračovat v mazání",
+  "storage_restored_done": "Mazání pokračuje a každé čekání začíná od začátku",
+  "storage_held_title": "Videa, která zůstávají",
+  "storage_held_intro": "Tyto soubory se nesmažou, dokud platí uvedený důvod.",
+  "storage_held_kept": "Ponechaná",
+  "storage_held_kept_hint": "Někdo u nich zvolil „Ponechat“. Pokud to chcete změnit, otevřete video a zvolte „Neponechávat“.",
+  "storage_held_damaged": "Soubor je poškozený nebo chybí",
+  "storage_held_damaged_hint": "Soubor se vrátí, když ho znovu přidáte do příspěvku.",
+  "storage_held_in_use": "Ještě je používá příspěvek",
+  "storage_held_in_use_hint": "Koncept, naplánovaný příspěvek nebo takový, který ještě není na všech svých kanálech. Pokud se zveřejnění na některém kanálu nepovedlo, v části „K řešení“ ho zkuste znovu nebo zrušte.",
+  "storage_held_repeats": "V nadčasovém příspěvku nebo v sérii",
+  "storage_held_repeats_hint": "Zveřejní se znovu.",
+  "storage_held_no_published_post": "V žádném zveřejněném příspěvku",
+  "storage_held_no_published_post_hint": "Buď s nimi nevyšel žádný příspěvek, nebo ten, který vyšel, byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.",
+  "storage_held_thumbnail_damaged": "Poškozený náhled",
+  "storage_held_thumbnail_damaged_hint": "Kronaut nejdřív sám vytvoří nový náhled.",
+  "storage_unnamed": "Video bez názvu",
+  "storage_more": [
+    {
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "a {shown} další",
+        "countPlural=few": "a {shown} další",
+        "countPlural=many": "a {shown} dalšího",
+        "countPlural=*": "a {shown} dalších"
+      }
+    }
+  ]
 }

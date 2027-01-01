@@ -1,11 +1,14 @@
 import { Button } from '@kronaut/ui';
 import type { Failure } from '../../base/api/write-failure.ts';
+import { ignoreHeldEnter } from '../../base/ui/one-press.ts';
 import { PasswordDialog } from './password-dialog.tsx';
 import { useReauthenticate } from './reauthenticate.ts';
 
 interface StepUpButtonProps {
   readonly label: string;
   readonly named: string;
+  // What the password is needed for.
+  readonly body: string;
   readonly write: {
     readonly isPending: boolean;
     readonly failure: Failure | null;
@@ -15,7 +18,7 @@ interface StepUpButtonProps {
   };
 }
 
-export function StepUpButton({ label, named, write }: StepUpButtonProps) {
+export function StepUpButton({ label, named, body, write }: StepUpButtonProps) {
   const reauth = useReauthenticate();
   const { failure } = write;
   const quiet = failure === null || failure.class === 'step-up' || failure.class === 'reauth';
@@ -24,9 +27,13 @@ export function StepUpButton({ label, named, write }: StepUpButtonProps) {
       <Button
         type="button"
         size="sm"
-        disabled={write.isPending}
+        aria-disabled={write.isPending}
         aria-label={named}
-        onClick={() => write.mutate()}
+        className="aria-disabled:opacity-50"
+        onKeyDown={ignoreHeldEnter}
+        onClick={() => {
+          if (!write.isPending) write.mutate();
+        }}
       >
         {label}
       </Button>
@@ -37,6 +44,7 @@ export function StepUpButton({ label, named, write }: StepUpButtonProps) {
       )}
       {failure?.class === 'step-up' ? (
         <PasswordDialog
+          body={body}
           pending={reauth.isPending}
           error={reauth.error}
           onConfirm={(proof) =>

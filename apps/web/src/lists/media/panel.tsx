@@ -5,6 +5,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
 import { DownloadButton } from '../../records/media/download-button.tsx';
+import { KeepButton, KeepNote } from '../../records/media/keep.tsx';
 import { usable } from '../../records/media/original.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
@@ -70,8 +71,13 @@ function DeleteSection({ asset, actions }: { asset: OpenAsset; actions: AssetAct
 function useDialogFocus(panel: RefObject<HTMLDivElement | null>, onClose: () => void) {
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const around = panel.current?.parentElement?.closest<HTMLElement>('[tabindex="-1"]');
     panel.current?.focus();
-    return () => opener?.focus();
+    // A link on another page is gone by now, and so is the tile of a deleted file.
+    return () => {
+      const back = opener !== document.body && opener?.isConnected === true ? opener : around;
+      back?.focus();
+    };
   }, [panel]);
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -87,17 +93,26 @@ interface UseAssetProps
   readonly altUnsaved: boolean;
 }
 
+// For any stored video, also before a day is set or while there is none.
+function keepHint(asset: OpenAsset, canDraft: boolean): string | undefined {
+  const keepable = canDraft && asset.kind === 'video' && asset.original === 'stored';
+  return keepable ? mediaText.media_keep_hint() : undefined;
+}
+
 function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: UseAssetProps) {
   const hintId = useId();
+  const keepId = useId();
   if (asset.original === 'cleared') return <p className="text-sm">{m.video_cleared()}</p>;
   const there = usable(asset.original);
   if (!there && onMakeAgain === null) return null;
   const postable = canDraft && asset.kind === 'image' && there;
+  const hint = keepHint(asset, canDraft);
   return (
     <div className="flex flex-col gap-2">
       {asset.original === 'damaged' ? (
         <p className="text-sm">{canDraft ? mediaText.media_file_damaged() : m.file_damaged()}</p>
       ) : null}
+      <KeepNote id={keepId} asset={asset} otherwise={hint} className="text-sm" />
       <div className="flex flex-wrap gap-2">
         {!postable ? null : altUnsaved ? (
           <Button size="sm" disabled aria-describedby={hintId}>
@@ -115,6 +130,14 @@ function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: Use
             {mediaText.media_brand_again()}
           </Button>
         )}
+        {canDraft ? (
+          <KeepButton
+            workspaceId={workspaceId}
+            asset={asset}
+            describedBy={keepId}
+            anytime={hint !== undefined}
+          />
+        ) : null}
         <DownloadButton workspaceId={workspaceId} asset={asset} />
       </div>
       {postable && altUnsaved ? (
@@ -153,7 +176,7 @@ export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose 
             </Icon>
           </Button>
         </div>
-        <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
+        <div className="flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
           <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
         <UseAsset

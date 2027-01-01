@@ -152,6 +152,7 @@ it('confirms a connected agent, and offers its standing approval only after that
 it('asks for the password when the sign-in is too old, then sends it again', async () => {
   const writes = mount([refusal('reauth_required')]);
   fireEvent.click(await screen.findByRole('button', { name: 'Confirm Old' }));
+  await screen.findByText('Confirming what came back with a backup needs your password.');
   fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'secret words' } });
   fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement);
   expect(await screen.findAllByText('Confirmed. It works again.')).not.toHaveLength(0);

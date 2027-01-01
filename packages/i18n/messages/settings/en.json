@@ -469,5 +469,6 @@
   "settings_style_example_point3": "Reply within a day",
   "settings_style_example_product": "Everyday backpack",
   "settings_style_example_price": "€79",
-  "settings_workspace_data_nav": "Workspace data"
+  "settings_workspace_data_nav": "Workspace data",
+  "settings_storage_nav": "Storage"
 }

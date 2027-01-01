@@ -211,6 +211,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
 /** @typedef {{}} Settings_Source_Code_LinkInputs */
+/** @typedef {{}} Settings_Storage_NavInputs */
 /** @typedef {{}} Settings_Style_ArchivedInputs */
 /** @typedef {{}} Settings_Style_BackInputs */
 /** @typedef {{}} Settings_Style_ChangedInputs */
@@ -3533,6 +3534,21 @@ export const settings_source_code_link = /** @type {((inputs?: Settings_Source_C
 	if (locale === "sk") return __sk.settings_source_code_link(inputs)
 	if (locale === "cs") return __cs.settings_source_code_link(inputs)
 	return __en.settings_source_code_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Storage" |
+*
+* @param {Settings_Storage_NavInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_storage_nav = /** @type {((inputs?: Settings_Storage_NavInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Storage_NavInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_storage_nav(inputs)
+	if (locale === "cs") return __cs.settings_storage_nav(inputs)
+	return __en.settings_storage_nav(inputs)
 });
 /**
 * | output |

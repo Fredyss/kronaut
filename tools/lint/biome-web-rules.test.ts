@@ -17,7 +17,7 @@ it.each([
   expect(lint(path, code).rules).toContain('plugin/noUnkindWriteKey');
 });
 
-it.each(["'create'", '"replace"', "'repeatable-create'", "'copy'", "'delete'"])(
+it.each(["'create'", '"replace"', "'repeatable-create'", "'copy'", "'delete'", "'set'"])(
   'accepts the literal kind %s',
   (kind) => {
     expect(lint(WRITES, `${DECLARE}export const k = useWriteKey(${kind});\n`).rules).not.toContain(

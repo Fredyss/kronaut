@@ -10,21 +10,29 @@ const POST = {
 
 describe('the media of a post', () => {
   it.each([
-    ['damaged', 2],
-    ['stored', 1],
-  ])('are read for two visits when the file is %s: %i', async (original, reads) => {
-    let asked = 0;
-    const client = createApiClient({
-      baseUrl: 'http://kronaut.test',
-      fetch: async () => {
-        asked += 1;
-        return Response.json({ id: 'media_1', original });
-      },
-    });
-    const queryClient = new QueryClient();
-    const visit = () => queryClient.fetchQuery(postMediaQuery(client, 'ws_1', POST));
-    await visit();
-    await visit();
-    expect(asked).toBe(reads);
-  });
+    ['damaged', null, false, 2],
+    ['stored', null, false, 1],
+    ['stored', '2020-01-14T10:00:00.000Z', false, 2],
+    ['stored', '2999-01-14T10:00:00.000Z', false, 1],
+    ['stored', '2999-01-14T10:00:00.000Z', true, 2],
+    ['stored', null, true, 1],
+  ])(
+    'are read for two visits when the file is %s, goes on %s and waits for publishing (%s): %i',
+    async (...file) => {
+      const [original, clearsOn, clearingPaused, reads] = file;
+      let asked = 0;
+      const client = createApiClient({
+        baseUrl: 'http://kronaut.test',
+        fetch: async () => {
+          asked += 1;
+          return Response.json({ id: 'media_1', original, clearsOn, clearingPaused });
+        },
+      });
+      const queryClient = new QueryClient();
+      const visit = () => queryClient.fetchQuery(postMediaQuery(client, 'ws_1', POST));
+      await visit();
+      await visit();
+      expect(asked).toBe(reads);
+    },
+  );
 });

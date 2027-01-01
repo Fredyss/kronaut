@@ -1716,7 +1716,7 @@ export const mediaUpload = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Read whether published videos are deleted
  *
- * clearAfterDays is null while nothing is deleted. stored is what the files of all videos take. clearable is what nothing needs any more: these files are deleted once the days are over, or would be if the setting were on. held is the rest, by the first reason that fits, with at most 10 videos each, the newest first. nextClearsOn is when the next file is deleted at the earliest. needsConfirmation says that nothing is deleted after a restore until someone confirms it. Owners and admins only.
+ * clearAfterDays is null while nothing is deleted. stored is what the files of all videos take. clearable is what nothing needs any more: these files are deleted once the days are over, or would be if the setting were on. held is the rest, by the first reason that fits, with at most 10 videos each, the newest first. nextClearsOn is when the next file is deleted at the earliest. publishingPaused says that publishing is paused on the whole server, and then no wait begins and nothing is deleted. needsConfirmation says that nothing is deleted after a restore until someone confirms it. Owners and admins only.
  */
 export const mediaClearingGet = <ThrowOnError extends boolean = true>(options: Options<MediaClearingGetData, ThrowOnError>): RequestResult<MediaClearingGetResponses, MediaClearingGetErrors, ThrowOnError> => (options.client ?? client).get<MediaClearingGetResponses, MediaClearingGetErrors, ThrowOnError>({
     security: [{
@@ -1731,7 +1731,7 @@ export const mediaClearingGet = <ThrowOnError extends boolean = true>(options: O
 /**
  * Change whether published videos are deleted
  *
- * From 1 to 365 days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. Needs a password confirmed within the last 10 minutes (403 reauth_required), unless the request only turns it off. Owners and admins only.
+ * From 1 to 365 days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. expectedDays is the clearAfterDays that the caller read: when it is a different one by now, and not already the wanted one, nothing changes and the answer is 409 version_conflict. Needs a password confirmed within the last 10 minutes (403 reauth_required), unless the request only turns it off. Owners and admins only.
  */
 export const mediaClearingUpdate = <ThrowOnError extends boolean = true>(options: Options<MediaClearingUpdateData, ThrowOnError>): RequestResult<MediaClearingUpdateResponses, MediaClearingUpdateErrors, ThrowOnError> => (options.client ?? client).patch<MediaClearingUpdateResponses, MediaClearingUpdateErrors, ThrowOnError>({
     security: [{

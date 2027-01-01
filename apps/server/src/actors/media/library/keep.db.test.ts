@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
+import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,10 +14,12 @@ import { mediaListRoute } from './library-routes.ts';
 let test: TestDatabase;
 let fx: MediaDb;
 let a: Tenant;
+let owner: Database;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fx = await startMediaDb(test, 'keep');
+  owner = createDatabase({ connectionString: test.ownerUrl });
   ({ a } = fx);
   await fx.db.withTenant(a.workspaceId, asUser(a), (trx) =>
     trx
@@ -29,7 +33,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await fx?.stop();
+  await Promise.all([fx?.stop(), owner?.destroy()]);
   await test?.stop();
 });
 
@@ -158,8 +162,24 @@ describe('the date on which the file of a video is deleted', () => {
         daysFromNow(listed.items.find((item) => item.id === id)?.clearsOn ?? null);
       expect([dayOf(free), dayOf(needed)]).toEqual([20, null]);
       const read = await fx.call(a, 'GET', `media/${free.id}`, { auth });
-      const { kept, clearsOn } = LibraryAssetSchema.parse(await read.json());
-      expect([kept, daysFromNow(clearsOn)]).toEqual([false, 20]);
+      const { kept, clearsOn, clearingPaused } = LibraryAssetSchema.parse(await read.json());
+      expect([kept, daysFromNow(clearsOn), clearingPaused]).toEqual([false, 20, false]);
     }
+  });
+
+  it('says that no day counts while publishing is paused on the server', async () => {
+    const video = await waiting();
+    const pause = (on: boolean) =>
+      owner.withActor({ kind: 'cli' }, (trx) =>
+        sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+            values (${randomUUID()}, true, 'operator')
+            on conflict (singleton) do update set publishing_paused = ${on},
+                                           paused_reason = ${on ? 'operator' : null}`.execute(trx),
+      );
+    await pause(true);
+    const read = await fx.call(a, 'GET', `media/${video.id}`, { auth: fx.auth(a) });
+    await pause(false);
+    const { clearsOn, clearingPaused } = LibraryAssetSchema.parse(await read.json());
+    expect([daysFromNow(clearsOn), clearingPaused]).toEqual([20, true]);
   });
 });

@@ -54,6 +54,11 @@ export const MediaAssetSchema = z.object({
     .describe(
       'When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.',
     ),
+  clearingPaused: z
+    .boolean()
+    .describe(
+      'Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.',
+    ),
 });
 
 export type MediaAssetDto = z.output<typeof MediaAssetSchema>;
@@ -76,6 +81,7 @@ export const MEDIA_ASSET_COLUMNS = [
   'duplicate_of_id',
   'kept_at',
   clearsOn(sql`free_since`).as('clears_on'),
+  sql<boolean>`(select instance_paused()) is distinct from false`.as('clearing_paused'),
 ] as const;
 
 export interface MediaAssetRow extends ShownRow {
@@ -96,6 +102,7 @@ export interface MediaAssetRow extends ShownRow {
   readonly duplicate_of_id: string | null;
   readonly kept_at: Date | null;
   readonly clears_on: Date | null;
+  readonly clearing_paused: boolean;
 }
 
 export function toMediaAssetDto(row: MediaAssetRow): MediaAssetDto {
@@ -118,6 +125,7 @@ export function toMediaAssetDto(row: MediaAssetRow): MediaAssetDto {
     original: shownOriginal(row),
     kept: row.kept_at !== null,
     clearsOn: iso(row.clears_on),
+    clearingPaused: row.clearing_paused,
   });
 }
 

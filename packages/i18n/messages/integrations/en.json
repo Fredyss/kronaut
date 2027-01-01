@@ -314,6 +314,7 @@
   "integrations_paused_agent": "Came back with a backup. Confirm it if you still use it, or revoke it. The app may have to sign in again.",
   "integrations_paused_confirm": "Confirm",
   "integrations_paused_confirm_named": "Confirm {name}",
+  "integrations_paused_password": "Confirming what came back with a backup needs your password.",
   "integrations_paused_confirmed": "Confirmed. It works again.",
   "integrations_paused_agent_first": "Confirm the agent first.",
   "integrations_paused_not_approver": "You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again.",

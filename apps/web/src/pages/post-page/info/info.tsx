@@ -82,6 +82,7 @@ export function Info(props: InfoProps) {
   const { workspaceId, post, role, channels, assets, loading } = props;
   const format = useFormat(post.scheduleTz);
   const stats = ANALYTICS_ROLES.has(role);
+  const drafts = DRAFT_ROLES.has(role);
   const failed = post.destinations.some(({ lastErrorCode }) => lastErrorCode === 'media_damaged');
   useNoteInStep(workspaceId, { shown: hasDamaged(assets), said: failed ? true : null });
   return (
@@ -93,7 +94,7 @@ export function Info(props: InfoProps) {
         post={post}
         role={role}
         channels={channels}
-        shared={{ workspaceId, assets, loading, stats, format }}
+        shared={{ workspaceId, assets, loading, stats, canKeep: drafts, format }}
       />
       {post.approval?.state === 'open' ? (
         <Checks workspaceId={workspaceId} post={post} channels={channels} assets={assets} />
@@ -109,7 +110,7 @@ export function Info(props: InfoProps) {
         readable={stats}
       />
       <Suspense fallback={null}>
-        <PostTags workspaceId={workspaceId} post={post} editable={DRAFT_ROLES.has(role)} />
+        <PostTags workspaceId={workspaceId} post={post} editable={drafts} />
       </Suspense>
       <EvergreenSection
         workspaceId={workspaceId}
