@@ -173,6 +173,14 @@ describe('posts that wait for approval', () => {
 });
 
 describe('needs-action inbox', () => {
+  it('names the network once when the name of the channel was deleted', async () => {
+    const nameless = { accountLabel: '', accountHandle: null };
+    mount(listOf([item('dst_b', 'blocked', 'account_disconnected', nameless)]));
+    const li = await row('Hello dst_b');
+    expect(within(li).getAllByText('Bluesky')).toHaveLength(1);
+    expect(within(li).getByText('B')).toBeTruthy();
+  });
+
   it('lists each row with the actions its state allows', async () => {
     mount(
       listOf([

@@ -4,6 +4,7 @@ import type { ProviderRegistry } from '../../base/providers/providers.ts';
 
 export const DISCONNECTED_CREDENTIAL_DAYS = 30;
 export const GRANT_REVOKED = 'grant_revoked';
+export const DATA_DELETION_REQUESTED = 'data_deletion_requested';
 // The task runs daily; the margin keeps the purge inside the policy deadline despite the run interval plus one missed run or the day it takes to flag a dead grant.
 const PURGE_MARGIN_DAYS = 2;
 
@@ -34,6 +35,13 @@ function statusOlderThan(eb: Accounts, status: string, days: number) {
 
 export function credentialsDue(eb: Accounts) {
   return statusOlderThan(eb, 'disconnected', DISCONNECTED_CREDENTIAL_DAYS);
+}
+
+export function deletionDue(eb: Accounts) {
+  return eb.and([
+    eb('a.status', '=', 'disconnected'),
+    eb('a.status_reason', '=', DATA_DELETION_REQUESTED),
+  ]);
 }
 
 export function dataDue(eb: Accounts, rule: RetentionRule) {
