@@ -1655,7 +1655,7 @@ export type ReviewPostsResponses = {
                             height: number | null;
                             id: string;
                             /**
-                             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+                             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
                              */
                             original: 'stored' | 'cleared' | 'damaged' | null;
                             previewUrl: string | null;
@@ -1678,7 +1678,7 @@ export type ReviewPostsResponses = {
                         id: string;
                         kind: 'image' | 'video';
                         /**
-                         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+                         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
                          */
                         original: 'stored' | 'cleared' | 'damaged' | null;
                         /**
@@ -2612,7 +2612,7 @@ export type BrandImagesMakeResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -4639,7 +4639,7 @@ export type MediaListResponses = {
             kind: 'image' | 'video';
             mime: string | null;
             /**
-             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
              */
             original: 'stored' | 'cleared' | 'damaged' | null;
             previewUrl: string | null;
@@ -4709,7 +4709,7 @@ export type MediaUploadResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -4897,7 +4897,7 @@ export type MediaImportCreateResponses = {
             kind: 'image' | 'video';
             mime: string | null;
             /**
-             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
              */
             original: 'stored' | 'cleared' | 'damaged' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -4962,7 +4962,7 @@ export type MediaImportGetResponses = {
             kind: 'image' | 'video';
             mime: string | null;
             /**
-             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
              */
             original: 'stored' | 'cleared' | 'damaged' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -5034,7 +5034,7 @@ export type MediaVideoUploadResponses = {
             kind: 'image' | 'video';
             mime: string | null;
             /**
-             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
              */
             original: 'stored' | 'cleared' | 'damaged' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -5128,7 +5128,7 @@ export type MediaGetResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         /**
@@ -5198,7 +5198,7 @@ export type MediaUpdateResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         previewUrl: string | null;
@@ -5262,7 +5262,7 @@ export type MediaClearAiResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         previewUrl: string | null;
@@ -5326,7 +5326,7 @@ export type MediaMarkAiResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -5389,7 +5389,7 @@ export type MediaVideoCompleteResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
@@ -6116,7 +6116,7 @@ export type PostsListResponses = {
                 durationMs: number | null;
                 kind: 'image' | 'video';
                 /**
-                 * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+                 * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
                  */
                 original: 'stored' | 'cleared' | 'damaged' | null;
                 url: string | null;
