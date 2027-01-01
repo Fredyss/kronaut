@@ -8,6 +8,7 @@ import {
 } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
 import { connectableKey } from '../../base/api/connectable-key.ts';
+import { providerUi } from '../../base/providers/ui.ts';
 
 export type Channel = ChannelsListResponse['items'][number];
 export type Connectables = ChannelsProvidersResponse;
@@ -24,10 +25,17 @@ export function channelsKey(workspaceId: string) {
   return ['channels', workspaceId] as const;
 }
 
+// A channel whose data was deleted has no name left, so it goes by the name of its network.
+function named(channel: Channel): Channel {
+  if (channel.displayName !== '') return channel;
+  return { ...channel, displayName: providerUi(channel.provider).name() };
+}
+
 export function channelsQuery(client: Client, workspaceId: string) {
   return queryOptions({
     queryKey: channelsKey(workspaceId),
-    queryFn: async () => (await channelsList({ client, path: { workspaceId } })).data.items,
+    queryFn: async () =>
+      (await channelsList({ client, path: { workspaceId } })).data.items.map(named),
   });
 }
 

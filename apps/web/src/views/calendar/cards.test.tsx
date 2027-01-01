@@ -172,6 +172,18 @@ describe('a post with one channel scheduled and another waiting', () => {
   });
 });
 
+it('calls a channel without a name by its network, once', async () => {
+  mount('week', {
+    ranged: [post([destination('b', 'threads', 'scheduled')])],
+    channels: [BLUESKY, { ...THREADS, displayName: '', handle: null }],
+  });
+  expect(await label()).toMatch(/^[^,]+, Threads, Scheduled: Hello cards$/);
+  const names = (await screen.findAllByRole('link', { name: /^Threads/ })).map((link) =>
+    link.getAttribute('aria-label'),
+  );
+  expect(names).toEqual(['Threads']);
+});
+
 describe('the state on a card', () => {
   it('says in the week view that the rest of a live post is scheduled', async () => {
     const live = {

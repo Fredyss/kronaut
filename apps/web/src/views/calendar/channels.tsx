@@ -66,9 +66,8 @@ function useHinted(workspaceId: string) {
 type Hinted = NonNullable<ReturnType<typeof useHinted>>[number];
 
 function StripAvatar({ channel, hint, locale }: Hinted) {
-  const label = [channel.displayName, providerUi(channel.provider).name(), hint]
-    .filter((part) => part !== null)
-    .join(', ');
+  const parts = new Set([channel.displayName, providerUi(channel.provider).name(), hint]);
+  const label = [...parts].filter((part) => part !== null).join(', ');
   return (
     <Link
       to="/channels"
@@ -143,6 +142,7 @@ export function ChannelStrip({ workspaceId, panel }: StripProps) {
 }
 
 function PanelRow({ channel, hint, locale }: Hinted) {
+  const network = providerUi(channel.provider).name();
   return (
     <Link
       to="/channels"
@@ -151,9 +151,9 @@ function PanelRow({ channel, hint, locale }: Hinted) {
       <ChannelAvatar provider={channel.provider} name={channel.displayName} locale={locale} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-sm">{channel.displayName}</span>
-        <span className="truncate text-muted-foreground text-xs">
-          {providerUi(channel.provider).name()}
-        </span>
+        {channel.displayName === network ? null : (
+          <span className="truncate text-muted-foreground text-xs">{network}</span>
+        )}
         {hint === null ? null : (
           <span className={cn('truncate font-medium text-xs', WAITING_TEXT)}>{hint}</span>
         )}

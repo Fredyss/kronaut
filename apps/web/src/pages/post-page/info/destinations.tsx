@@ -124,7 +124,9 @@ function DestinationRow(props: RowProps) {
       <div className="flex min-w-0 items-center gap-2.5">
         <ProviderIcon provider={destination.provider} className="size-4" />
         <span className="truncate font-medium text-sm">{channel?.displayName ?? network}</span>
-        {channel === undefined ? null : <span className="sr-only">{network}</span>}
+        {channel === undefined || channel.displayName === network ? null : (
+          <span className="sr-only">{network}</span>
+        )}
         {deciding && destination.state === 'draft' ? null : (
           <span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
             {destinationLabel(destination)}
