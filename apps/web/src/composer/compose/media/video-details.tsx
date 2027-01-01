@@ -91,20 +91,29 @@ function PutBack({ entry }: { readonly entry: VideoEntry }) {
   );
 }
 
+// A moment is only taken out of the video with the next save, so without the file not even a draft can be saved.
+const GONE = {
+  cleared: {
+    draft: () => composeText.compose_video_cleared(),
+    moment: () => composeText.compose_video_cleared_moment(),
+  },
+  damaged: {
+    draft: () => composeText.compose_video_damaged(),
+    moment: () => composeText.compose_video_damaged_moment(),
+  },
+};
+
 interface GoneProps {
-  readonly why: 'cleared' | 'damaged';
+  readonly why: keyof typeof GONE;
+  readonly moment: boolean;
   readonly disabled: boolean;
   onAdd(): void;
 }
 
-function Gone({ why, disabled, onAdd }: GoneProps) {
+function Gone({ why, moment, disabled, onAdd }: GoneProps) {
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
-      <p>
-        {why === 'cleared'
-          ? composeText.compose_video_cleared()
-          : composeText.compose_video_damaged()}
-      </p>
+      <p>{GONE[why][moment ? 'moment' : 'draft']()}</p>
       <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onAdd}>
         {composeText.compose_video_again()}
       </Button>
@@ -137,7 +146,12 @@ export function VideoDetails(props: VideoDetailsProps) {
             <PutBack entry={entry} />
           </>
         ) : (
-          <Gone why={why} disabled={disabled} onAdd={onAdd} />
+          <Gone
+            why={why}
+            moment={video.cover.cover?.kind === 'moment'}
+            disabled={disabled}
+            onAdd={onAdd}
+          />
         )}
       </div>
       <AltField

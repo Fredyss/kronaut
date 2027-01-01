@@ -302,6 +302,53 @@ describe('a video whose stored file is damaged', () => {
   });
 });
 
+describe('a cover whose stored file is damaged', () => {
+  const COVER_NOTE = /^The stored file of this cover is damaged or missing\./;
+  const COVER_REPLACED = /^This image takes the place of the damaged cover in the whole post\./;
+  const withCover = (text: string) => {
+    const main = item(text, [GOOD]);
+    return { ...main, media: main.media.map((media) => ({ ...media, cover: { mediaId: OLD } })) };
+  };
+  const open = async (options: Partial<Server> = {}) => {
+    const opened = {
+      ...draft([GOOD], 'video'),
+      items: [withCover('Hello')],
+      variants: [{ items: [withCover('Custom')] }],
+    };
+    const stored = { ...STORED, [GOOD]: { ...DAMAGED_VIDEO, id: GOOD, original: 'stored' } };
+    const mounted = mount(server({ opened, stored, ...options }), `/compose?post=${POST_ID}`);
+    await screen.findByText(COVER_NOTE, {}, COLD);
+    return mounted;
+  };
+  const upload = (file: File) =>
+    fireEvent.change(screen.getByLabelText('Upload an image', { selector: 'input' }), {
+      target: { files: [file] },
+    });
+  const saves = (mediaId: string) => {
+    const items = [{ media: [{ mediaId: GOOD, cover: { mediaId } }] }];
+    return { items, variants: [{ items }] };
+  };
+
+  it('is put back in the whole post and leaves no version behind', async () => {
+    const { mutations } = await open({ uploaded: { ...IMAGE, id: NEW } });
+    upload(jpeg('harbour.jpg'));
+    expect(screen.getByText(COVER_REPLACED).getAttribute('role')).toBe('status');
+    expect(screen.queryByText(COVER_NOTE)).toBeNull();
+    expect(screen.queryByText(BEHIND)).toBeNull();
+    expect(await saved(mutations)).toMatchObject(saves(NEW));
+    expect(mutations().filter((call) => call.path === MEDIA)).toHaveLength(1);
+  });
+
+  it('can be put back once more when the upload is refused', async () => {
+    const { mutations } = await open({ uploaded: { ...IMAGE, id: NEW }, refused: 1 });
+    upload(jpeg('broken.jpg'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await screen.findByText("The cover couldn't be uploaded.");
+    upload(jpeg('harbour.jpg'));
+    expect(await saved(mutations)).toMatchObject(saves(NEW));
+  });
+});
+
 describe('the notes in the open form after the server refused the post', () => {
   const NOTE = /File damaged or missing/;
   const tile = (position: number) =>

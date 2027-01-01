@@ -12,6 +12,7 @@ import { lockStorageKeys } from '../../records/original-availability/key-lock.ts
 import { PUT_BACK, shownOriginal } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
 import { MediaError, type MediaErrorCode } from './errors.ts';
+import { holdPicturesOf } from './labelled.ts';
 import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
 import type { IsStored } from './same-file.ts';
 import { type ImageFormat, type SniffedImage, sniffImage } from './sniff/sniff.ts';
@@ -177,6 +178,7 @@ async function reuseImage(
     .executeTakeFirstOrThrow();
   const there = existing.deleted_at === null && shownOriginal(existing) === 'stored';
   if (there && !aiGenerated) return toMediaAssetDto(existing);
+  if (aiGenerated) await holdPicturesOf(trx, workspaceId, existing.id);
   const restored = await trx
     .updateTable('media_assets')
     .set({

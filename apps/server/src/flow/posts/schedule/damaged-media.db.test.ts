@@ -10,6 +10,7 @@ import {
 } from '../../../actors/destinations/testing.ts';
 import { insertSends } from '../../../records/sends/testing.ts';
 import { setPolicy } from '../../../steps/approvals/testing.ts';
+import { image, insertFile } from '../draft/testing.ts';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountA,
@@ -20,6 +21,7 @@ import {
   errorOf,
   fake,
   inMinutes,
+  insertAccount,
   insertMedia,
   owner,
   ownerAuth,
@@ -157,6 +159,41 @@ describe('a post with a marked file', () => {
     await store.delete((await rowOf(media)).storage_key);
     expect(await issues()).toEqual([{ path: AT_POST, code: 'media_damaged' }]);
   });
+});
+
+describe('an import with a marked file as the cover of a video', () => {
+  const AT_COVER = `${AT_ROW}.cover`;
+  let instagram: string;
+
+  beforeAll(async () => {
+    instagram = await insertAccount('Instagram', workspaceId, 'instagram');
+  });
+
+  async function withCover(path: string) {
+    const video = await insertFile({ kind: 'video', mime: 'video/mp4' });
+    const cover = await image();
+    const items = [
+      { doc: doc('S titulkou'), media: [{ mediaId: video, cover: { mediaId: cover } }] },
+    ];
+    const destinations = [{ accountId: instagram, publishType: 'reel' }];
+    const rows = [{ items, destinations, schedule: instant() }];
+    await setMark(cover);
+    return { cover, ask: () => call('POST', path, ownerAuth, { rows }) };
+  }
+
+  it.each(['post-imports', 'post-imports/checks'])(
+    'is refused by %s while the file is away, and taken once it is back',
+    async (path) => {
+      const good = await withCover(path);
+      expect((await good.ask()).ok).toBe(true);
+      const { cover, ask } = await withCover(path);
+      await store.delete((await rowOf(cover)).storage_key);
+      const response = await ask();
+      expect(response.status).toBe(422);
+      const details = [{ path: AT_COVER, code: 'media_damaged' }];
+      expect((await errorOf(response)).details).toEqual(details);
+    },
+  );
 });
 
 function takeThreads() {

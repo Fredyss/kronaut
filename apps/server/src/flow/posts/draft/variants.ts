@@ -39,9 +39,10 @@ function checkReferences(
   }
 }
 
-// Holds everything the post has and is about to get, in one statement. One for each item would take the media in the
-// order of the text, and two requests with the same videos could wait for each other. The moments' pictures are
-// changed after it: an AI label being set on any video of the draft may be waiting for such a picture.
+// Holds the media of the post, and the media and covers that the request names, in one statement. One for each item
+// would take them in the order of the text, and two requests with the same videos could wait for each other. The
+// moments' pictures are changed after it: an AI label being set on any video of the draft may be waiting for such a
+// picture.
 export async function resolvingContent(
   resolving: Resolving,
   { items = [], variants = [] }: ContentBody,
