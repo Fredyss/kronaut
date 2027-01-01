@@ -224,22 +224,24 @@ export function createStills(deps: StillsDeps): Stills {
       const keys = [...pictures.values()].flatMap((picture) =>
         typeof picture === 'string' ? [] : [storageKey(workspaceId, picture.sha256)],
       );
+      const videoIds = [...new Set(moments.map(({ videoId }) => videoId))];
       return {
         async hold(trx) {
           await lockStorageKeys(trx, keys);
           const stored =
             keys.length === 0 ? [] : await storedPictures(trx, workspaceId, keys).execute();
-          let videos: ReadonlyMap<string, Label> | null = null;
+          let labels: ReadonlyMap<string, Label> | null = null;
           return {
             pictures: stored.map(({ id }) => id),
+            videos: videoIds,
             async save(moment) {
               const picture = pictures.get(keyOf(moment));
               if (picture === undefined) return { code: 'moment_unreadable' };
               if (typeof picture === 'string') return { code: picture };
               // The right can end while the picture is taken.
               ctx.authorize('media:write', { workspaceId });
-              videos ??= await lockAll(trx, workspaceId, keys, moments);
-              const video = videos.get(moment.videoId);
+              labels ??= await lockAll(trx, workspaceId, keys, moments);
+              const video = labels.get(moment.videoId);
               if (video === undefined) return { code: 'moment_unreadable' };
               const { atMs } = moment;
               return await saveStill(trx, { ctx, deps, workspaceId }, { video, atMs }, picture);

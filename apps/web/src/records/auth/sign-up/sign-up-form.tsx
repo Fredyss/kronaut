@@ -10,6 +10,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { type ComponentProps, type FormEvent, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode, errorDetails } from '../../../base/api/errors.ts';
+import { startSession } from '../../../base/api/session-watch.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m as shared } from '../../../base/locale/i18n.ts';
@@ -77,7 +78,7 @@ export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
       await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
     },
     onSuccess: async () => {
-      queryClient.clear();
+      startSession(queryClient);
       rememberSignUp(queryClient);
       await navigate({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
     },

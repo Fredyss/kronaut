@@ -4,6 +4,7 @@ import { type Dispatch, type FormEvent, type SetStateAction, useState } from 're
 import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { holdWhile, isBusy } from '../../base/ui/use-stay.ts';
 import type { PostTag } from '../../content/tags/tags.ts';
 import { approvalPolicyQuery, approvalRequired } from '../../records/approval-policy/queries.ts';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
@@ -68,7 +69,7 @@ function usePublish(
   const refreshMedia = () =>
     void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
   const run = useMutation({
-    mutationFn: (input: ComposeInput) => submit(input),
+    mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
     onSettled: refreshMedia,
     onSuccess: async (post) => {
       await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
@@ -85,7 +86,10 @@ function usePublish(
     run.error === null || run.error instanceof SubmitError
       ? run.error
       : new SubmitError('create', run.error, []);
-  return { run, failure, pending: run.isPending };
+  const save = (input: ComposeInput) => {
+    if (!isBusy()) run.mutate(input);
+  };
+  return { save, reset: run.reset, failure, pending: run.isPending };
 }
 
 function useStalePickReset(workspaceId: string, setSources: Dispatch<SetStateAction<Sources>>) {
@@ -253,7 +257,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     workspaceId,
     start,
   );
-  const { run, failure, pending } = usePublishing(workspaceId, start.onDone, form);
+  const { save, reset, failure, pending } = usePublishing(workspaceId, start.onDone, form);
   const approval = useApprovalMode(workspaceId, failure, planBrands(list, plan));
   const { when, whenChanged } = useOpenedWhen(start, approval.request);
   const repeat = useRepeatControl(when.date);
@@ -275,7 +279,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     const resolved = resolveFull(when, repeat);
     if ('problem' in resolved) return setFormError(resolved.problem);
     setFormError(null);
-    run.mutate({
+    save({
       ...planInput(plan, content),
       tags: form.tags.value.map((tag) => tag.id),
       when: resolved.when,
@@ -284,7 +288,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
       acknowledgeDuplicate,
     });
   };
-  const risk = useRisk(failure, run.reset, () => send(false, true));
+  const risk = useRisk(failure, reset, () => send(false, true));
   const requestInstead = () => {
     approval.force();
     send(true);

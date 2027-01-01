@@ -139,11 +139,14 @@ describe('a post with a marked file', () => {
     expect((await ask()).ok).toBe(true);
   });
 
-  it('loses the mark when somebody schedules it with a good file', async () => {
+  it('keeps the mark when somebody schedules it with a good file, until the next preflight', async () => {
     const media = await insertMedia('ready');
-    const ask = await withDraft((post) => scheduleCall(post, instant()))(media);
+    const draft = () => create(ownerAuth, { items: using(media), destinations: [HERE()] });
+    const [post, other] = [await draft(), await draft()];
     await setMark(media);
-    await ask();
+    expect((await scheduleCall(post, instant())).ok).toBe(true);
+    expect((await rowOf(media)).damaged_at).toBeInstanceOf(Date);
+    expect((await call('GET', `posts/${other.id}/preflight`, ownerAuth)).ok).toBe(true);
     expect((await rowOf(media)).damaged_at).toBeNull();
   });
 

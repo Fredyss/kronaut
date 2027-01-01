@@ -22,7 +22,7 @@ export async function markAiGenerated(
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', mediaId)
     .where('deleted_at', 'is', null)
-    .forUpdate()
+    .forNoKeyUpdate()
     .executeTakeFirst();
   if (row === undefined) throw new MediaError('not_found', 'media asset not found');
   if (row.state === 'rejected') {

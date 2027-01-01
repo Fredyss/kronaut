@@ -62,6 +62,7 @@
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_KeptInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
 /** @typedef {{}} Meta_Status_UnknownInputs */
@@ -350,6 +351,10 @@ export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedIn
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanálov.`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanála.`);
 	return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanálov.`)
+};
+
+export const meta_status_kept = /** @type {(inputs: Meta_Status_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevky vytvorené v Kronaute zostávajú, lebo patria pracovnému priestoru, v ktorom vznikli. Zostávajú aj identifikátory, ktoré účtu a jeho príspevkom pridelila Meta: Kronaut podľa nich spozná kanál, keď ho niekto znova pripojí, a doloží nimi, že príspevok vyšiel. Ak chcete odstrániť aj tieto údaje, obráťte sa na vlastníka pracovného priestoru alebo na prevádzkovateľa tohto Kronautu.`)
 };
 
 export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {

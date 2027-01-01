@@ -167,7 +167,7 @@ export const CHANNEL_ACTIONS = {
   }),
   // The broker checks itself that the time for it has come.
   'channel.drop_data': action({
-    input: Channel.extend({ what: z.enum(['credentials', 'all']), correlationId: Id }),
+    input: Channel.extend({ what: z.enum(['credentials', 'all', 'requested']), correlationId: Id }),
     answer: z.strictObject({ due: z.boolean(), credentials: z.int().nonnegative() }),
     deadlineMs: DEADLINE_MS,
   }),

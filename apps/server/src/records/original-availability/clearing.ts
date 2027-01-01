@@ -1,5 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { lockStorageKeys } from './key-lock.ts';
 import { PUT_BACK } from './original.ts';
 import { WAIT_AGAIN } from './wait.ts';
 
@@ -27,9 +28,14 @@ function setOf(trx: TenantDb, { workspaceId, mediaId }: VideoRef) {
     .where('id', '=', mediaId);
 }
 
-// Keeps everyone out who may need the original: a use holds its row FOR KEY SHARE. Ask what holds the video back in a
-// new statement after this.
-export async function lockVideo(trx: TenantDb, { workspaceId, mediaId }: VideoRef): Promise<void> {
+// Keeps everyone out who may need the original: a use holds its row FOR KEY SHARE. The key comes first, so this and a
+// delete in the library never queue for the row (Lock order, chapter 05). Ask what holds the video back in a new
+// statement after this.
+export async function lockVideo(
+  trx: TenantDb,
+  { workspaceId, mediaId, key }: VideoFile,
+): Promise<void> {
+  await lockStorageKeys(trx, [key]);
   await lockable(trx, workspaceId, [mediaId]).execute();
 }
 
