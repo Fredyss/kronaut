@@ -1,26 +1,12 @@
 import { isStorageKey } from '@kronaut/media';
-import * as z from 'zod';
 import { type CliText, CommandError } from '../errors.ts';
 
-export const ARCHIVE_FORMAT = 1;
 export const MANIFEST_NAME = 'manifest.json';
 export const DUMP_NAME = 'db.dump';
+export const LIST_NAME = 'media.jsonl';
 export const MEDIA_PREFIX = 'media/';
-export const MANIFEST_MAX_BYTES = 64 * 1024;
-
-const count = z.number().int().nonnegative();
-
-const manifestSchema = z.strictObject({
-  format: z.literal(ARCHIVE_FORMAT),
-  created_at: z.iso.datetime(),
-  schema_version: z.number().int().positive(),
-  kek_versions: z.array(z.number().int().min(1).max(32767)),
-  media: z.strictObject({ files: count, bytes: count, skipped: count }),
-});
-
-export type Manifest = z.infer<typeof manifestSchema>;
-
-export type ArchiveEntry = { kind: 'manifest' } | { kind: 'dump' } | { kind: 'media'; key: string };
+export type ArchiveEntry =
+  { kind: 'manifest' } | { kind: 'dump' } | { kind: 'list' } | { kind: 'media'; key: string };
 
 export interface EntryHeader {
   readonly name: string;
@@ -38,6 +24,7 @@ export function classifyEntry(header: EntryHeader): ArchiveEntry {
   if (header.type !== 'file') throw new ArchiveError((m) => m.archive_non_regular({}));
   if (header.name === MANIFEST_NAME) return { kind: 'manifest' };
   if (header.name === DUMP_NAME) return { kind: 'dump' };
+  if (header.name === LIST_NAME) return { kind: 'list' };
   if (header.name.startsWith(MEDIA_PREFIX)) {
     const key = header.name.slice(MEDIA_PREFIX.length);
     if (isStorageKey(key)) return { kind: 'media', key };
@@ -50,9 +37,24 @@ export interface EntryOrder {
   finish(): void;
 }
 
+// The files themselves or one list of their copies, never both.
+function mediaOnce(): (entry: ArchiveEntry) => void {
+  let listed = false;
+  const keys = new Set<string>();
+  return (entry) => {
+    if (entry.kind !== 'media' && entry.kind !== 'list') {
+      throw new ArchiveError((m) => m.archive_repeats_dump({}));
+    }
+    const repeats = entry.kind === 'list' ? keys.size > 0 : keys.has(entry.key);
+    if (listed || repeats) throw new ArchiveError((m) => m.archive_repeats_media({}));
+    if (entry.kind === 'list') listed = true;
+    else keys.add(entry.key);
+  };
+}
+
 export function entryOrder(): EntryOrder {
   let stage: 'dump' | 'body' | 'done' = 'dump';
-  const keys = new Set<string>();
+  const checkMedia = mediaOnce();
   return {
     next(entry) {
       if (stage === 'done') throw new ArchiveError((m) => m.archive_manifest_last({}));
@@ -61,29 +63,11 @@ export function entryOrder(): EntryOrder {
         stage = 'body';
         return;
       }
-      if (entry.kind === 'manifest') {
-        stage = 'done';
-        return;
-      }
-      if (entry.kind !== 'media') throw new ArchiveError((m) => m.archive_repeats_dump({}));
-      if (keys.has(entry.key)) throw new ArchiveError((m) => m.archive_repeats_media({}));
-      keys.add(entry.key);
+      if (entry.kind === 'manifest') stage = 'done';
+      else checkMedia(entry);
     },
     finish() {
       if (stage !== 'done') throw new ArchiveError((m) => m.archive_incomplete({}));
     },
   };
-}
-
-export function parseManifest(bytes: Uint8Array): Manifest {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(Buffer.from(bytes).toString('utf8'));
-  } catch {
-    throw new ArchiveError((m) => m.manifest_invalid_json({}));
-  }
-  const parsed = manifestSchema.safeParse(raw);
-  if (!parsed.success)
-    throw new ArchiveError((m) => m.manifest_wrong_format({ format: ARCHIVE_FORMAT }));
-  return parsed.data;
 }

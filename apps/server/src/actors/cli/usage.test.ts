@@ -19,7 +19,7 @@ const EN_USAGE = `usage:
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
-  kronaut import <file> --identity <file>
+  kronaut import <file> --identity <file> [--skip-damaged-media]
   kronaut backup run --dir <dir>
   kronaut backup schedule --dir <dir>
   kronaut provider-app register bluesky
@@ -55,7 +55,7 @@ const SK_USAGE = `použitie:
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
-  kronaut import <file> --identity <file>
+  kronaut import <file> --identity <file> [--skip-damaged-media]
   kronaut backup run --dir <dir>
   kronaut backup schedule --dir <dir>
   kronaut provider-app register bluesky
