@@ -4441,7 +4441,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                     "type": "null",
                                   },
                                 ],
-                                "description": "What the last try ran into; null before the first one and while a try is under way.",
+                                "description": "What the last try ran into; null before the first one, while a try is under way and once it ended.",
                               },
                             },
                             "required": [

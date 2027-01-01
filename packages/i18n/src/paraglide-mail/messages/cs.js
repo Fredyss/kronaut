@@ -25,6 +25,7 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_VideoInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Email_Video_OnlyInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
@@ -199,6 +200,10 @@ export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedStri
 
 export const email_video = /** @type {(inputs: Email_VideoInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Podívejte se na video. Pokud úvodní obrázek chybí, můžete ho tam nastavit ručně: ${i?.url}`)
+};
+
+export const email_video_only = /** @type {(inputs: Email_Video_OnlyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otevřít video: ${i?.url}`)
 };
 
 export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {

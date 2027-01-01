@@ -331,7 +331,7 @@
   "reason_account_out_of_scope": "You no longer have access to this channel.",
   "reason_cover_time_up": "Kronaut tried to set the cover for 24 hours and stopped.",
   "reason_cover_tries_used": "Kronaut tried to set the cover 10 times and stopped.",
-  "reason_cover_not_allowed": "The network doesn't let this channel set covers. On YouTube, the channel needs a verified phone number for that.",
+  "reason_cover_not_allowed": "The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number.",
   "reason_cover_picture_refused": "The network refused the picture.",
   "reason_cover_video_failed": "The network couldn't process the video, so nobody can watch it.",
   "reason_cover_video_rejected": "The network rejected the video, so nobody can watch it.",

@@ -5685,7 +5685,7 @@ export const reason_cover_file_changed = /** @type {((inputs?: Reason_Cover_File
 /**
 * | output |
 * | --- |
-* | "The network doesn't let this channel set covers. On YouTube, the channel needs a verified phone number for that." |
+* | "The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number." |
 *
 * @param {Reason_Cover_Not_AllowedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

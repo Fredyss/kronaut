@@ -14,7 +14,7 @@ export const CoverResultSchema = z
       .enum(['processing', 'network', 'quota', 'unclear', 'channel', 'app'])
       .nullable()
       .describe(
-        'What the last try ran into; null before the first one and while a try is under way.',
+        'What the last try ran into; null before the first one, while a try is under way and once it ended.',
       ),
     maybeSet: z
       .boolean()
@@ -50,8 +50,8 @@ export async function loadCoverResults(
       CoverResultSchema.parse({
         state: row.state,
         reason: row.reason,
-        waitsFor: row.under_way ? null : row.waits_for,
-        maybeSet: row.doubt,
+        waitsFor: row.state !== 'waiting' || row.under_way ? null : row.waits_for,
+        maybeSet: row.doubt && row.state !== 'not_set',
         stopping: row.ends_as !== null,
         until: iso(new Date(row.sent_at.getTime() + COVER_HOURS * HOUR_MS)),
       }),

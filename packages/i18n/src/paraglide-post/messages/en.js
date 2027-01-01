@@ -62,6 +62,7 @@
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
 /** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_OverInputs */
 /** @typedef {{}} Cover_Result_SetInputs */
 /** @typedef {{}} Cover_Result_StopInputs */
 /** @typedef {{}} Cover_Result_Stop_BodyInputs */
@@ -420,6 +421,10 @@ export const content_label = /** @type {(inputs: Content_LabelInputs) => Localiz
 
 export const cover_result_not_set = /** @type {(inputs: Cover_Result_Not_SetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The cover isn't set.`)
+};
+
+export const cover_result_over = /** @type {(inputs: Cover_Result_OverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The time for setting the cover is over. The result isn't recorded yet.`)
 };
 
 export const cover_result_set = /** @type {(inputs: Cover_Result_SetInputs) => LocalizedString} */ () => {

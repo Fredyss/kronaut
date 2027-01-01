@@ -1919,7 +1919,7 @@ export const reason_cover_file_changed = /** @type {(inputs: Reason_Cover_File_C
 };
 
 export const reason_cover_not_allowed = /** @type {(inputs: Reason_Cover_Not_AllowedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť tomuto kanálu nedovolí nastaviť titulný obrázok. Na YouTube na to kanál potrebuje overené telefónne číslo.`)
+	return /** @type {LocalizedString} */ (`Sieť tento titulný obrázok nepovolila. Na YouTube to býva preto, že kanál nemá overené telefónne číslo.`)
 };
 
 export const reason_cover_picture_refused = /** @type {(inputs: Reason_Cover_Picture_RefusedInputs) => LocalizedString} */ () => {

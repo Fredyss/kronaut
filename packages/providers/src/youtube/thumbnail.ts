@@ -77,7 +77,7 @@ async function readiness(ctx: CoverContext, input: Input): Promise<CoverOutcome 
   const { items = [] } = await callJson(ctx, 'none', request, failureFromBody);
   const [video] = items;
   if (video !== undefined) return waitsFor(video);
-  const age = ctx.now().since(input.sentAt).total('minutes');
+  const age = ctx.now().since(input.liveSince).total('minutes');
   return age < LISTED_AFTER_MINUTES ? PROCESSING : { kind: 'no_video', why: 'gone' };
 }
 

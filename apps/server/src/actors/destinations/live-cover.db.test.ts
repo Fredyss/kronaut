@@ -127,6 +127,22 @@ describe('destinations.stop_cover', () => {
   });
 });
 
+describe('the result of an ended cover', () => {
+  it.each([
+    [sql`state = 'not_set', reason = 'picture_refused'`, 'not_set', false],
+    [sql`state = 'stopped', reason = 'person'`, 'stopped', true],
+    [sql`state = 'unclear', reason = 'time_up'`, 'unclear', true],
+  ])('has the open answer only where it still counts, and nothing to wait for', async (...row) => {
+    const [end, state, maybeSet] = row;
+    const target = await live({ doubt: true });
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_covers set ${end}, settled_at = now()
+           where destination_id = ${target.destinationId}`.execute(trx),
+    );
+    expect(await resultOf(target)).toMatchObject({ state, maybeSet, waitsFor: null });
+  });
+});
+
 describe('the list of posts', () => {
   it('holds the result of the cover', async () => {
     const target = await live();

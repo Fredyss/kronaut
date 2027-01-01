@@ -80,19 +80,19 @@ describe('the web test fixtures of what the lists send', () => {
 });
 
 describe('the part of a cover that a network shows', () => {
-  const wide = { width: 16, height: 9 };
-  const tall = { width: 9, height: 16 };
+  const tall = [{ width: 9, height: 16 }];
+  const whole: typeof tall = [];
   const entry = { manifest: manifests.find(({ id }) => id === 'youtube') } as ProviderEntry;
   const use = coverUse(entry, { publishType: 'video', deliveryMode: 'auto', capabilities: {} });
 
   it.each([
-    ['a wide video', { width: 1920, height: 1080, durationMs: 60_000 }, wide],
+    ['a wide video', { width: 1920, height: 1080, durationMs: 60_000 }, whole],
     ['a Short', { width: 1080, height: 1920, durationMs: 180_000 }, tall],
     ['a square Short', { width: 1080, height: 1080, durationMs: 60_000 }, tall],
-    ['a long vertical video', { width: 1080, height: 1920, durationMs: 180_001 }, wide],
-    ['a video of unknown length', { width: 1080, height: 1920, durationMs: null }, wide],
-    ['a video of unknown size', { width: null, height: null, durationMs: 60_000 }, wide],
-  ])('is known for %s', (_, video, part) => {
-    expect(use(video)).toEqual({ setBy: 'kronaut', shows: [part] });
+    ['a long vertical video', { width: 1080, height: 1920, durationMs: 180_001 }, whole],
+    ['a video of unknown length', { width: 1080, height: 1920, durationMs: null }, whole],
+    ['a video of unknown size', { width: null, height: null, durationMs: 60_000 }, whole],
+  ])('is known for %s', (_, video, shows) => {
+    expect(use(video)).toEqual({ setBy: 'kronaut', shows });
   });
 });

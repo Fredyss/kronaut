@@ -165,6 +165,7 @@
   "evergreen_copy": "{channel}, {when}",
   "cover_result_title": "Cover",
   "cover_result_waiting": "Kronaut sets the cover once the video is ready. It tries until {when}.",
+  "cover_result_over": "The time for setting the cover is over. The result isn't recorded yet.",
   "cover_result_stopping": "Kronaut stops after the try that is under way.",
   "cover_result_set": "The cover is set.",
   "cover_result_not_set": "The cover isn't set.",

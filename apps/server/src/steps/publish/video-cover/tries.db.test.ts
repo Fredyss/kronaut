@@ -98,6 +98,19 @@ describe('the cover of a live video', () => {
     expect(await coverOf(seeded)).toMatchObject(waiting('processing', 30, { tries: 0 }));
   });
 
+  it('counts from when the video went live, also after an upload that took hours', async () => {
+    const seeded = await live();
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_sends set opened_at = now() - interval '3 hours'
+           where destination_id = ${seeded.destinationId}`.execute(trx),
+    );
+    covers.network.script.push({ asked: { kind: 'processing' } });
+    await covers.minute();
+    const liveMs = Date.now() - (covers.network.calls[0]?.liveSince.epochMilliseconds ?? 0);
+    expect(liveMs).toBeLessThan(60_000);
+    expect(await coverOf(seeded)).toMatchObject(waiting('processing', 1));
+  });
+
   it('is asked for only once its time has come', async () => {
     const seeded = await tried({ asked: { kind: 'processing' } });
     expect(await covers.minute()).toMatchObject({ tried: 0 });

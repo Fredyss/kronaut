@@ -21,7 +21,12 @@ function Excerpt({ excerpt }: { readonly excerpt: string | null }) {
   );
 }
 
-function VideoLink({ url }: { readonly url: string | null }) {
+interface VideoLinkProps {
+  readonly url: string | null;
+  onOpen(): void;
+}
+
+function VideoLink({ url, onOpen }: VideoLinkProps) {
   const link = httpsUrl(url);
   if (link === null) return null;
   return (
@@ -29,6 +34,7 @@ function VideoLink({ url }: { readonly url: string | null }) {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onOpen}
       className="ml-6 inline-block pb-2 text-sm underline underline-offset-4"
     >
       {m.notification_open_video()}
@@ -64,7 +70,7 @@ export function NotificationRow({ item, formats, onOpen }: RowProps) {
           </time>
         </span>
       </Link>
-      <VideoLink url={item.videoUrl} />
+      <VideoLink url={item.videoUrl} onOpen={() => onOpen(item)} />
     </li>
   );
 }

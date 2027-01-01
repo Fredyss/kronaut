@@ -5734,7 +5734,7 @@ export type PostsListResponses = {
                      */
                     until: string;
                     /**
-                     * What the last try ran into; null before the first one and while a try is under way.
+                     * What the last try ran into; null before the first one, while a try is under way and once it ended.
                      */
                     waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
                 } | null;
@@ -5915,7 +5915,7 @@ export type PostsCreateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6113,7 +6113,7 @@ export type PostsGetResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6352,7 +6352,7 @@ export type PostsUpdateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6639,7 +6639,7 @@ export type PostsRequestApprovalResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6811,7 +6811,7 @@ export type PostsCancelResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7080,7 +7080,7 @@ export type DestinationsCancelResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7253,7 +7253,7 @@ export type DestinationsMarkPublishedResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7426,7 +7426,7 @@ export type DestinationsReturnToDraftResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7615,7 +7615,7 @@ export type DestinationsSendAgainResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7786,7 +7786,7 @@ export type DestinationsStopCoverResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7956,7 +7956,7 @@ export type PostsDuplicateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8340,7 +8340,7 @@ export type PostsRescheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8544,7 +8544,7 @@ export type PostsScheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8831,7 +8831,7 @@ export type PostsUnscheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one and while a try is under way.
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;

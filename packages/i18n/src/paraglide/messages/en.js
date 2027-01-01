@@ -1897,7 +1897,7 @@ export const reason_cover_file_changed = /** @type {(inputs: Reason_Cover_File_C
 };
 
 export const reason_cover_not_allowed = /** @type {(inputs: Reason_Cover_Not_AllowedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network doesn't let this channel set covers. On YouTube, the channel needs a verified phone number for that.`)
+	return /** @type {LocalizedString} */ (`The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number.`)
 };
 
 export const reason_cover_picture_refused = /** @type {(inputs: Reason_Cover_Picture_RefusedInputs) => LocalizedString} */ () => {

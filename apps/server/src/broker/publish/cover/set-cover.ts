@@ -181,11 +181,11 @@ async function resultOf(deps: PublishRunDeps, attempt: CoverTry, tried: Tried): 
   return ofError(failure, attempt.doubt);
 }
 
-// Asking whether the video is ready costs little, so that waits in step with the age of the video. A sent picture uses
+// Asking whether the video is ready costs little, so that waits in step with how long it has been live. A sent picture uses
 // up a quota that all workspaces share.
 function waitMs(deps: PublishRunDeps, attempt: CoverTry, begun: boolean, untilMs = 0): number {
   const now = deps.now().epochMilliseconds;
-  const age = now - attempt.input.sentAt.epochMilliseconds;
+  const age = now - attempt.input.liveSince.epochMilliseconds;
   const poll = Math.min(Math.max(age / 4, MINUTE_MS), LONGEST_POLL_MS);
   const send = (WAIT_MINUTES[attempt.tries] ?? 0) * MINUTE_MS;
   return Math.max(begun ? send : poll, untilMs - now);

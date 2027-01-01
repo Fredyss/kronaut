@@ -38,7 +38,7 @@ function sentVideo(trx: TenantDb, key: CoverKey) {
     .select(['social_account_id', 'provider', 'send_id', 'remote_id'])
     .select([
       sql<CoverRef | null>`media #> '{0,cover}'`.as('cover'),
-      sql<Date>`coalesce(opened_at, now())`.as('sent_at'),
+      sql<Date>`coalesce(settled_at, opened_at, now())`.as('live_since'),
       sql<boolean>`coalesce(opened_at, now()) > now() - make_interval(hours => ${COVER_HOURS})
         and coalesce(opened_at, now()) > coalesce((select restored_at from instance_state), '-infinity')`.as(
         'in_time',
@@ -129,7 +129,7 @@ async function claimIn(
     input: {
       ...opened,
       remoteId: video.remote_id,
-      sentAt: Temporal.Instant.fromEpochMilliseconds(video.sent_at.getTime()),
+      liveSince: Temporal.Instant.fromEpochMilliseconds(video.live_since.getTime()),
       cover: video.cover,
     },
     flags: {

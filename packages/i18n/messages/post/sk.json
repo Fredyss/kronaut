@@ -171,6 +171,7 @@
   "evergreen_copy": "{channel}, {when}",
   "cover_result_title": "Titulný obrázok",
   "cover_result_waiting": "Kronaut nastaví titulný obrázok, keď bude video pripravené. Skúša to do {when}.",
+  "cover_result_over": "Čas na nastavenie titulného obrázka uplynul. Výsledok ešte nie je zapísaný.",
   "cover_result_stopping": "Kronaut skončí po pokuse, ktorý práve prebieha.",
   "cover_result_set": "Titulný obrázok je nastavený.",
   "cover_result_not_set": "Titulný obrázok nie je nastavený.",

@@ -22,7 +22,12 @@ type Hook = () => unknown;
 export type CoverBehaviour =
   // What the network says when it is asked about the video, so nothing is sent.
   | { readonly asked: CoverOutcome | ProviderError; readonly before?: Hook }
-  | { readonly answered: CoverOutcome | ProviderError | Error; readonly during?: Hook };
+  | {
+      readonly answered: CoverOutcome | ProviderError | Error;
+      // Between the claim and the last checks.
+      readonly before?: Hook;
+      readonly during?: Hook;
+    };
 
 const PICTURE = new TextEncoder().encode('the cover');
 
@@ -76,6 +81,7 @@ export function coverNetwork(options: { readonly stopping?: AbortSignal } = {}) 
       return say(next.asked);
     }
     await ctx.picture();
+    await next.before?.();
     await ctx.begin();
     network.sent++;
     await next.during?.();
@@ -134,7 +140,7 @@ export async function age(seeded: Seeded, minutes: number): Promise<void> {
   const ago = sql`now() - make_interval(mins => ${minutes})`;
   await setCoverRow(seeded, sql`sent_at = ${ago}`);
   await owner.withActor(SYSTEM, (trx) =>
-    sql`update destination_sends set opened_at = ${ago}
+    sql`update destination_sends set opened_at = ${ago}, settled_at = ${ago}
          where destination_id = ${seeded.destinationId}`.execute(trx),
   );
 }

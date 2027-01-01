@@ -95,7 +95,7 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
           cover: {
             mimes: ['image/jpeg', 'image/png'],
             maxBytes: 50 * 1024 * 1024,
-            shows: [{ width: 16, height: 9 }],
+            shows: [],
             tall: { maxDurationMs: 180_000, shows: [{ width: 9, height: 16 }] },
             afterwards: true,
           },

@@ -64,6 +64,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
 /** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_OverInputs */
 /** @typedef {{}} Cover_Result_SetInputs */
 /** @typedef {{}} Cover_Result_StopInputs */
 /** @typedef {{}} Cover_Result_Stop_BodyInputs */
@@ -1114,6 +1115,21 @@ export const cover_result_not_set = /** @type {((inputs?: Cover_Result_Not_SetIn
 	if (locale === "sk") return __sk.cover_result_not_set(inputs)
 	if (locale === "cs") return __cs.cover_result_not_set(inputs)
 	return __en.cover_result_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The time for setting the cover is over. The result isn't recorded yet." |
+*
+* @param {Cover_Result_OverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_over = /** @type {((inputs?: Cover_Result_OverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_OverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_over(inputs)
+	if (locale === "cs") return __cs.cover_result_over(inputs)
+	return __en.cover_result_over(inputs)
 });
 /**
 * | output |

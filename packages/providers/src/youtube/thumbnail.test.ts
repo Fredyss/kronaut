@@ -42,7 +42,7 @@ const accepted: ScriptedExchange = {
 const refused = (status: number, reason: string) => googleError(status, reason, 'POST', SET);
 
 interface Run {
-  readonly sentMinutesAgo?: number;
+  readonly liveMinutes?: number;
   readonly picture?: () => Promise<Uint8Array>;
 }
 
@@ -67,7 +67,7 @@ async function setCover(exchanges: readonly ScriptedExchange[], run: Run = {}) {
     credentials: { accessToken: TOKEN, refreshToken: 'r' },
     app: { clientId: 'client-1', clientSecret: 's', publicBaseUrl: 'https://k.example.org' },
     remoteId: VIDEO_ID,
-    sentAt: TEST_NOW.subtract({ minutes: run.sentMinutesAgo ?? 5 }),
+    liveSince: TEST_NOW.subtract({ minutes: run.liveMinutes ?? 5 }),
     cover: { id: 'c1', sha256: 'a'.repeat(64), mime: 'image/jpeg', bytes: 3, aiGenerated: false },
   };
   const outcome = await runtime.setCover(ctx, input).then(
@@ -127,10 +127,10 @@ describe('youtube cover', () => {
 
   it('waits for a new video that is not listed yet, and gives up on an older one', async () => {
     const empty = { url: LIST, json: { items: [] } };
-    expect((await setCover([empty], { sentMinutesAgo: 14 })).result).toEqual({
+    expect((await setCover([empty], { liveMinutes: 14 })).result).toEqual({
       kind: 'processing',
     });
-    expect((await setCover([empty], { sentMinutesAgo: 15 })).result).toEqual({
+    expect((await setCover([empty], { liveMinutes: 15 })).result).toEqual({
       kind: 'no_video',
       why: 'gone',
     });

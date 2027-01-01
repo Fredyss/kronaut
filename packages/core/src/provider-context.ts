@@ -64,7 +64,7 @@ export interface CoverInput<C> {
   readonly credentials: C;
   readonly app: ProviderApp;
   readonly remoteId: string;
-  readonly sentAt: Temporal.Instant;
+  readonly liveSince: Temporal.Instant;
   readonly cover: CoverRef;
 }
 

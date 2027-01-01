@@ -112,9 +112,9 @@ describe('post stage', () => {
   });
 
   it.each([
-    ['a Short', 60_000, '9:16'],
-    ['a long vertical video', 600_000, '16:9'],
-  ])('shows the part of the cover that YouTube keeps for %s', async (_, durationMs, ratio) => {
+    ['the middle part', 'a Short', 60_000, 'Cover cut to 9:16'],
+    ['the whole cover', 'a long vertical video', 600_000, 'Cover'],
+  ])('shows %s on YouTube for %s', async (_, __, durationMs, name) => {
     const media = [
       { mediaId: 'vid_1', position: 0, altText: null, cover: { mediaId: 'img_1', atMs: null } },
     ];
@@ -129,8 +129,8 @@ describe('post stage', () => {
         ...CHANNELS(channelOf('youtube')),
       },
     );
-    const parts = await screen.findAllByRole('img', { name: /^Cover cut to/ });
-    expect(parts.map((part) => part.getAttribute('alt'))).toEqual([`Cover cut to ${ratio}`]);
+    const parts = await screen.findAllByRole('img', { name: /^Cover/ });
+    expect(parts.map((part) => part.getAttribute('alt'))).toEqual([name]);
   });
 
   it("shows the cover without a note while the channel isn't known, and says when its address is over", async () => {

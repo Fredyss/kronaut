@@ -129,7 +129,7 @@ describe('notifications bell', () => {
       told('ntf_2', { reason: 'cover_not_allowed', videoUrl }),
       told('ntf_1', { reason: 'cover_video_gone' }),
     ];
-    mount({ items, unread: 2 });
+    const { marks } = mount({ items, unread: 2 });
     const panel = await openPanel();
     const [first, video, second, ...rest] = within(panel).getAllByRole('link');
     expect(first?.textContent).toContain('The cover of the video on Ada');
@@ -137,6 +137,10 @@ describe('notifications bell', () => {
     expect(video?.getAttribute('href')).toBe(videoUrl);
     expect(second?.textContent).toContain('no longer on the network');
     expect(rest).toEqual([]);
+    expect(first?.getAttribute('href')).toBe('/posts/post_1');
+    video?.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(video as HTMLElement);
+    await waitFor(() => expect(marks).toEqual([{ ids: ['ntf_2'] }]));
   });
 
   it('renders each kind with its text and link, and marks nothing on open', async () => {

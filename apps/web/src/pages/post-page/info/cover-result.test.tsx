@@ -8,13 +8,15 @@ import { useStopCover } from './cover-result.tsx';
 
 afterEach(cleanup);
 
+const HOUR_MS = 3_600_000;
+const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
 const WAITING = {
   state: 'waiting',
   reason: null,
   waitsFor: 'quota',
   maybeSet: false,
   stopping: false,
-  until: '2026-12-24T10:00:00.000Z',
+  until: inMs(HOUR_MS),
 };
 const STOP = `${WS}/posts/post_1/destinations/dest_1/stop-cover`;
 
@@ -72,7 +74,17 @@ describe('the cover of a live video', () => {
   it('offers no second stop while the last try finishes', async () => {
     mount({ ...WAITING, stopping: true });
     await screen.findByText('Kronaut stops after the try that is under way.');
+    expect(screen.queryByText(/Last try/)).toBeNull();
     expect(stopButton()).toBeNull();
+  });
+
+  it.each([
+    ['is over', -HOUR_MS],
+    ['runs out while the page is open', 1500],
+  ])('promises no more tries when its time %s', async (_, left) => {
+    mount({ ...WAITING, until: inMs(left) });
+    await screen.findByText(/^The time for setting the cover is over/, {}, { timeout: 4000 });
+    expect(screen.queryByText(/It tries until|Last try/)).toBeNull();
   });
 
   it('offers no stop to someone who may not schedule', async () => {

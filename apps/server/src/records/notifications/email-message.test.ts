@@ -93,6 +93,14 @@ describe('buildNotificationEmail', () => {
     expect(build(item).text).not.toContain('Look at the video');
   });
 
+  it("doesn't say to set a cover by hand where the network allows none", () => {
+    const url = 'https://v.example.test/vid-1';
+    const reason = 'cover_not_allowed';
+    const { text } = build({ ...POST, kind: 'cover.not_set', reason, videoUrl: url });
+    expect(text).toContain(enMail.email_video_only({ url }));
+    expect(text).not.toContain('by hand');
+  });
+
   it('omits the excerpt and links the inbox when the post is not visible', () => {
     const email = build({ ...POST, excerpt: null });
     expect(email.text).not.toContain('Ahoj svet');

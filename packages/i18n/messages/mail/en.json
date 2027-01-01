@@ -2,6 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "email_post": "Post: {excerpt}",
   "email_video": "Look at the video. If its cover is missing, you can set it there by hand: {url}",
+  "email_video_only": "Open the video: {url}",
   "email_open": "Open it in Kronaut: {url}",
   "email_footer": "You're getting this email because you belong to the {workspace} workspace in Kronaut.",
   "email_manage": "Choose which emails you get: {url}",

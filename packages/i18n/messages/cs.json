@@ -347,7 +347,7 @@
   "reason_account_out_of_scope": "K tomuto kanálu už nemáte přístup.",
   "reason_cover_time_up": "Kronaut zkoušel nastavit úvodní obrázek 24 hodin a pak přestal.",
   "reason_cover_tries_used": "Kronaut zkusil nastavit úvodní obrázek desetkrát a pak přestal.",
-  "reason_cover_not_allowed": "Síť tomuto kanálu nedovolí nastavit úvodní obrázek. Na YouTube k tomu kanál potřebuje ověřené telefonní číslo.",
+  "reason_cover_not_allowed": "Síť tento úvodní obrázek nepovolila. Na YouTube to bývá tím, že kanál nemá ověřené telefonní číslo.",
   "reason_cover_picture_refused": "Síť obrázek odmítla.",
   "reason_cover_video_failed": "Síť video nedokázala zpracovat, takže si ho nikdo nepustí.",
   "reason_cover_video_rejected": "Síť video zamítla, takže si ho nikdo nepustí.",

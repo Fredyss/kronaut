@@ -1,4 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { decodePublicId, encodePublicId, type PostTypeSpec } from '@kronaut/core';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
@@ -24,6 +27,7 @@ import {
 } from '../../base/http/testing.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
+import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { cronTasks } from '../../infrastructure/jobs/cron-items.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import {
@@ -96,6 +100,7 @@ export let db: Database;
 export let app: Hono;
 export let broker: BrokerClient;
 let brokerDb: Database | undefined;
+let logFolder: string | undefined;
 export let workspaceId: string;
 export let ownerId: string;
 export let ownerAuth: Auth;
@@ -234,6 +239,7 @@ export async function startPosts(
     () => ({}) as HttpClient,
   );
   brokerDb = createDatabase({ connectionString: test.brokerUrl });
+  logFolder = await mkdtemp(join(tmpdir(), 'kronaut-posts-'));
   const instance = createTestInstance({
     db,
     brokerDb,
@@ -244,6 +250,7 @@ export async function startPosts(
     cronTasks: cronTasks(true),
     mailer: testMailer,
     instanceAdmins: ['owner@example.test'],
+    deletionLog: deletionLogIn(logFolder, logger),
     ...(outbound === undefined ? {} : { feedHttp: outbound, shortenerHttp: outbound }),
   });
   ({ app, broker } = instance);
@@ -331,6 +338,8 @@ export async function stopPosts(): Promise<void> {
   await owner?.destroy();
   await brokerDb?.destroy();
   brokerDb = undefined;
+  if (logFolder !== undefined) await rm(logFolder, { recursive: true });
+  logFolder = undefined;
 }
 
 export function publishing(overrides: Partial<PublishDeps> = {}): PublishDeps {
