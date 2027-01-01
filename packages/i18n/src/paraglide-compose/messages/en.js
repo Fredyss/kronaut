@@ -338,7 +338,7 @@ export const compose_cover_chosen = /** @type {(inputs: Compose_Cover_ChosenInpu
 };
 
 export const compose_cover_damaged = /** @type {(inputs: Compose_Cover_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, upload the same image again, choose another cover or remove it.`)
+	return /** @type {LocalizedString} */ (`The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, add the image again, choose another cover or remove it.`)
 };
 
 export const compose_cover_hint = /** @type {(inputs: Compose_Cover_HintInputs) => LocalizedString} */ () => {
@@ -394,7 +394,7 @@ export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInpu
 };
 
 export const compose_cover_replaced = /** @type {(inputs: Compose_Cover_ReplacedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, upload another one.`)
+	return /** @type {LocalizedString} */ (`This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, add the image again.`)
 };
 
 export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
@@ -618,7 +618,7 @@ export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Gro
 };
 
 export const compose_issue_moment_gone = /** @type {(inputs: Compose_Issue_Moment_GoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image for it or add the video again.`)
+	return /** @type {LocalizedString} */ (`The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image, or add the video again and then choose the moment again.`)
 };
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
@@ -868,7 +868,7 @@ export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedIn
 };
 
 export const compose_video_cleared_moment = /** @type {(inputs: Compose_Video_Cleared_MomentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for it. To publish it, add the video again.`)
+	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from every version of the post, or use an image. To publish the draft, add the video again. After that you can choose a moment again.`)
 };
 
 export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
@@ -876,7 +876,7 @@ export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedIn
 };
 
 export const compose_video_damaged_moment = /** @type {(inputs: Compose_Video_Damaged_MomentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of this video is damaged or missing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for it. To publish it, add the video again.`)
+	return /** @type {LocalizedString} */ (`The stored file of this video is damaged or missing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from every version of the post, or use an image. To publish the draft, add the video again. After that you can choose a moment again.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

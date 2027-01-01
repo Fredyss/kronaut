@@ -331,7 +331,7 @@ describe('a cover whose stored file is damaged', () => {
 
   it('is put back in the whole post and leaves no version behind', async () => {
     const { mutations } = await open({ uploaded: { ...IMAGE, id: NEW } });
-    upload(jpeg('harbour.jpg'));
+    addAgain(jpeg('harbour.jpg'));
     expect(screen.getByText(COVER_REPLACED).getAttribute('role')).toBe('status');
     expect(screen.queryByText(COVER_NOTE)).toBeNull();
     expect(screen.queryByText(BEHIND)).toBeNull();
@@ -341,11 +341,37 @@ describe('a cover whose stored file is damaged', () => {
 
   it('can be put back once more when the upload is refused', async () => {
     const { mutations } = await open({ uploaded: { ...IMAGE, id: NEW }, refused: 1 });
-    upload(jpeg('broken.jpg'));
+    addAgain(jpeg('broken.jpg'));
     fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
     await screen.findByText("The cover couldn't be uploaded.");
-    upload(jpeg('harbour.jpg'));
+    addAgain(jpeg('harbour.jpg'));
     expect(await saved(mutations)).toMatchObject(saves(NEW));
+    const uploads = mutations().filter((call) => call.path === MEDIA);
+    expect(uploads.map(({ body }) => (body as { filename: string }).filename)).toEqual([
+      'broken.jpg',
+      'harbour.jpg',
+    ]);
+  });
+
+  it('stays when the file that is added has the wrong type', async () => {
+    await open();
+    addAgain(new File(['x'], 'notes.txt', { type: 'text/plain' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('notes.txt');
+    expect(screen.getByText(COVER_NOTE)).toBeDefined();
+  });
+
+  it('keeps another cover that is chosen for the shared text out of the other versions', async () => {
+    const { mutations } = await open({ uploaded: { ...IMAGE, id: NEW } });
+    addAgain(jpeg('harbour.jpg'));
+    upload(jpeg('other.jpg'));
+    expect(screen.queryByText(COVER_REPLACED)).toBeNull();
+    expect(screen.getByText(BEHIND).textContent).toContain('Ada on Threads');
+    await saved(mutations);
+    const uploads = mutations().filter((call) => call.path === MEDIA);
+    expect(uploads.map(({ body }) => (body as { filename: string }).filename)).toEqual([
+      'other.jpg',
+      'harbour.jpg',
+    ]);
   });
 });
 

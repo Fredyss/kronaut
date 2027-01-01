@@ -17,12 +17,15 @@ export interface VideoSlot {
   readonly setAlt: (altText: string) => void;
   readonly retry: () => void;
   readonly cover: CoverState;
+  // In any version that is saved with this one.
+  readonly hasMoment: boolean;
 }
 
 interface MediaTarget {
   readonly channelId: string | null;
   readonly images: ImagesState;
   readonly video: PickedVideo | null;
+  readonly hasMoment: (videoId: string) => boolean;
   readonly videos: VideosState;
   readonly setVideo: (id: string | null) => void;
   readonly editVideo: (patch: Partial<Pick<PickedVideo, 'altText' | 'cover'>>) => void;
@@ -46,6 +49,7 @@ function slotFor(target: MediaTarget, cover: CoverState): VideoSlot | null {
     setAlt: (value) => editVideo({ altText: value }),
     retry: () => videos.retry(id),
     cover,
+    hasMoment: target.hasMoment(id),
   };
 }
 

@@ -6,6 +6,7 @@ import { VideoCoverImage, type VideoCoverPicture } from '../../../../base/ui/vid
 import { m as composeText } from '../../../../i18n/compose.ts';
 import type { Channel } from '../../../../records/channels/queries.ts';
 import type { Cover, PickedImage } from '../../content/contents.ts';
+import { AgainButton } from '../again-button.tsx';
 import { IMAGE_TYPES } from '../media.ts';
 import { AiField } from '../media-fields.tsx';
 import type { VideoSlot } from '../use-media.ts';
@@ -45,13 +46,23 @@ function ChannelNotes({ channels }: { readonly channels: CoverChannels }) {
   );
 }
 
-function FileNote({ image }: { readonly image: PickedImage }) {
-  if (image.damaged) return <p className="text-sm">{composeText.compose_cover_damaged()}</p>;
-  if (image.replaced !== true) return null;
+interface PutBackProps {
+  readonly image: PickedImage;
+  readonly disabled: boolean;
+  onReplace(file: File): void;
+}
+
+function PutBack({ image, disabled, onReplace }: PutBackProps) {
+  if (!image.damaged && image.replaced !== true) return null;
   return (
-    <p role="status" className="text-sm">
-      {composeText.compose_cover_replaced()}
-    </p>
+    <div className="flex flex-col items-start gap-2 text-sm">
+      {image.damaged ? (
+        <p>{composeText.compose_cover_damaged()}</p>
+      ) : (
+        <p role="status">{composeText.compose_cover_replaced()}</p>
+      )}
+      <AgainButton disabled={disabled} onReplace={onReplace} />
+    </div>
   );
 }
 
@@ -157,7 +168,7 @@ function OpenPanel({ panel, workspaceId, video, onClose }: OpenPanelProps) {
 export function CoverField({ workspaceId, video, channels, disabled }: CoverFieldProps) {
   const titleId = useId();
   const [panel, setPanel] = useState<Panel>(null);
-  const { cover, problem, pickFile, setAi, remove } = video.cover;
+  const { cover, problem, pickFile, putBack, setAi, remove } = video.cover;
   const openers: Openers = {
     moment: useRef<HTMLButtonElement>(null),
     library: useRef<HTMLButtonElement>(null),
@@ -178,8 +189,8 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
           <p className="text-muted-foreground text-xs">{composeText.compose_cover_hint()}</p>
         ) : null}
         <ChannelNotes channels={channels} />
-        {image === null ? null : <FileNote image={image} />}
       </div>
+      {image === null ? null : <PutBack image={image} disabled={disabled} onReplace={putBack} />}
       {cover === null ? null : (
         <VideoCoverImage
           picture={pictureOf(cover)}
