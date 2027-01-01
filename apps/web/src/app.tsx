@@ -38,6 +38,7 @@ export type RouterContext = {
   readonly client: Client;
   readonly openPath: () => string | undefined;
   readonly signOut: () => void;
+  readonly forgetEnded: () => void;
 };
 
 function Root() {
@@ -51,6 +52,9 @@ function Root() {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
+  beforeLoad: ({ context, preload }) => {
+    if (!preload) context.forgetEnded();
+  },
   component: Root,
   notFoundComponent: NotFoundPage,
 });
@@ -263,7 +267,7 @@ function openAnew(href = window.location.href, keepsState = false): void {
 
 export function createApp(client: Client, history?: RouterHistory, loadPage = openAnew) {
   let router: AppRouter | null = null;
-  const { queryClient, signOut } = createSession(client, {
+  const { queryClient, ...session } = createSession(client, {
     toSignIn: (reason) => void router?.navigate({ to: '/login', search: { reason } }),
     loadAnew: ({ href, keepsState }) => {
       // Unsaved work of the session before can't ask to stay.
@@ -272,7 +276,7 @@ export function createApp(client: Client, history?: RouterHistory, loadPage = op
     },
   });
   const openPath = () => router?.state.resolvedLocation?.pathname;
-  router = buildRouter({ queryClient, client, openPath, signOut }, history);
+  router = buildRouter({ queryClient, client, openPath, ...session }, history);
   return { router, queryClient };
 }
 
