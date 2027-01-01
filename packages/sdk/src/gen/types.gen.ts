@@ -5430,7 +5430,7 @@ export type MediaUnkeepResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         previewUrl: string | null;
@@ -5490,7 +5490,7 @@ export type MediaKeepResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
-         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: when it was last read, the file was missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. damaged: an earlier look found the file missing or not what was saved; it is read again before a post is scheduled or published with it, and uploading the same file again puts it back. null until an upload is converted.
          */
         original: 'stored' | 'cleared' | 'damaged' | null;
         previewUrl: string | null;
