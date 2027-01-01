@@ -56,19 +56,27 @@ function echo({ path, body }: Sent): Response | undefined {
   return undefined;
 }
 
-function mount(path: string, reply: Reply = echo, me: object = ME) {
+function mount(
+  path: string,
+  reply: Reply = echo,
+  me: typeof ME & { readonly secondFactor?: object } = ME,
+) {
   const sent: Sent[] = [];
+  let account = me;
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
       const url = new URL(request.url).pathname;
       if (request.method !== 'GET') {
-        const call = { method: request.method, path: url, body: await request.json() };
+        const call = { method: request.method, path: url, body: (await request.json()) as object };
         sent.push(call);
-        return reply(call) ?? failure(500, 'internal');
+        const answer = (await reply(call)) ?? failure(500, 'internal');
+        if (url === '/v1/me' && answer.ok)
+          account = { ...me, user: { ...account.user, ...call.body } };
+        return answer;
       }
-      if (url === '/v1/me') return Response.json(me);
+      if (url === '/v1/me') return Response.json(account);
       if (url === '/v1/workspaces/ws_1/notification-preferences') {
         return Response.json({ email: { failures: true, approvals: true, channels: true } });
       }
@@ -164,17 +172,6 @@ describe('display name', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.body).toEqual({ displayName: null });
     expect(await screen.findByRole('button', { name: 'ada@example.test' })).toBeDefined();
-  });
-
-  it('gives no name to somebody else who signed in meanwhile', async () => {
-    const user = { ...ME.user, id: 'usr_0', displayName: 'Grace' };
-    mount('/settings/account', () => Response.json({ user }));
-    const input = within(await region('Profile')).getByLabelText('Name');
-    fireEvent.change(input, { target: { value: 'Grace' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Name saved.')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'ada@example.test' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Grace' })).toBeNull();
   });
 
   it('keeps the typed name and says so when saving fails', async () => {

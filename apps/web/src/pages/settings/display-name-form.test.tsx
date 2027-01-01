@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
+import { ME_KEY } from '../../base/api/me.ts';
 import { DisplayNameForm } from './display-name-form.tsx';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -27,6 +28,8 @@ it('stays quiet on a 401, which signs the user out', async () => {
     },
   });
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  // As while something holds the page: the account stays, although the session is over.
+  queryClient.setQueryData(ME_KEY, { user: { id: 'usr_1' } });
   render(
     <ApiClientContext.Provider value={client}>
       <QueryClientProvider client={queryClient}>
