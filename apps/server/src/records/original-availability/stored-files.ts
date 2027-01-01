@@ -169,9 +169,10 @@ export async function readStored(
   return read;
 }
 
-// The originals whose file is still wrong. A mark is only a note, so each marked file is read again: a good one loses
-// its mark, and one without a mark is good until a publish says otherwise. Ask before anything locks a channel's queue
-// or a row of these media: an upload and scheduling a post take the storage key first and those after it.
+// The originals whose file is still wrong. A mark is only a note, so each marked file is read again, and one without a
+// mark is good until a publish says otherwise. A good one keeps its mark here: whoever schedules a post must not change a
+// row before they hold all their media. Ask before anything locks a channel's queue or a row of these media: an upload
+// and scheduling a post take the storage key first and those after it.
 export async function stillDamaged(
   trx: TenantDb,
   store: MediaStore,
@@ -188,15 +189,28 @@ export async function stillDamaged(
   // Asked again under the locks: whoever held them may have found a file good or put it back.
   const mediaIds = marked.map(({ id }) => id);
   for (const { id, key, sha256 } of await markedOriginals(trx, { workspaceId, mediaIds })) {
-    const { state } = await store.check(key, sha256);
-    if (state !== 'good') damaged.add(id);
-    else await mark({ workspaceId, kind: 'original', key }, true).execute(trx);
+    if ((await store.check(key, sha256)).state !== 'good') damaged.add(id);
   }
   return damaged;
 }
 
-// The same answer for a request that only shows it. The files are read outside a transaction, so many people who look
-// at one damaged file don't use up the connections to the database.
+async function isGoodAgain(
+  trx: TenantDb,
+  store: MediaStore,
+  workspaceId: string,
+  { id, key }: MarkedOriginal,
+): Promise<boolean> {
+  await lockStorageKeys(trx, [key]);
+  const [file] = await markedOriginals(trx, { workspaceId, mediaIds: [id] });
+  if (file === undefined) return true;
+  if ((await store.check(file.key, file.sha256)).state !== 'good') return false;
+  await mark({ workspaceId, kind: 'original', key: file.key }, true).execute(trx);
+  return true;
+}
+
+// The same answer for a request that only shows it, and here a good file loses its mark. The files are read outside a
+// transaction, so many people who look at one damaged file don't use up the connections to the database. Each good one
+// has a transaction of its own, so nobody waits for a row with another one in hand.
 export async function damagedAmong(
   ctx: Pick<RequestContext, 'tenant'>,
   store: MediaStore,
@@ -206,15 +220,11 @@ export async function damagedAmong(
   }: { readonly workspaceId: string; readonly marked: readonly MarkedOriginal[] },
 ): Promise<ReadonlySet<string>> {
   const damaged = new Set<string>();
-  const good: string[] = [];
-  for (const { id, key, sha256 } of marked) {
-    const { state } = await store.check(key, sha256);
-    if (state === 'good') good.push(id);
-    else damaged.add(id);
+  for (const file of marked) {
+    const { state } = await store.check(file.key, file.sha256);
+    const good =
+      state === 'good' && (await ctx.tenant((trx) => isGoodAgain(trx, store, workspaceId, file)));
+    if (!good) damaged.add(file.id);
   }
-  if (good.length === 0) return damaged;
-  const still = await ctx.tenant((trx) =>
-    stillDamaged(trx, store, { workspaceId, mediaIds: good }),
-  );
-  return new Set([...damaged, ...still]);
+  return damaged;
 }

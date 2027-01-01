@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type FileCheck, type MediaStore, storageKey } from '@kronaut/media';
@@ -84,6 +85,26 @@ function answering(...answers: readonly FileCheck[]) {
   return { spy, using: { ...deps, store: { ...fixture.store, check: spy } } };
 }
 
+async function markedImage() {
+  const { assetId, key } = await storedImage();
+  await fixture.store.delete(key);
+  await look([assetId]);
+  const ref = { workspaceId, mediaIds: [assetId] };
+  const files = await db.withTenant(workspaceId, SYSTEM, (trx) => markedOriginals(trx, ref));
+  return { assetId, key, marked: files };
+}
+
+async function goodAgain() {
+  const image = await markedImage();
+  await putBack(image.key);
+  return image;
+}
+
+const changing = (assetId: string) => (trx: TenantDb) =>
+  sql`select 1 from media_assets where id = ${assetId} for no key update`.execute(trx);
+
+const tenant = <T>(work: (trx: TenantDb) => Promise<T>) => db.withTenant(workspaceId, SYSTEM, work);
+
 describe('the originals of a post', () => {
   it('are good and stay unmarked while their files are what the rows say', async () => {
     const { assetId } = await storedImage();
@@ -159,11 +180,21 @@ describe('a mark', () => {
         stillDamaged(trx, using.store, { workspaceId, mediaIds }),
       );
     expect(await ask()).toEqual(new Set([still.assetId]));
-    expect(await marked(back.assetId)).toBeNull();
     expect(await marked(still.assetId)).toBeInstanceOf(Date);
     expect(spy.mock.calls.map(([key]) => key).sort()).toEqual([back.key, still.key].sort());
-    expect(await ask()).toEqual(new Set([still.assetId]));
-    expect(spy).toHaveBeenCalledTimes(3);
+  });
+
+  it('is left alone by whoever schedules a post, who never waits for the row', async () => {
+    const { assetId, marked: files } = await goodAgain();
+    const answer = await owner.withActor(SYSTEM, async (trx) => {
+      await changing(assetId)(trx);
+      const asked = db.withTenant(workspaceId, SYSTEM, (post) =>
+        stillDamaged(post, fixture.store, { workspaceId, mediaIds: files.map(({ id }) => id) }),
+      );
+      return await Promise.race([asked, setTimeout(5_000)]);
+    });
+    expect(answer).toEqual(new Set());
+    expect(await marked(assetId)).toBeInstanceOf(Date);
   });
 });
 
@@ -198,15 +229,6 @@ describe('the bytes of a stored file', () => {
 });
 
 describe('a damaged file that many people look at', () => {
-  async function markedImage() {
-    const { assetId, key } = await storedImage();
-    await fixture.store.delete(key);
-    await look([assetId]);
-    const ref = { workspaceId, mediaIds: [assetId] };
-    const files = await db.withTenant(workspaceId, SYSTEM, (trx) => markedOriginals(trx, ref));
-    return { assetId, key, marked: files };
-  }
-
   it('is read outside a transaction while it is damaged', async () => {
     const { assetId, marked } = await markedImage();
     const tenant = vi.fn();
@@ -216,11 +238,8 @@ describe('a damaged file that many people look at', () => {
   });
 
   it('loses its mark once it is good, and is then read by one of them only', async () => {
-    const { assetId, key, marked: files } = await markedImage();
-    await putBack(key);
+    const { assetId, key, marked: files } = await goodAgain();
     const { using, spy } = answering();
-    const tenant = <T>(work: (trx: TenantDb) => Promise<T>) =>
-      db.withTenant(workspaceId, SYSTEM, work);
     const ask = () => damagedAmong({ tenant }, using.store, { workspaceId, marked: files });
     const answers = await whileHeld(
       owner,
@@ -231,6 +250,26 @@ describe('a damaged file that many people look at', () => {
     expect(answers).toEqual([new Set(), new Set(), new Set()]);
     expect(await marked(assetId)).toBeNull();
     expect(spy).toHaveBeenCalledTimes(4);
+  });
+
+  it('is done before the next one is waited for', async () => {
+    const [one, two] = [await goodAgain(), await goodAgain()];
+    let first: Date | null | undefined;
+    const answer = await whileHeld(
+      owner,
+      changing(two.assetId),
+      () =>
+        damagedAmong({ tenant }, fixture.store, {
+          workspaceId,
+          marked: [...one.marked, ...two.marked],
+        }),
+      async () => {
+        first = await marked(one.assetId);
+      },
+    );
+    expect(first).toBeNull();
+    expect(answer).toEqual(new Set());
+    expect(await marked(two.assetId)).toBeNull();
   });
 });
 

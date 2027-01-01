@@ -1,3 +1,5 @@
+import { decodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -92,6 +94,28 @@ describe('destinations.needs_action', () => {
       standingApprovalId: null,
       updatedAt: expect.any(String),
     });
+  });
+
+  it('names the channel as it is called now when the name on the post was deleted', async () => {
+    await clearInbox();
+    const post = await postIn('blocked', { accountId: accountA });
+    const rename = (display_name: string) => (trx: TenantDb) =>
+      trx
+        .updateTable('social_accounts')
+        .set({ display_name })
+        .where('id', '=', decodePublicId('socialAccount', accountA) ?? '')
+        .execute();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ account_label: '' })
+        .where('id', '=', decodePublicId('destination', post.publicId) ?? '')
+        .execute(),
+    );
+    expect((await needsAction()).items[0]).toMatchObject({ accountLabel: 'Account A' });
+    await owner.withActor(SYSTEM, rename(''));
+    expect((await needsAction()).items[0]).toMatchObject({ accountLabel: '' });
+    await owner.withActor(SYSTEM, rename('Account A'));
   });
 
   it('respects the limit and reports the total', async () => {

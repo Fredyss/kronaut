@@ -1,21 +1,26 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { storageKey } from '@kronaut/media';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { eraseDeletedPosts } from '../../../flow/posts/draft/erase-deleted.ts';
 import type { ResolvedItem } from '../../../flow/posts/draft/items.ts';
 import { insertVariant } from '../../../flow/posts/draft/variants.ts';
-import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
+import {
+  lockStorageKeys,
+  removeIfUnreferenced,
+} from '../../../records/original-availability/key-lock.ts';
 import { collectMedia } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { createStaging } from '../staging.ts';
+import { addVideo } from '../testing/clip.ts';
 import {
   asUser,
   MEDIA_BASE,
@@ -25,8 +30,10 @@ import {
   type Tenant,
   uuidOf,
 } from '../testing/db.ts';
+import { noisyPng } from '../testing/noisy-png.ts';
+import { oneAfterAnother, sharing } from '../testing/one-after-another.ts';
 import { jpegFixture, pngFixture } from '../testing.ts';
-import { finishMedia, StoredObjectMissing } from '../video/process-finish.ts';
+import { finishMedia, finishPutBack, StoredObjectMissing } from '../video/process-finish.ts';
 import { mediaClearAiRoute, mediaListRoute, mediaUsageRoute } from './library-routes.ts';
 
 let test: TestDatabase;
@@ -332,5 +339,69 @@ describe('media library', () => {
     };
     const job = { workspaceId: a.workspaceId, id };
     await expect(finishMedia(fx, job, video)).rejects.toBeInstanceOf(StoredObjectMissing);
+  });
+});
+
+describe('a file that a post is being written with', () => {
+  const photo = () => noisyPng({ width: 16, height: 16, bits: 8, kind: 'gray' });
+
+  const rowOf = (trx: TenantDb, asset: { id: string }) =>
+    trx.selectFrom('media_assets').select('id').where('id', '=', uuidOf(asset));
+
+  it.each([
+    ['gets another alt text', 'PATCH', '', { altText: 'Harbour' }],
+    ['gets the AI label', 'POST', '/ai-generated', undefined],
+    ['loses the AI label', 'DELETE', '/ai-generated', undefined],
+  ] as const)('%s without waiting for the post', async (_name, method, path, body) => {
+    const asset = await fx.ingest(a, photo(), undefined, method === 'DELETE');
+    const status = await tenant(async (post) => {
+      await rowOf(post, asset).forKeyShare().execute();
+      const request = fx.call(a, method, `media/${asset.id}${path}`, {
+        key: randomUUID(),
+        ...(body === undefined ? {} : { body }),
+      });
+      return await Promise.race([request.then((response) => response.status), setTimeout(5_000)]);
+    });
+    expect(status).toBe(200);
+  });
+
+  it('is deleted by one request at a time, which has its key before its row', async () => {
+    const asset = await fx.ingest(a, photo());
+    const key = await keyOf(asset);
+    const [removed] = await tenant(async (other) => {
+      await lockStorageKeys(other, [key]);
+      const request = remove(asset);
+      await vi.waitFor(async () => {
+        const { rows } = await sql`select 1 from pg_locks where not granted`.execute(other);
+        expect(rows).toHaveLength(1);
+      }, 5000);
+      expect(await rowOf(other, asset).forUpdate().skipLocked().execute()).toHaveLength(1);
+      return [request];
+    });
+    expect((await removed)?.status).toBe(204);
+  });
+
+  it('can be a video that is uploaded again while a delete of it waits', async () => {
+    const video = await addVideo(fx, Buffer.from('a clip'));
+    const key = await keyOf({ id: video });
+    const { id } = await tenant((trx) =>
+      trx
+        .insertInto('media_assets')
+        .values({
+          ...{ workspace_id: a.workspaceId, kind: 'video', state: 'processing' },
+          storage_key: randomBytes(32).toString('hex'),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow(),
+    );
+    const media = [video, encodePublicId('media', id)].map((mediaId) => ({ mediaId }));
+    const body = { items: [{ doc: { type: 'doc', content: [{ type: 'paragraph' }] }, media }] };
+    const outcomes = await oneAfterAnother<string | number>(fx, sharing(uuidOf({ id: video })), [
+      async () => (await remove({ id: video })).status,
+      () => finishPutBack(fx, { workspaceId: a.workspaceId, id }, key),
+      async () => (await fx.call(a, 'POST', 'posts', { key: randomUUID(), body })).status,
+    ]);
+    // The post is refused, because the upload isn't ready, but it has both files until then.
+    expect(outcomes).toEqual([204, 'duplicate', 422]);
   });
 });
