@@ -195,7 +195,6 @@ async function write(
   if (moved !== null) return moved;
   let post = await saveTags(s, await ensureDraft(s, next, accounts), input, accounts);
   if (when.mode === 'draft') return post;
-  const posted = savedTargets(post);
   try {
     if (s.stale) post = await refresh(s, post);
     if (s.draft !== null) s.draft.post = post;
@@ -205,7 +204,11 @@ async function write(
     return data;
   } catch (error) {
     if (isStaleVersion(error) && !s.opened) s.stale = true;
-    throw new SubmitError(input.request === null ? 'schedule' : 'request', error, posted);
+    throw new SubmitError(
+      input.request === null ? 'schedule' : 'request',
+      error,
+      savedTargets(post),
+    );
   }
 }
 
