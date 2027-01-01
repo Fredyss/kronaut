@@ -99,13 +99,14 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
   it('says nothing to the next person after signing out', async () => {
     await removeUntil(never);
     await reload();
-    const { history } = openPage('/', {
+    const { loadPage } = openPage('/', {
       ...{ factor: APP, replies: { logout: () => new Response(null, { status: 204 }) } },
     });
     await click('Ada');
     await click('Sign out');
-    await screen.findByRole('heading', { name: 'Sign in' });
-    await act(async () => history.push('/settings/account'));
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login', false));
+    await reload();
+    openPage('/settings/account', { factor: APP });
     await screen.findByRole('button', { name: 'Make new codes' });
     expect(screen.queryByRole('alert')).toBeNull();
   });

@@ -4,6 +4,8 @@ const KEEP_DAILY = 7;
 const KEEP_WEEKLY = 4;
 
 const ARCHIVE = /^kronaut-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.age$/;
+const ARCHIVE_SUFFIX = '.age';
+const LIST_SUFFIX = '.media';
 const PARTIAL_SUFFIX = '.partial';
 const MAX_AGE = { hours: 24 } as const;
 
@@ -48,6 +50,37 @@ export function parseArchiveName(name: string): Temporal.Instant | null {
   }
 }
 
+export function listNameOf(archive: string): string {
+  return `${archive.slice(0, -ARCHIVE_SUFFIX.length)}${LIST_SUFFIX}`;
+}
+
+function archiveOfList(name: string): string | null {
+  if (!name.endsWith(LIST_SUFFIX)) return null;
+  const archive = `${name.slice(0, -LIST_SUFFIX.length)}${ARCHIVE_SUFFIX}`;
+  return parseArchiveName(archive) === null ? null : archive;
+}
+
+// One from a wrong clock stays the newest for good, so those of the future come last.
+export function listsNewestFirst(names: readonly string[], now: Temporal.Instant): string[] {
+  const archives = archivesNewestFirst(names.flatMap((name) => archiveOfList(name) ?? []));
+  const isPast = ({ at }: Archive) => Temporal.Instant.compare(at, now) <= 0;
+  return [...archives.filter(isPast), ...archives.filter((archive) => !isPast(archive))].map(
+    ({ name }) => listNameOf(name),
+  );
+}
+
+export function madeAt(list: string): Temporal.Instant | null {
+  const archive = archiveOfList(list);
+  return archive === null ? null : parseArchiveName(archive);
+}
+
+function listsWithout(names: readonly string[], kept: ReadonlySet<string>): string[] {
+  return names.filter((name) => {
+    const archive = archiveOfList(name);
+    return archive !== null && !kept.has(archive);
+  });
+}
+
 function archivesNewestFirst(names: readonly string[]): Archive[] {
   return names
     .flatMap((name) => {
@@ -57,14 +90,22 @@ function archivesNewestFirst(names: readonly string[]): Archive[] {
     .sort((a, b) => Temporal.Instant.compare(b.at, a.at));
 }
 
+// A backup made by hand while a run is on has a date slightly ahead, so only more than a day counts.
+export function fromFuture(names: readonly string[], now: Temporal.Instant): string[] {
+  return archivesNewestFirst(names)
+    .filter(({ at }) => olderThanMaxAge(now, at))
+    .map(({ name }) => name);
+}
+
 function olderThanMaxAge(at: Temporal.Instant, now: Temporal.Instant): boolean {
   return Temporal.Instant.compare(at.add(MAX_AGE), now) < 0;
 }
 
-function isStalePartial(name: string, now: Temporal.Instant): boolean {
-  if (!name.endsWith(PARTIAL_SUFFIX)) return false;
-  const at = parseArchiveName(name.slice(0, -PARTIAL_SUFFIX.length));
-  return at !== null && olderThanMaxAge(at, now);
+export function isPartialArchive(name: string): boolean {
+  return (
+    name.endsWith(PARTIAL_SUFFIX) &&
+    parseArchiveName(name.slice(0, -PARTIAL_SUFFIX.length)) !== null
+  );
 }
 
 function utcDay(at: Temporal.Instant): string {
@@ -102,7 +143,7 @@ function pickWeekly(archives: readonly Archive[], kept: Set<string>): void {
   }
 }
 
-export function planRotation(names: readonly string[], now: Temporal.Instant): RotationPlan {
+export function planRotation(names: readonly string[]): RotationPlan {
   const archives = archivesNewestFirst(names);
   const kept = new Set<string>();
   pickDaily(archives, kept);
@@ -111,7 +152,7 @@ export function planRotation(names: readonly string[], now: Temporal.Instant): R
     keep: archives.filter((archive) => kept.has(archive.name)).map((archive) => archive.name),
     remove: [
       ...archives.filter((archive) => !kept.has(archive.name)).map((archive) => archive.name),
-      ...names.filter((name) => isStalePartial(name, now)),
+      ...listsWithout(names, kept),
     ],
   };
 }
