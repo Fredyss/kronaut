@@ -41,7 +41,7 @@ function BrandSelect({ workspaceId, channel }: { workspaceId: string; channel: C
       value={value ?? ''}
       disabled={save.isPending}
       onChange={(event) => save.mutate(event.currentTarget.value || null)}
-      className="w-fit"
+      className="w-fit max-w-full"
     >
       <option value="">{m.brand_none()}</option>
       {brands.map((brand) => (
