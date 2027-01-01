@@ -52,11 +52,12 @@ INSERT INTO expected_app VALUES
   ('meta_lifecycle_requests', 'INSERT,SELECT,UPDATE(completed_at),UPDATE(matched),UPDATE(subject_id)'),
   ('organizations', 'SELECT,UPDATE(name)'),
   ('provider_app_incidents', 'INSERT,SELECT,UPDATE'),
-  ('provider_app_keys', 'SELECT'),
-  ('provider_apps', 'INSERT,SELECT,UPDATE(bot_token_ciphertext),UPDATE(bot_token_kek_version),'
-                    'UPDATE(bot_token_nonce),UPDATE(bot_token_wrapped_dek),UPDATE(bot_username),'
-                    'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
-                    'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),UPDATE(status)'),
+  ('provider_app_keys', 'SELECT(alg),SELECT(created_at),SELECT(id),SELECT(kid),SELECT(provider_app_id),'
+                       'SELECT(public_jwk),SELECT(status),SELECT(updated_at)'),
+  ('provider_apps', 'SELECT(bot_username),SELECT(client_id),SELECT(created_at),SELECT(has_bot_token),'
+                   'SELECT(has_client_secret),SELECT(id),SELECT(instance_host),SELECT(last_verified_at),'
+                   'SELECT(provider),SELECT(redirect_uri),SELECT(review_state),SELECT(status),SELECT(updated_at),'
+                   'SELECT(workspace_id)'),
   ('rate_buckets', 'INSERT,SELECT,UPDATE'),
   ('security_events', 'INSERT,SELECT'),
   ('sessions', 'DELETE,INSERT,SELECT,UPDATE(enrol_until),UPDATE(idle_expires_at),UPDATE(opened_with),'
@@ -74,6 +75,21 @@ INSERT INTO expected_app VALUES
   ('worker_heartbeats', 'INSERT,SELECT,UPDATE'),
   ('workspaces', 'SELECT,UPDATE(default_language),UPDATE(deletion_requested_at),UPDATE(name),'
                  'UPDATE(slug),UPDATE(timezone)');
+CREATE TEMP TABLE expected_guarded (relname name, privs text);
+INSERT INTO expected_guarded VALUES
+  ('account_credentials', 'SELECT(access_expires_at),SELECT(client_key_id),SELECT(created_at),SELECT(granted_scopes),'
+                         'SELECT(id),SELECT(kind),SELECT(refresh_expires_at),SELECT(refresh_lease_owner),'
+                         'SELECT(refresh_lease_until),SELECT(social_account_id),SELECT(updated_at),SELECT(version),'
+                         'SELECT(workspace_id)'),
+  ('link_shorteners', 'SELECT(base_url),SELECT(created_at),SELECT(domain),SELECT(id),SELECT(provider),'
+                     'SELECT(updated_at),SELECT(workspace_id)'),
+  ('short_links', 'SELECT'),
+  ('social_accounts', 'SELECT,UPDATE(brand_id),UPDATE(location_id),UPDATE(saved_text_id),UPDATE(shorten_links)'),
+  ('webhook_endpoints', 'SELECT(consecutive_failures),SELECT(created_at),SELECT(created_by_user_id),SELECT(description),'
+                       'SELECT(disabled_reason),SELECT(enabled),SELECT(events),SELECT(failing_since),SELECT(id),'
+                       'SELECT(paused_at),SELECT(previous_secret_expires_at),SELECT(updated_at),SELECT(url),'
+                       'SELECT(workspace_id),UPDATE(consecutive_failures),UPDATE(description),UPDATE(disabled_reason),'
+                       'UPDATE(enabled),UPDATE(events),UPDATE(failing_since),UPDATE(paused_at),UPDATE(updated_at)');
 CREATE TEMP TABLE expected_operator (relname name, privs text);
 INSERT INTO expected_operator VALUES
   ('cron_runs', 'SELECT'),
@@ -91,6 +107,10 @@ SELECT pg_temp.must('TEN-04 app grant on ' || coalesce(g.relname, e.relname) || 
                     || ', expected ' || coalesce(e.privs, ''), false)
   FROM pg_temp.grants('kronaut_app') g FULL JOIN expected_app e USING (relname)
  WHERE coalesce(g.privs, '') <> coalesce(e.privs, '');
+SELECT pg_temp.must('TEN-04 app grant on ' || e.relname || ': got ' || coalesce(g.privs, '') || ', expected ' || e.privs,
+                    false)
+  FROM pg_temp.table_grants('kronaut_app') g RIGHT JOIN expected_guarded e USING (relname)
+ WHERE coalesce(g.privs, '') <> e.privs;
 SELECT pg_temp.must('TEN-04 operator grant on ' || coalesce(g.relname, e.relname) || ': got ' || coalesce(g.privs, '')
                     || ', expected ' || coalesce(e.privs, ''), false)
   FROM pg_temp.grants('kronaut_operator') g FULL JOIN expected_operator e USING (relname)
@@ -323,18 +343,6 @@ SELECT pg_temp.must('TEN-04 rss_items: tenant policy, app may read and write',
   AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
          FROM pg_class c, aclexplode(c.relacl) a
         WHERE c.oid = 'rss_items'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
-SELECT pg_temp.must('TEN-04 link_shorteners: tenant policy, app may read and write',
-  (SELECT relrowsecurity FROM pg_class WHERE oid = 'link_shorteners'::regclass)
-  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'link_shorteners'::regclass AND polname = 'tenant_isolation')
-  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
-         FROM pg_class c, aclexplode(c.relacl) a
-        WHERE c.oid = 'link_shorteners'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
-SELECT pg_temp.must('TEN-04 short_links: tenant policy, app may read and write',
-  (SELECT relrowsecurity FROM pg_class WHERE oid = 'short_links'::regclass)
-  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'short_links'::regclass AND polname = 'tenant_isolation')
-  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
-         FROM pg_class c, aclexplode(c.relacl) a
-        WHERE c.oid = 'short_links'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
 SELECT pg_temp.must('TEN-04 post_tags: tenant policy, app may only read, insert and delete',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'post_tags'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'post_tags'::regclass AND polname = 'tenant_isolation')
@@ -739,7 +747,8 @@ SELECT pg_temp.must_fail('AR-01 cannot replace provider app credentials',
 SELECT pg_temp.must_fail('AR-01 cannot read deletion receipts', $$SELECT * FROM deletion_receipts$$, '42501');
 SELECT pg_temp.must_fail('TEN-04 app cannot shadow a table with a temporary one',
   $$CREATE TEMP TABLE workspaces (id uuid, organization_id uuid)$$, '42501');
-INSERT INTO provider_apps (provider, instance_host, client_id) VALUES ('mastodon', 'social.example', 'z');
+SELECT pg_temp.must_fail('AR-01 cannot register a server app',
+  $$INSERT INTO provider_apps (provider, instance_host, client_id) VALUES ('mastodon', 'social.example', 'z')$$, '42501');
 
 SELECT pg_temp.must('AR-01 workspaces: only current', (SELECT array_agg(id) FROM workspaces) = ARRAY[:B1]::uuid[]);
 SELECT pg_temp.must('AR-01 organizations: only current', (SELECT array_agg(id) FROM organizations) = ARRAY[:A1]::uuid[]);

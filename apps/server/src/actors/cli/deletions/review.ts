@@ -1,16 +1,16 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { deleteAfter, isOpen } from '../../base/workspaces/open.ts';
-import type { LogHead } from '../../infrastructure/deletion-log/log.ts';
+import { deleteAfter, isOpen } from '../../../base/workspaces/open.ts';
+import type { LogHead } from '../../../infrastructure/deletion-log/log.ts';
 import type {
   LoggedDeletion,
   LoggedErasure,
   LoggedWipe,
   ReadLogs,
-} from '../../infrastructure/deletion-log/read.ts';
-import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
-import { type ChannelBack, channelsBack } from './deleted-channels.ts';
+} from '../../../infrastructure/deletion-log/read.ts';
+import { isErasedAddress } from '../../../infrastructure/review-link/erased.ts';
+import { type ChannelBack, channelsBack } from './channels.ts';
 
 export interface Receipt {
   readonly kind: string;

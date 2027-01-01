@@ -101,7 +101,10 @@ async function handledBefore(
 }
 
 // Counted from the audit log, also after an earlier call for the same request, so a lost answer changes no number.
-async function changedBy(trx: TenantDb, { workspaceId, requestId }: Input): Promise<number> {
+async function changedBy(
+  trx: TenantDb,
+  { workspaceId, requestId }: Step['request'],
+): Promise<number> {
   const { changed } = await trx
     .selectFrom('audit_events')
     .select(sql<number>`count(distinct resource_id)::integer`.as('changed'))
@@ -145,11 +148,11 @@ export async function emptyChannel(
         .where('id', '=', request.accountId)
         .forNoKeyUpdate()
         .executeTakeFirst();
-      if (account === undefined) return {};
+      if (account === undefined) return { changed: 0 };
       if (!takesMetaCallbacks(account.provider)) throw new InvalidRequest('not a network of Meta');
       const handled = await handledBefore(trx, request);
       if (!handled.has(account.id)) await deleteData({ trx, request, account, operator: true });
-      return {};
+      return { changed: await changedBy(trx, request) };
     }),
   );
 }

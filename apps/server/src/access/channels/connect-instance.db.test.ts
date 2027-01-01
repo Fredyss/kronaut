@@ -17,6 +17,7 @@ import {
   asOwner,
   BASE,
   broker,
+  brokerDb,
   CANARY,
   CODE,
   connectedId,
@@ -118,7 +119,7 @@ async function callback(state: string, server = `/${HOST}`): Promise<URL> {
 }
 
 function apps(host = HOST) {
-  return db.withActor(SYSTEM, (trx) =>
+  return brokerDb.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('provider_apps')
       .select(['id', 'client_id', 'status', 'instance_host'])
@@ -201,7 +202,7 @@ describe('instance-scoped connect start', () => {
 
   it('does not reuse an app registered for another callback', async () => {
     const stale = 'stale.example.org';
-    await db.withActor(SYSTEM, (trx) =>
+    await brokerDb.withActor(SYSTEM, (trx) =>
       trx
         .insertInto('provider_apps')
         .values({

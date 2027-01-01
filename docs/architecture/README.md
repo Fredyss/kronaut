@@ -7,7 +7,7 @@ Kronaut is a self-hostable social media scheduler: plan, approve and publish pos
 | Target | Budget |
 |---|---|
 | Containers | 6 (app, broker, media, postgres, cloudflared, backup) |
-| Idle RAM | < 250 MB total |
+| Idle RAM | < 510 MB total, measured without `cloudflared` |
 | Cold start | < 5 s |
 | Prod transitive deps | < 200 (CI-gated) |
 | Env vars | < 25, validated at boot |

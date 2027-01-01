@@ -21,7 +21,7 @@ import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { importArchive } from './backup/import.ts';
 import { spawnPgTools } from './backup/pg-tools.ts';
 import { runBackup } from './backup/run.ts';
-import { reviewDeletions } from './deletions.ts';
+import { reviewDeletions } from './deletions/review.ts';
 import { CommandError } from './errors.ts';
 import { release, restoreComplete } from './instance.ts';
 import { dockerLauncher, psql } from './testing.ts';

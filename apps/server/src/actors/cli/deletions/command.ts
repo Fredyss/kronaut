@@ -1,12 +1,12 @@
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
-import { DELETIONS_FILE } from '../../infrastructure/deletion-log/lines.ts';
-import { deletionLogIn, type LogHead } from '../../infrastructure/deletion-log/log.ts';
-import { logExists, type ReadLogs, readLog } from '../../infrastructure/deletion-log/read.ts';
-import { dataDir, locale, messages, stderrLogger, withDatabase } from './context.ts';
-import { type DeletionsReview, reviewDeletions } from './deletions.ts';
-import { CommandError, UsageError } from './errors.ts';
-import { moment } from './format.ts';
+import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
+import { deletionLogIn, type LogHead } from '../../../infrastructure/deletion-log/log.ts';
+import { logExists, type ReadLogs, readLog } from '../../../infrastructure/deletion-log/read.ts';
+import { dataDir, locale, messages, stderrLogger, withDatabase } from '../context.ts';
+import { CommandError, UsageError } from '../errors.ts';
+import { moment, section } from '../format.ts';
+import { type DeletionsReview, reviewDeletions } from './review.ts';
 
 type Logs = ReadLogs & { readonly live: LogHead | null };
 
@@ -38,11 +38,6 @@ function sinceOf(value: string | undefined): Temporal.Instant | null {
   } catch {
     throw new UsageError((m) => m.deletions_since_invalid({}));
   }
-}
-
-function section(title: string, lines: readonly string[]): string {
-  const shown = lines.length === 0 ? [messages.deletions_none({})] : lines;
-  return [title, ...shown.map((line) => `  ${line}`)].join('\n');
 }
 
 function noted(line: string, note: string | null): string {

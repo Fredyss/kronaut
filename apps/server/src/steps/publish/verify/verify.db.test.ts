@@ -7,9 +7,9 @@ import { reapLeases, reconcile } from '../sweeps.ts';
 import {
   audits,
   CLI,
-  db,
   deps,
   fake,
+  fixture,
   keyring,
   owner,
   publish,
@@ -255,7 +255,7 @@ describe('verifier', () => {
 
   it('leaves the account alone when one of its credentials was rotated after the attempt', async () => {
     const seeded = await seed();
-    await db.withTenant(workspaceId, SYSTEM, (trx) =>
+    await fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
       saveCredential(trx, keyring, {
         workspaceId,
         socialAccountId: seeded.accountId,

@@ -6,7 +6,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   app,
-  asOwner,
+  asBroker,
   BASE,
   CODE,
   keyDeps,
@@ -97,7 +97,7 @@ async function stateOf(provider: string, link: string): Promise<string> {
 const pushedStates: string[] = [];
 
 function saved(provider: string) {
-  return asOwner(async (trx) => {
+  return asBroker(async (trx) => {
     const rows = await trx
       .selectFrom('social_accounts as a')
       .innerJoin('account_credentials as c', 'c.social_account_id', 'a.id')

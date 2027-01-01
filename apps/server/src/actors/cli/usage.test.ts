@@ -17,6 +17,7 @@ const EN_USAGE = `usage:
   kronaut workspace undo-deletion <workspace-id> [--yes]
   kronaut channel delete-data <workspace-id> <channel-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
+  kronaut broker-review
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
@@ -54,6 +55,7 @@ const SK_USAGE = `použitie:
   kronaut workspace undo-deletion <workspace-id> [--yes]
   kronaut channel delete-data <workspace-id> <channel-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
+  kronaut broker-review
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>

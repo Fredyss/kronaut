@@ -9,10 +9,10 @@ import {
   accountB,
   app,
   BASE,
+  brokerDb,
   CLI,
   call,
   create,
-  db,
   draft,
   errorOf,
   inMinutes,
@@ -287,7 +287,7 @@ describe('mcp tools', () => {
 
   it('SEC-01: no credential or key reaches MCP output', async () => {
     const canary = `CANARY_${randomBytes(12).toString('hex')}`;
-    await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, (trx) =>
+    await brokerDb.withTenant(workspaceId, { kind: 'user', id: ownerId }, (trx) =>
       saveCredential(trx, keyring, {
         workspaceId,
         socialAccountId: decodePublicId('socialAccount', accountA) ?? '',

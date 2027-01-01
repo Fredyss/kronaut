@@ -1,8 +1,8 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { DATA_DELETED, DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
-import type { LoggedWipe } from '../../infrastructure/deletion-log/read.ts';
+import { DATA_DELETED, DATA_DELETION_REQUESTED } from '../../../access/channels/retention-rules.ts';
+import type { LoggedWipe } from '../../../infrastructure/deletion-log/read.ts';
 
 export interface ChannelBack {
   readonly workspaceId: string;
