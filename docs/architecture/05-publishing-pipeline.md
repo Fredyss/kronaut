@@ -275,7 +275,7 @@ YouTube takes a cover only once the video is live. The video then decides whethe
 
 **Start.** The broker reads the cover's file right before the public step, so a damaged one stops the post while nothing is public. The transaction that records the video as live, after a send or a check, also inserts the row with the state `waiting`. `sent_at` is the `opened_at` of the video's [send record](#send-record), so a video that is found late gets no extra time.
 
-A cover that the network's limits no longer allow when the post is due doesn't keep the video back. It is never sent: its row starts as `not_set` with the reason `picture_refused`, and people are told. A new post with such a cover is still refused when it is scheduled.
+A cover that the network's limits no longer allow when the post is due doesn't keep the video back. The broker sends the video without it, so neither its file nor its AI label counts, and never sends the picture: its row starts as `not_set` with the reason `picture_refused`, and people are told. A new post with such a cover is still refused when it is scheduled.
 
 **Each minute** the `video_covers` cron task looks at every open cover, not only the due ones, and does nothing while publishing is paused. Under the post's lock it first ends a cover that may no longer be set. For a due one it calls the broker's `publish.cover`, at most 4 at a time.
 

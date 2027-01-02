@@ -5700,7 +5700,7 @@ export const reason_cover_not_allowed = /** @type {((inputs?: Reason_Cover_Not_A
 /**
 * | output |
 * | --- |
-* | "The network refused the picture." |
+* | "The network doesn't accept this picture." |
 *
 * @param {Reason_Cover_Picture_RefusedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -1923,7 +1923,7 @@ export const reason_cover_not_allowed = /** @type {(inputs: Reason_Cover_Not_All
 };
 
 export const reason_cover_picture_refused = /** @type {(inputs: Reason_Cover_Picture_RefusedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Síť obrázek odmítla.`)
+	return /** @type {LocalizedString} */ (`Síť tento obrázek nepřijímá.`)
 };
 
 export const reason_cover_restored = /** @type {(inputs: Reason_Cover_RestoredInputs) => LocalizedString} */ () => {

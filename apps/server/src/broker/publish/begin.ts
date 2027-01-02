@@ -7,6 +7,7 @@ import {
   type ProviderCall,
 } from '../../infrastructure/credentials/provider-call.ts';
 import { standingOf } from '../../records/sends/standing.ts';
+import { withoutRefusedCover } from '../../records/video-covers/limits.ts';
 import { anchorOf } from '../../steps/publish/chain.ts';
 import { type Content, readContent } from './content.ts';
 import type { PublishRunDeps } from './deps.ts';
@@ -219,7 +220,7 @@ async function beginIn(
     attemptId: input.attemptId,
     attemptNo: checked.attemptNo,
     content,
-    item: { ...item, text: ready.text },
+    item: { ...withoutRefusedCover(content.postType, item), text: ready.text },
     chain: sentBefore(parts, item.position),
     state: ready.state,
     accountId: account.id,

@@ -1,7 +1,8 @@
-import type { PostTypeSpec } from '@kronaut/core';
+import type { CoverRef, PostTypeSpec } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { type CoverKey, setsCoverLater } from '../../../records/video-covers/covers.ts';
+import { takesCover } from '../../../records/video-covers/limits.ts';
 
 // In the transaction that records the video as live, so no live video is without its cover's row. A video that is sent
 // once more starts again; the same send recorded twice changes nothing. A picture that the network doesn't take, by rules
@@ -11,8 +12,17 @@ export async function coverBorn(
   { workspaceId, destinationId, position }: CoverKey & { readonly position: number },
   postType: PostTypeSpec,
 ): Promise<void> {
-  const limits = postType.media.video?.cover;
-  if (position !== 0 || limits === undefined || !setsCoverLater(postType)) return;
+  if (position !== 0 || !setsCoverLater(postType)) return;
+  const video = await trx
+    .selectFrom('destination_sends')
+    .select(sql<CoverRef | null>`media #> '{0,cover}'`.as('cover'))
+    .where('workspace_id', '=', workspaceId)
+    .where('destination_id', '=', destinationId)
+    .where('position', '=', 0)
+    .where('state', '=', 'confirmed')
+    .executeTakeFirst();
+  if (video === undefined || video.cover === null) return;
+  const refused = !takesCover(postType, video.cover);
   await sql`
     insert into destination_covers as c
            (workspace_id, destination_id, send_id, sent_at, state, reason, doubt, settled_at)
@@ -22,12 +32,10 @@ export async function coverBorn(
       from (select workspace_id, destination_id, send_id, coalesce(opened_at, now()) as sent_at,
                    case when coalesce(opened_at, now()) <=
                                coalesce((select restored_at from instance_state), '-infinity') then 'restored'
-                        when media #>> '{0,cover,mime}' <> all (${limits.mimes})
-                          or (media #>> '{0,cover,bytes}')::bigint > ${limits.maxBytes} then 'picture_refused' end
-                     as reason
+                        when ${refused}::boolean then 'picture_refused' end as reason
               from destination_sends
              where workspace_id = ${workspaceId} and destination_id = ${destinationId} and position = 0
-               and state = 'confirmed' and media #> '{0,cover}' is not null) s
+               and state = 'confirmed') s
     on conflict (workspace_id, destination_id) do update
        set send_id = excluded.send_id, sent_at = excluded.sent_at, state = excluded.state, reason = excluded.reason,
            waits_for = null, doubt = excluded.doubt, tries = 0, next_at = now(), try_id = null, try_at = null,

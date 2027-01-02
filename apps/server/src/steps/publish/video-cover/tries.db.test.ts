@@ -10,6 +10,7 @@ import {
   type CoverBehaviour,
   coverNetwork,
   coverOf,
+  damage,
   destinationState,
   makeDue,
   notesOf,
@@ -278,6 +279,18 @@ describe('a cover that the network no longer takes', () => {
     expect(await notesOf(seeded)).toMatchObject([
       { kind: 'cover.not_set', payload: { reason: 'cover_picture_refused', url: VIDEO.url } },
     ]);
+  });
+
+  it('counts neither its file nor its AI label', async () => {
+    const stricter = coverNetwork({ takes: { maxBytes: 3 } });
+    const { seeded, picture } = await videoWithCover();
+    await damage(picture);
+    fake.script(VIDEO);
+    await stricter.publish(seeded);
+    expect(await destinationState(seeded)).toBe('published');
+    expect(fake.calls.at(-1)?.items[0]?.media).toMatchObject([{ mime: 'video/mp4' }]);
+    expect(fake.calls.at(-1)?.items[0]?.media[0]).not.toHaveProperty('cover');
+    expect(await coverOf(seeded)).toMatchObject({ state: 'not_set', reason: 'picture_refused' });
   });
 
   it.each(RULES)('stops the post where both go out together (%s)', async (_, takes, code) => {

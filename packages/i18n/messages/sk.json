@@ -348,7 +348,7 @@
   "reason_cover_time_up": "Kronaut skúšal nastaviť titulný obrázok 24 hodín a potom prestal.",
   "reason_cover_tries_used": "Kronaut skúsil nastaviť titulný obrázok 10-krát a potom prestal.",
   "reason_cover_not_allowed": "Sieť tento titulný obrázok nepovolila. Na YouTube to býva preto, že kanál nemá overené telefónne číslo.",
-  "reason_cover_picture_refused": "Sieť obrázok odmietla.",
+  "reason_cover_picture_refused": "Sieť tento obrázok neprijíma.",
   "reason_cover_video_failed": "Sieť video nedokázala spracovať, takže si ho nikto nepozrie.",
   "reason_cover_video_rejected": "Sieť video zamietla, takže si ho nikto nepozrie.",
   "reason_cover_video_gone": "Video už v sieti nie je.",

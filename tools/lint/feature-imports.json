@@ -203,6 +203,7 @@
   "server/broker/publish -> records/sends/standing.ts",
   "server/broker/publish -> records/video-covers/covers.ts",
   "server/broker/publish -> records/video-covers/ends.ts",
+  "server/broker/publish -> records/video-covers/limits.ts",
   "server/broker/publish -> steps/publish/chain.ts",
   "server/broker/upkeep -> broker-steps/shorten/gc.ts",
   "server/broker/webhooks -> identity/webhooks/endpoints/input.ts",
