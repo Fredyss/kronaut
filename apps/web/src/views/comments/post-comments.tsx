@@ -32,7 +32,9 @@ function CommentBody({ comment }: { readonly comment: PostComment }) {
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground text-xs">
-        <span className="font-medium text-foreground">{authorName(comment.author)}</span>
+        <span className="wrap-break-word min-w-0 font-medium text-foreground">
+          {authorName(comment.author)}
+        </span>
         <time dateTime={comment.createdAt}>{format(comment.createdAt)}</time>
         {comment.verified === true ? <span>{m.comments_verified()}</span> : null}
       </p>

@@ -151,8 +151,8 @@ export function CalendarToolbar({ children, ...props }: ToolbarProps) {
       <h1 className="sr-only">{m.calendar_title()}</h1>
       <RangeTitle {...props} />
       <RangeSteps view={view} current={current} filter={filter} />
-      <div className={cn(TOOLS, 'grow md:max-lg:basis-full lg:flex-1')}>
-        <div className={TOOLS}>
+      <div className={cn(TOOLS, 'min-w-0 grow md:max-lg:basis-full lg:flex-1')}>
+        <div className={cn(TOOLS, 'min-w-0')}>
           {children}
           {workspaceId === undefined ? null : <Filters workspaceId={workspaceId} filter={filter} />}
           {workspaceId === undefined || role === undefined ? null : (

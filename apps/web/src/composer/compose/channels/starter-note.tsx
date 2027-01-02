@@ -58,7 +58,7 @@ export function StarterNote(props: StarterNoteProps) {
         question === null ? 'sr-only' : 'flex flex-col items-start gap-3 rounded-xl border p-4'
       }
     >
-      <p role="status" className="text-sm">
+      <p role="status" className="wrap-anywhere text-sm">
         {note === null ? null : MESSAGES[note.kind]({ name: note.group.name })}
       </p>
       {question === null ? null : <Answers {...props} question={question} />}

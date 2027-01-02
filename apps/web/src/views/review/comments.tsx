@@ -20,7 +20,7 @@ function CommentRow({ comment }: { readonly comment: ReviewComment }) {
   return (
     <li className="flex flex-col gap-1 rounded-md bg-muted p-2 text-sm">
       <p className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground text-xs">
-        <span className="font-medium text-foreground">
+        <span className="wrap-break-word min-w-0 font-medium text-foreground">
           {comment.author.name ?? m.review_comment_team()}
         </span>
         <time dateTime={comment.createdAt}>{format(comment.createdAt)}</time>
