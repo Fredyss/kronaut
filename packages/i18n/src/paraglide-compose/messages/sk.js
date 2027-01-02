@@ -68,6 +68,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{}} Compose_Error_Moved_OnInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -99,6 +100,7 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
+/** @typedef {{}} Compose_Open_PostInputs */
 /** @typedef {{}} Compose_Out_DraftInputs */
 /** @typedef {{}} Compose_Out_LabelInputs */
 /** @typedef {{}} Compose_Out_NowInputs */
@@ -475,6 +477,10 @@ export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) =>
 	return /** @type {LocalizedString} */ (`Príspevok zatiaľ nemožno odoslať. Opravte nasledujúce a skúste to znova:`)
 };
 
+export const compose_error_moved_on = /** @type {(inputs: Compose_Error_Moved_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok sa nezmenil. Možno už čaká na schválenie, opakuje sa v sérii, uverejňuje sa, je uverejnený alebo zrušený. Otvorte ho a pozrite si, v akom je stave.`)
+};
+
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vyberte aspoň jeden kanál.`)
 };
@@ -605,6 +611,10 @@ export const compose_media_exclusive = /** @type {(inputs: Compose_Media_Exclusi
 
 export const compose_no_channels = /** @type {(inputs: Compose_No_ChannelsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatiaľ nemáte pripojený žiadny kanál.`)
+};
+
+export const compose_open_post = /** @type {(inputs: Compose_Open_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otvoriť príspevok`)
 };
 
 export const compose_out_draft = /** @type {(inputs: Compose_Out_DraftInputs) => LocalizedString} */ () => {

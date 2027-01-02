@@ -174,15 +174,15 @@ function prevented(run: () => void) {
 // An edit takes a scheduled post back to draft before the question comes, so "Not now" leaves it a draft.
 function useRisk(failure: SubmitError | null, reset: () => void, onConfirm: () => void) {
   const [leftDraft, setLeftDraft] = useState(false);
-  const unscheduled = failure?.unscheduled === true;
+  const isDraft = failure?.nowDraft === true;
   if (postRefusal(failure?.cause) !== 'duplicate_risk') {
     return { risk: null, nowDraft: failure === null && leftDraft };
   }
   const onClose = () => {
-    setLeftDraft(unscheduled);
+    setLeftDraft(isDraft);
     reset();
   };
-  return { risk: { onConfirm, onClose }, nowDraft: unscheduled };
+  return { risk: { onConfirm, onClose }, nowDraft: isDraft };
 }
 
 export interface OpenedCompose {

@@ -70,6 +70,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{}} Compose_Error_Moved_OnInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -101,6 +102,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
+/** @typedef {{}} Compose_Open_PostInputs */
 /** @typedef {{}} Compose_Out_DraftInputs */
 /** @typedef {{}} Compose_Out_LabelInputs */
 /** @typedef {{}} Compose_Out_NowInputs */
@@ -1233,6 +1235,21 @@ export const compose_error_fix = /** @type {((inputs?: Compose_Error_FixInputs, 
 /**
 * | output |
 * | --- |
+* | "The post wasn't changed. It may already be waiting for approval, repeating as a series, publishing, published or canceled. Open it to see where it stands." |
+*
+* @param {Compose_Error_Moved_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_moved_on = /** @type {((inputs?: Compose_Error_Moved_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Moved_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_moved_on(inputs)
+	if (locale === "cs") return __cs.compose_error_moved_on(inputs)
+	return __en.compose_error_moved_on(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Pick at least one channel." |
 *
 * @param {Compose_Error_No_ChannelInputs} inputs
@@ -1696,6 +1713,21 @@ export const compose_no_channels = /** @type {((inputs?: Compose_No_ChannelsInpu
 	if (locale === "sk") return __sk.compose_no_channels(inputs)
 	if (locale === "cs") return __cs.compose_no_channels(inputs)
 	return __en.compose_no_channels(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open the post" |
+*
+* @param {Compose_Open_PostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_open_post = /** @type {((inputs?: Compose_Open_PostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Open_PostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_open_post(inputs)
+	if (locale === "cs") return __cs.compose_open_post(inputs)
+	return __en.compose_open_post(inputs)
 });
 /**
 * | output |

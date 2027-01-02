@@ -161,7 +161,7 @@ describe('keeping a draft after a schedule that may have committed', () => {
   it('reads the post first and unschedules what committed', async () => {
     const { submit, sent, lines } = harness('draft', ({ line }) => {
       if (line.endsWith('/schedule')) return timedOut();
-      return line.startsWith('GET') ? Response.json(opened('scheduled', 9)) : undefined;
+      return line.startsWith('GET') ? Response.json(opened('scheduled', 4)) : undefined;
     });
     await submit(input('Hello')).catch(() => undefined);
     await submit(input('Hello', { when: { mode: 'draft' } }));
@@ -170,7 +170,7 @@ describe('keeping a draft after a schedule that may have committed', () => {
       `GET ${POST_PATH}`,
       `POST ${POST_PATH}/unschedule`,
     ]);
-    expect(sent[2]?.body.expectedVersion).toBe(9);
+    expect(sent[2]?.body.expectedVersion).toBe(4);
   });
 
   it('reads only once, and not at all without a pending schedule', async () => {
@@ -184,6 +184,17 @@ describe('keeping a draft after a schedule that may have committed', () => {
     await submit(input('Hello', { when: { mode: 'draft' } }));
     expect(lines()).toEqual([`POST ${POST_PATH}/schedule`, `GET ${POST_PATH}`]);
   });
+});
+
+it('writes nothing for Keep as draft after a schedule was refused', async () => {
+  const refusal = { error: { code: 'preflight_failed', message: '' } };
+  const { submit, lines } = harness('draft', ({ line }) => {
+    if (line.endsWith('/schedule')) return Response.json(refusal, { status: 422 });
+    return line.startsWith('GET') ? Response.json(opened('draft')) : undefined;
+  });
+  await submit(input('Hello')).catch(() => undefined);
+  await submit(input('Hello', { when: { mode: 'draft' } }));
+  expect(lines()).toEqual([`POST ${POST_PATH}/schedule`, `GET ${POST_PATH}`]);
 });
 
 describe('saving tags', () => {
@@ -338,7 +349,7 @@ it('names the channels of a refusal as the post that was sent lists them', async
   const refusal = { code: 'preflight_failed', message: '' };
   let schedules = 0;
   const { client } = stubbed(({ line }) => {
-    if (line.startsWith('GET')) {
+    if (line.startsWith('GET') || line.startsWith('PATCH')) {
       return Response.json({ ...opened('draft', 6), destinations: [other, mine] });
     }
     if (!line.endsWith('/schedule')) return undefined;

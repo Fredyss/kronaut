@@ -101,6 +101,8 @@
   "compose_error_post_changed": "Príspevok sa od otvorenia zmenil. Načítajte ho znova, aby ste videli najnovšiu verziu; vaše úpravy tu sa stratia.",
   "compose_error_now_draft": "Príspevok je teraz koncept. Ďalším uložením budete pokračovať.",
   "compose_reload_post": "Znova načítať príspevok",
+  "compose_error_moved_on": "Príspevok sa nezmenil. Možno už čaká na schválenie, opakuje sa v sérii, uverejňuje sa, je uverejnený alebo zrušený. Otvorte ho a pozrite si, v akom je stave.",
+  "compose_open_post": "Otvoriť príspevok",
   "compose_edit_queue_note": "Uložením sa použijú najbližšie voľné termíny vo fronte každého kanála.",
   "compose_edit_review_note": "Uložením zmeneného obsahu sa stiahne otvorená žiadosť o schválenie.",
   "compose_refused_channel_unavailable": "Príspevok sa nedá upraviť, pretože jeden z jeho kanálov nie je dostupný.",

@@ -68,6 +68,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{}} Compose_Error_Moved_OnInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -99,6 +100,7 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
+/** @typedef {{}} Compose_Open_PostInputs */
 /** @typedef {{}} Compose_Out_DraftInputs */
 /** @typedef {{}} Compose_Out_LabelInputs */
 /** @typedef {{}} Compose_Out_NowInputs */
@@ -471,6 +473,10 @@ export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) =>
 	return /** @type {LocalizedString} */ (`The post can't go out yet. Fix the following and try again:`)
 };
 
+export const compose_error_moved_on = /** @type {(inputs: Compose_Error_Moved_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The post wasn't changed. It may already be waiting for approval, repeating as a series, publishing, published or canceled. Open it to see where it stands.`)
+};
+
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pick at least one channel.`)
 };
@@ -597,6 +603,10 @@ export const compose_media_exclusive = /** @type {(inputs: Compose_Media_Exclusi
 
 export const compose_no_channels = /** @type {(inputs: Compose_No_ChannelsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No channels are connected yet.`)
+};
+
+export const compose_open_post = /** @type {(inputs: Compose_Open_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open the post`)
 };
 
 export const compose_out_draft = /** @type {(inputs: Compose_Out_DraftInputs) => LocalizedString} */ () => {

@@ -1,4 +1,5 @@
 import { type Client, type PostsCreateData, postsGet } from '@kronaut/sdk';
+import { isAmbiguous } from '../../../base/api/errors.ts';
 import { type Keyed, keyFor } from '../../../base/api/idempotency.ts';
 import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
 import type { Post } from '../../../records/posts/queries.ts';
@@ -25,11 +26,12 @@ export interface SaveSession {
   patience: Patience;
   readonly keys: Record<Slot, Keyed | null>;
   create: PendingCreate | null;
-  savedTags: readonly string[];
+  savedTags: readonly string[] | null;
   draft: { readonly fingerprint: string; post: Post } | null;
   unscheduled: boolean;
   refusedMove: string | null;
   stale: boolean;
+  lost: { readonly slot: Slot; readonly fingerprint: string } | null;
 }
 
 // A post canceled everywhere only returns to draft through a PATCH, and schedule skips it otherwise.
@@ -52,10 +54,18 @@ export function openSession(client: Client, workspaceId: string, opened?: Opened
     unscheduled: false,
     refusedMove: null,
     stale: false,
+    lost: null,
   };
 }
 
-// A failed write keeps its key, so the next save of the same request replays it.
+// An edit doesn't take the place of a schedule that may still go through. Tags have no version, so they are sent again.
+function markLost(s: SaveSession, slot: Slot, fingerprint: string): void {
+  if (slot === 'tags') s.savedTags = null;
+  else if (slot !== 'update' || s.lost === null) s.lost = { slot, fingerprint };
+}
+
+// A failed write keeps its key, so the next save of the same request replays it. One that got no answer may still be
+// running until the post has a newer version than it asked for.
 export async function keyedWrite<T>(
   s: SaveSession,
   slot: Slot,
@@ -64,9 +74,15 @@ export async function keyedWrite<T>(
 ): Promise<T> {
   const keyed = keyFor(s.keys[slot], fingerprint);
   s.keys[slot] = keyed;
-  const result = await call(keyed);
-  s.keys[slot] = null;
-  return result;
+  try {
+    const result = await call(keyed);
+    s.keys[slot] = null;
+    if (slot !== 'tags') s.lost = null;
+    return result;
+  } catch (error) {
+    if (isAmbiguous(error)) markLost(s, slot, fingerprint);
+    throw error;
+  }
 }
 
 function takesMoment({ items = [], variants = [] }: Partial<DraftBody>): boolean {

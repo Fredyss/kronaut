@@ -1,21 +1,14 @@
-import {
-  type Client,
-  postsCreate,
-  postsRequestApproval,
-  postsSchedule,
-  postsUpdate,
-} from '@kronaut/sdk';
+import { type Client, postsCreate, postsUpdate } from '@kronaut/sdk';
 import { Temporal } from 'temporal-polyfill';
-import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
+import { errorCode, errorStatus, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
 import { freshPatience, hadNoTurn } from '../../../base/api/when-free.ts';
 import { holdWhile, untilStays } from '../../../base/ui/use-stay.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { hasPassed } from '../when/passed.ts';
-import { approvalBody } from './approval-body.ts';
-import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
-import { consentBody } from './consent-body.ts';
+import type { ComposeInput, ComposeWhen } from './compose-input.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
+import { finish } from './finish.ts';
 import {
   keyedWrite,
   type OpenedPost,
@@ -25,16 +18,16 @@ import {
   type SaveSession,
   sendDraft,
 } from './save-session.ts';
-import { PastTimeError, SubmitError, type SubmitTarget, savedTargets } from './submit-error.ts';
-import { uploadMedia } from './submit-media.ts';
+import { canChange, settlePending } from './settle.ts';
 import {
-  adoptVoided,
-  isScheduled,
-  moveOpened,
-  saveTags,
-  settlePending,
-  unschedule,
-} from './submit-opened.ts';
+  EarlierTryError,
+  PastTimeError,
+  SubmitError,
+  type SubmitTarget,
+  savedTargets,
+} from './submit-error.ts';
+import { uploadMedia } from './submit-media.ts';
+import { adoptVoided, isScheduled, moveScheduled, saveTags, unschedule } from './submit-opened.ts';
 
 function isPast(when: ComposeWhen): boolean {
   if (when.mode !== 'instant') return false;
@@ -55,7 +48,7 @@ async function ensureDraft(
   accounts: readonly SubmitTarget[],
 ): Promise<Post> {
   const { body, fingerprint, when } = next;
-  if (s.opened && s.draft !== null && isScheduled(s.draft.post)) {
+  if (s.draft !== null && isScheduled(s.draft.post)) {
     if (isPast(when)) throw new SubmitError('unschedule', new PastTimeError(), accounts);
     s.draft.post = await unschedule(s, s.draft.post, accounts);
   }
@@ -70,6 +63,9 @@ async function ensureDraft(
   }
   return (await createDraft(s, s.create, accounts, false)) as Post;
 }
+
+// These come before the server looks the key up, so they say nothing about an earlier try that got no answer.
+const UNJUDGED: ReadonlySet<number | null> = new Set([401, 403, 409, 429]);
 
 async function createDraft(
   s: SaveSession,
@@ -88,8 +84,8 @@ async function createDraft(
     s.create = null;
     return data;
   } catch (error) {
-    // Having no turn says nothing about an earlier try that got no answer.
-    if (!hadNoTurn(error)) entry.ambiguous = isAmbiguous(error);
+    if (isAmbiguous(error)) entry.ambiguous = !hadNoTurn(error) || entry.ambiguous;
+    else if (!UNJUDGED.has(errorStatus(error))) entry.ambiguous = false;
     if (replay && !entry.ambiguous) {
       s.create = null;
       return null;
@@ -124,6 +120,7 @@ async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promi
     } catch (error) {
       if (!isStaleVersion(error) || attempt > 0 || s.opened) throw error;
       post = await refresh(s, post);
+      if (!canChange(s, post, true)) throw new EarlierTryError(post.id);
     }
   }
 }
@@ -135,42 +132,11 @@ async function updateDraft(
   accounts: readonly SubmitTarget[],
 ): Promise<Post> {
   try {
-    return await patchDraft(s, s.stale ? await refresh(s, current) : current, next);
+    return await patchDraft(s, current, next);
   } catch (error) {
-    if (isStaleVersion(error) && !s.opened) s.stale = true;
+    if (isAmbiguous(error)) s.draft = { fingerprint: '', post: current };
     throw new SubmitError('update', error, accounts);
   }
-}
-
-function finish(
-  s: SaveSession,
-  post: Post,
-  when: ScheduleWhen,
-  { request, consent, acknowledgeDuplicate }: ComposeInput,
-): Promise<Post> {
-  const path = { workspaceId: s.workspaceId, postId: post.id };
-  if (request !== null) {
-    const body = approvalBody(post.version, when, request.note);
-    return keyedWrite(
-      s,
-      'schedule',
-      JSON.stringify({ postId: post.id, request: body }),
-      async (keyed) => {
-        const headers = idempotency(keyed);
-        return (await postsRequestApproval({ client: s.client, path, body, headers })).data;
-      },
-    );
-  }
-  const body = {
-    expectedVersion: post.version,
-    ...when,
-    ...consentBody(post, consent, 'draft'),
-    ...(acknowledgeDuplicate === true ? { acknowledgeDuplicate } : {}),
-  };
-  return keyedWrite(s, 'schedule', JSON.stringify({ postId: post.id, body }), async (keyed) => {
-    const headers = idempotency(keyed);
-    return (await postsSchedule({ client: s.client, path, body, headers })).data;
-  });
 }
 
 async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
@@ -189,27 +155,50 @@ async function write(
 ): Promise<Post> {
   const { when } = input;
   const next = { when, body, fingerprint: JSON.stringify(body) };
-  await settlePending(s, when, accounts);
-  if (s.opened && s.draft !== null) await saveTags(s, s.draft.post, input, accounts);
-  const moved = await moveOpened(s, input, next.fingerprint);
+  await settlePending(s, input, next.fingerprint, accounts);
+  if (s.draft !== null && (s.opened || isScheduled(s.draft.post))) {
+    await saveTags(s, s.draft.post, input, accounts);
+  }
+  const moved = await moveScheduled(s, input, next.fingerprint);
   if (moved !== null) return moved;
-  let post = await saveTags(s, await ensureDraft(s, next, accounts), input, accounts);
+  const post = await saveTags(s, await ensureDraft(s, next, accounts), input, accounts);
   if (when.mode === 'draft') return post;
   try {
-    if (s.stale) post = await refresh(s, post);
-    if (s.draft !== null) s.draft.post = post;
-    if (!s.opened && post.publishSummary !== 'draft') return post;
-    const data = await finish(s, post, when, input);
+    const data = await finish(s, post, { ...input, when });
     s.draft = null;
     return data;
   } catch (error) {
-    if (isStaleVersion(error) && !s.opened) s.stale = true;
     throw new SubmitError(
       input.request === null ? 'schedule' : 'request',
       error,
       savedTargets(post),
     );
   }
+}
+
+const OUTDATED: ReadonlySet<string> = new Set([
+  'version_conflict',
+  'not_editable',
+  'conflict',
+  'destination_live',
+]);
+
+// The state of a new post refused the change, so the copy here is out of date and the next save reads the post first.
+function isOutdated(s: SaveSession, { cause }: SubmitError): boolean {
+  return !s.opened && s.draft !== null && OUTDATED.has(errorCode(cause));
+}
+
+// Only an edit that got no answer leaves no doubt that the post is a draft.
+function isDraftNow({ unscheduled, lost }: SaveSession, { cause }: SubmitError): boolean {
+  if (!unscheduled || cause instanceof EarlierTryError) return false;
+  return lost === null || lost.slot === 'update';
+}
+
+function describe(s: SaveSession, error: SubmitError): void {
+  error.unscheduled = s.unscheduled;
+  error.nowDraft = isDraftNow(s, error);
+  error.outdated = isOutdated(s, error);
+  if (error.outdated) s.stale = true;
 }
 
 export function createSubmitter(client: Client, workspaceId: string, opened?: OpenedPost): Submit {
@@ -220,7 +209,7 @@ export function createSubmitter(client: Client, workspaceId: string, opened?: Op
       return await publish(s, input);
     } catch (error) {
       if (await adoptVoided(s, error)) return await submit(input);
-      if (error instanceof SubmitError) error.unscheduled = s.unscheduled;
+      if (error instanceof SubmitError) describe(s, error);
       throw error;
     }
   };

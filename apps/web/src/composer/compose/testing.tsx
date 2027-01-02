@@ -120,6 +120,7 @@ export function post(summary: string, state: string) {
     scheduleMode: summary === 'draft' ? 'unscheduled' : 'asap',
     scheduleLocal: null,
     scheduleTz: null,
+    seriesId: null,
     tags: [],
     publishSummary: summary,
     items: [{ position: 0, role: 'main', doc: {}, media: [] }],
