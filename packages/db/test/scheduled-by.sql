@@ -121,6 +121,17 @@ SELECT pg_temp.expect('unscheduling clears the scheduler', 'none');
 
 UPDATE post_destinations SET state_reason = NULL WHERE id = '01900000-0000-7000-8000-000000000641';
 SELECT pg_temp.schedule('2026-11-02 11:00');
+-- Only its own cover counts, and only while that one waits.
+INSERT INTO post_destinations (workspace_id, id, post_id, variant_id, social_account_id, provider,
+                               publish_type, selection_source, account_label)
+VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000642', '01900000-0000-7000-8000-000000000641',
+        '01900000-0000-7000-8000-000000000641', '01900000-0000-7000-8000-0000000006d1', 'bluesky', 'video',
+        'manual', 'A');
+RESET ROLE;
+INSERT INTO destination_covers (workspace_id, destination_id, sent_at, state, settled_at)
+VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000641', now(), 'set', now()),
+       (app_workspace_id(), '01900000-0000-7000-8000-000000000642', now(), 'waiting', NULL);
+SET ROLE kronaut_app;
 UPDATE post_destinations SET state = 'canceled', state_reason = 'user_canceled', version = version + 1
  WHERE id = '01900000-0000-7000-8000-000000000641';
 SELECT pg_temp.expect('canceling clears the scheduler', 'none');
