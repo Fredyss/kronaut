@@ -6,7 +6,7 @@ import { createKeyring } from '@kronaut/credentials';
 import { createDatabase, takeSessionLock } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore } from '@kronaut/media';
-import { generateIdentity, identityToRecipient } from 'age-encryption';
+import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -45,7 +45,7 @@ beforeAll(async () => {
     sql`select instance_fence(${randomUUID()}::uuid)`.execute(trx),
   );
   await app.destroy();
-  identity = await generateIdentity();
+  identity = await generateX25519Identity();
   return () => test.stop();
 });
 

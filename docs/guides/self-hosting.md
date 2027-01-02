@@ -63,8 +63,8 @@ Run every command below from `infra/compose`, unless it says otherwise.
 
 Without this key the nightly backup makes no archive and logs an error instead.
 
-1. On another machine, install [age](https://github.com/FiloSottile/age#installation) and run `age-keygen -o kronaut-identity.txt`. Keep that file there, somewhere safe: it is the only thing that opens the archives, and the server never needs it except during an import.
-2. The command prints a public key that starts with `age1`. Put it on the server and fix its owner:
+1. On another machine, install [age](https://github.com/FiloSottile/age#installation) and run `age-keygen -pq=false -o kronaut-identity.txt`. Kronaut takes classic X25519 keys only, and since version 1.4 age makes post-quantum ones unless you say `-pq=false`; if an older age does not know that option, leave it out. Keep that file there, somewhere safe: it is the only thing that opens the archives, and the server never needs it except during an import.
+2. The command prints a public key of 62 characters that starts with `age1`. Put it on the server and fix its owner:
 
    ```sh
    rm -f ../../secrets/backup_recipient

@@ -8,7 +8,7 @@ import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, storageKey } from '@kronaut/media';
-import { Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { Encrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -101,7 +101,7 @@ const logger = pino({ base: null }, { write: (line: string) => logLines.push(lin
 const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
 
 async function newIdentity(): Promise<string> {
-  const created = await generateIdentity();
+  const created = await generateX25519Identity();
   identities.push(created);
   return created;
 }

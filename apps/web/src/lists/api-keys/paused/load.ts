@@ -1,4 +1,4 @@
-import { type useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { type UseInfiniteQueryResult, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { restorePauseQuery } from '../../../records/restore-pause/queries.ts';
@@ -8,7 +8,7 @@ import type { ApiKey } from '../queries.ts';
 import { waitsForConfirmation } from './order.ts';
 
 type Keys = Pick<
-  ReturnType<typeof useInfiniteQuery<unknown, Error, { pages: { items: readonly ApiKey[] }[] }>>,
+  UseInfiniteQueryResult<{ pages: { items: readonly ApiKey[] }[] }>,
   'data' | 'hasNextPage' | 'isFetchingNextPage' | 'isFetchNextPageError' | 'fetchNextPage'
 >;
 
