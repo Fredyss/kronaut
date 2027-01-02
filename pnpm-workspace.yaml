@@ -52,7 +52,7 @@ catalog:
   kysely-codegen: 0.20.0
   kysely: 0.29.10
   marked: 18.4.4
-  nodemailer: 10.6.7
+  nodemailer: 11.1.0
   opentype.js: 2.0.2
   oxlint: 1.99.0
   oxlint-tsgolint: 7.1.2000
