@@ -1,9 +1,15 @@
 import { errorDetails } from '../../../base/api/errors.ts';
+import type { Post } from '../../../records/posts/queries.ts';
 import { destinationIndex } from '../issues.ts';
 
 export interface SubmitTarget {
   readonly accountId: string;
   readonly variant: number | null;
+}
+
+// A refusal of a saved post counts the destinations as the post lists them, also those that the form leaves out.
+export function savedTargets({ destinations }: Post): SubmitTarget[] {
+  return destinations.map(({ accountId, variant }) => ({ accountId, variant }));
 }
 
 export interface FailedImage {

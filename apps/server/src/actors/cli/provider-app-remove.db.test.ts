@@ -98,7 +98,7 @@ describe('provider-app remove', () => {
   it('removes a Bluesky app with its keys and incidents, so it can move to a new address', async () => {
     const id = await registerMetadataApp(deps(), 'bluesky', new URL('https://old.example.test'));
     const { workspaceId } = fixture;
-    await fixture.db.withTenant(workspaceId, SYSTEM, (trx) =>
+    await fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
       flagApp(trx, { workspaceId, providerAppId: id, code: 'invalid_client' }),
     );
     expect(await leftovers(id)).toBe(2);

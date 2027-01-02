@@ -12,7 +12,7 @@ export function SettingsCard({ title, children, footer }: SettingsCardProps) {
   return (
     <section aria-labelledby={id}>
       <Card className="gap-0 py-0">
-        <h3 id={id} className="border-b px-6 py-4 font-semibold">
+        <h3 id={id} className="wrap-anywhere border-b px-6 py-4 font-semibold">
           {title}
         </h3>
         <div className="flex flex-col divide-y">{children}</div>

@@ -335,7 +335,7 @@ describe('channel.expiring', () => {
     });
 
     expect(spy.leads).toEqual([3600, 3 * 86_400]);
-    const stored = await fixture.db.withTenant(fixture.workspaceId, SYSTEM, (trx) =>
+    const stored = await fixture.brokerDb.withTenant(fixture.workspaceId, SYSTEM, (trx) =>
       loadCredential(trx, fixture.keyring, {
         workspaceId: fixture.workspaceId,
         socialAccountId: accountId,

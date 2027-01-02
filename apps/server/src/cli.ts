@@ -1,7 +1,9 @@
 import type { CliMessages } from '@kronaut/i18n/cli';
 import { backupCommand, exportCommand, importCommand } from './actors/cli/backup-command.ts';
+import { brokerReviewCommand } from './actors/cli/broker-review-command.ts';
+import { channelCommand } from './actors/cli/channel-command.ts';
 import { locale, logger, messages, stderrLogger } from './actors/cli/context.ts';
-import { deletionsCommand } from './actors/cli/deletions-command.ts';
+import { deletionsCommand } from './actors/cli/deletions/command.ts';
 import { CommandError, UsageError } from './actors/cli/errors.ts';
 import {
   migrateCommand,
@@ -62,7 +64,9 @@ function usage(m: CliMessages): string {
     '  kronaut user second-factor-missing',
     '  kronaut workspace delete <workspace-id> [--yes]',
     '  kronaut workspace undo-deletion <workspace-id> [--yes]',
+    '  kronaut channel delete-data <workspace-id> <channel-id> [--yes]',
     '  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]',
+    '  kronaut broker-review',
     '  kronaut restore-complete',
     '  kronaut release',
     '  kronaut export --out <file>',
@@ -92,8 +96,14 @@ async function run(argv: readonly string[]): Promise<void> {
     case 'workspace':
       await workspaceCommand(rest);
       return;
+    case 'channel':
+      await channelCommand(rest);
+      return;
     case 'deletions':
       await deletionsCommand(rest);
+      return;
+    case 'broker-review':
+      await brokerReviewCommand(rest);
       return;
     case 'restore-complete':
       await restoreCompleteCommand(rest);

@@ -71,10 +71,12 @@ export function useLeaveGuard(onClose: () => void) {
     withResolver: true,
   });
   const blocked = blocker.status === 'blocked';
-  const { reset } = blocker;
+  const { reset, next } = blocker;
+  // The session has ended, and nothing would lead to the sign-in page again.
+  const isEnded = next?.pathname === '/login';
   useEffect(() => {
-    if (saving) reset?.();
-  }, [saving, reset]);
+    if (saving && !isEnded) reset?.();
+  }, [saving, isEnded, reset]);
   const prompt = asking || (blocked && !saving);
   const leave = () => {
     if (guarded.current.leaving) return;

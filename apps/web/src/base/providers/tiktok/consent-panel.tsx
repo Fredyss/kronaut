@@ -158,7 +158,7 @@ export function ConsentPanel({
 }) {
   return (
     <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
-      <legend className="px-1 font-medium text-sm">
+      <legend className="wrap-anywhere px-1 font-medium text-sm">
         {m.tiktok_panel_title({ channel: entry.channel.label })}
       </legend>
       <Choices entry={entry} disabled={disabled} />

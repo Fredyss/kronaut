@@ -99,7 +99,7 @@ export let db: Database;
 export let app: Hono;
 export let broker: BrokerClient;
 export let store: MediaStore;
-let brokerDb: Database | undefined;
+export let brokerDb: Database;
 export let workspaceId: string;
 export let ownerId: string;
 export let ownerAuth: Auth;
@@ -130,7 +130,7 @@ export async function insertAccount(
   ws: string = workspaceId,
   provider: string = FAKE_PROVIDER,
 ): Promise<string> {
-  return await db.withTenant(ws, { kind: 'user', id: ownerId }, async (trx) => {
+  return await brokerDb.withTenant(ws, { kind: 'user', id: ownerId }, async (trx) => {
     const { id } = await trx
       .insertInto('social_accounts')
       .values({
@@ -336,7 +336,6 @@ export async function stopPosts(): Promise<void> {
   await db?.destroy();
   await owner?.destroy();
   await brokerDb?.destroy();
-  brokerDb = undefined;
 }
 
 export function publishing(overrides: Partial<PublishDeps> = {}): PublishDeps {

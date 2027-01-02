@@ -24,7 +24,7 @@ function deps() {
 }
 
 async function secrets(id: string) {
-  const loaded = await fixture.db.withActor(SYSTEM, (trx) =>
+  const loaded = await fixture.brokerDb.withActor(SYSTEM, (trx) =>
     loadProviderApp(trx, keyring, { id }, { publicBaseUrl: PUBLIC_URL.toString() }),
   );
   return { clientSecret: loaded?.app.clientSecret, botToken: loaded?.app.botToken };
@@ -63,7 +63,7 @@ async function openIncidents(id: string): Promise<number> {
 
 function flag(providerAppId: string): Promise<void> {
   const { workspaceId } = fixture;
-  return fixture.db.withTenant(workspaceId, SYSTEM, (trx) =>
+  return fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
     flagApp(trx, { workspaceId, providerAppId, code: 'invalid_client' }),
   );
 }

@@ -74,7 +74,7 @@
 
 **Deletion receipt:** the lasting record that something was deleted for good: what kind of thing, its id, when it was asked for and done, and how many rows went. It holds no name.
 
-**Deletion log:** a file on the server with one line per deletion requested, undone or finished, and per erased reviewer. It holds ids, never a name or address. After a restore it says what to delete again. Avoid: audit log, which goes with its workspace.
+**Deletion log:** a file on the server with one line per deletion requested, undone or finished, per erased reviewer, and per workspace where a request through Meta emptied channels. It holds ids, never a name or address. After a restore it says what to delete again. Avoid: audit log, which goes with its workspace.
 
 **Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
 

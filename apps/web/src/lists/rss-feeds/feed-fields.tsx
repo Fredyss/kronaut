@@ -54,13 +54,13 @@ function ChannelChoice({
         <input
           id={inputId}
           type="checkbox"
-          className="size-4"
+          className="size-4 shrink-0"
           checked={checked}
           disabled={manualBlocked && !checked}
           aria-describedby={manualBlocked ? reasonId : undefined}
           onChange={(event) => onToggle(event.currentTarget.checked)}
         />
-        <label htmlFor={inputId}>
+        <label htmlFor={inputId} className="wrap-anywhere">
           {channel.displayName}{' '}
           <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
         </label>
@@ -127,7 +127,7 @@ export function ChannelChoices({
   const described = channels.length > 0 ? `${hintId} ${imageHintId}` : hintId;
   return (
     <fieldset
-      className="flex flex-col gap-2 text-sm"
+      className="flex min-w-0 flex-col gap-2 text-sm"
       aria-describedby={errors.length > 0 ? `${described} ${errorId}` : described}
     >
       <legend className="mb-1 font-medium">{settingsText.settings_feed_channels()}</legend>

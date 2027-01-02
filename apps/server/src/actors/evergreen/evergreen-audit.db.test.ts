@@ -23,7 +23,7 @@ import { fillEvergreen } from './fill.ts';
 
 const logger = pino({ level: 'silent' });
 let test: TestDatabase;
-let now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+let now = Temporal.Instant.from('2055-01-04T06:00:00Z');
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -52,7 +52,7 @@ describe('the audit log of an evergreen copy', () => {
     const post = await create(ownerAuth, draft(channel));
     expect((await call('PUT', `posts/${post.id}/evergreen`, ownerAuth)).status).toBe(200);
     await fill();
-    now = Temporal.Instant.from('2027-01-04T16:30:00Z');
+    now = Temporal.Instant.from('2055-01-04T16:30:00Z');
     await fill();
     const rows = await owner.withActor(SYSTEM, (trx) =>
       trx

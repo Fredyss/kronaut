@@ -1,7 +1,7 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
-import { purgeShortLinks } from '../../records/short-links/gc.ts';
+import { purgeShortLinks } from '../../broker-steps/shorten/gc.ts';
 import { tidySends } from './send-records.ts';
 
 async function dropExpiredSecrets(db: Database, workspaceId: string): Promise<number> {

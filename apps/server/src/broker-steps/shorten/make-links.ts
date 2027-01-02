@@ -1,8 +1,8 @@
 import type { Actor } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
-import { createLinks } from '../../records/short-links/create.ts';
 import type { NetworkDeps } from '../network/deps.ts';
+import { createLinks } from './create.ts';
 import { linkSource } from './source.ts';
 
 const SYSTEM: Actor = { kind: 'system' };

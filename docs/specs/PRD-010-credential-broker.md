@@ -91,7 +91,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Analytics | `analytics.post`, `analytics.account` | numbers and the public profile |
 | Short links | `shortener.save`, `shortener.remove`, `links.ensure`, `links.clicks` | the settings without the key; how many links of a destination are still waiting; how many click counts were read |
 | Webhooks | `webhook.create`, `webhook.change_url`, `webhook.rotate`, `webhook.remove`, `webhook.deliver` | the first three return the new signing secret once |
-| Meta | `meta.verify`, `meta.apply` | valid or not and the person's id at Meta; number of channels changed |
+| Meta | `meta.verify`, `meta.apply`, `meta.empty_channel` | valid or not and the person's id at Meta; number of channels changed |
 | Authenticator | `totp.start`, `totp.check` | `start` returns the new secret once; `check` returns the matching time step or none |
 | Upkeep | `workspace.tidy` | counts |
 
@@ -122,7 +122,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 | `provider_app_keys` | nobody at runtime; the operator | the sealed columns | nothing |
 | `link_shorteners` | everything | the sealed columns | nothing |
 | `short_links` | everything | nothing hidden | nothing |
-| `webhook_endpoints` | insert, delete, `url`, the secret columns, `previous_secret_expires_at` | the sealed columns | `description`, `events`, `enabled`, `disabled_reason`, failure counters (the broker resets these with the URL) |
+| `webhook_endpoints` | insert, delete, `url`, the secret columns, `previous_secret_expires_at` | the sealed columns | `description`, `events`, `enabled`, `disabled_reason`, `paused_at` (a person confirms the webhook after a restore), `updated_at`, failure counters (the broker resets these with the URL) |
 | `destination_sends` (new) | everything | `provider_state` | nothing |
 | `destination_resends` (new) | everything | everything | nothing |
 | `channel_connects` (new) | everything | everything | nothing |
@@ -398,7 +398,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 - **Short links:** the job that starts when a destination is frozen stays, so approvers see the short links before publishing ([ADR-0058](../adr/0058-short-links-swapped-in-at-the-first-claim.md)). It calls `links.ensure`, which reads the frozen content, calls the shortener and writes `short_links`, and it retries while links are waiting, as today. `publish.run` uses the same code for what is still missing.
 - **Webhook delivery:** the app claims a delivery as today and calls `webhook.deliver` with its id. The broker reads payload, URL and secret, signs, sends and returns the status or an error code. The app finishes the row. A lost answer means another try, so an endpoint can get an event twice with the same id, as today.
-- **Meta:** the app passes the signed request as it came. The broker checks it with the app's secret and returns the person's id. The app stores the request and calls `meta.apply` for each workspace. Applying it twice changes nothing the second time, and returns the same number: it counts the channels whose audit entry carries this request's id, also from an earlier call. The app stores the sum of the numbers instead of adding to it, so after a lost answer the status page still says what was deleted.
+- **Meta:** the app passes the signed request as it came. The broker checks it with the app's secret and returns the person's id. The app stores the request and calls `meta.apply` for each workspace. Applying it twice changes nothing the second time, and returns the same number: it counts the channels whose audit entry carries this request's id, also from an earlier call. The app stores the sum of the numbers instead of adding to it, so after a lost answer the status page still says what was deleted. `meta.empty_channel` empties one named channel in the same way, for an operator whose restore brought it back.
 
 ## Authenticator codes
 
@@ -447,7 +447,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | A person is erased | their authenticator secret goes with their row, or, when the row is kept, through the daily purge once its seed id is emptied; unfinished connects expire. The send record names no person |
 | A webhook's replaced secret | emptied after its 24 hours by `workspace.tidy` |
 | Short links | deleted after 90 days by `workspace.tidy`, or with their destination |
-| A backup is restored | deleted secrets come back sealed. The daily retention removes them again; #358 decides about deletions that were asked for in between |
+| A backup is restored | deleted secrets come back sealed. The daily retention removes them again; the deletion log names the channels Meta asked to empty in between, and `kronaut channel delete-data` empties them again |
 | The delete call is lost | the daily run finds the row again |
 
 180 days is longer than the 90 days a standing sign-off of ADR-0096 may last. #355 keeps a record at least as long as a sign-off for it can be used.

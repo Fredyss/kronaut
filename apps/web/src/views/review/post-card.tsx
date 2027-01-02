@@ -57,8 +57,8 @@ export function DestinationView({ destination, outsideApproval }: DestinationPro
   return (
     <section className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0">
       <h3 className="flex items-center gap-2 font-medium text-sm">
-        <span aria-hidden className={`size-2 rounded-full ${network.badge}`} />
-        <span>{destination.channelName}</span>
+        <span aria-hidden className={`size-2 shrink-0 rounded-full ${network.badge}`} />
+        <span className="wrap-anywhere">{destination.channelName}</span>
         <span className="font-normal text-muted-foreground">{network.name()}</span>
       </h3>
       <NetworkLink

@@ -59,7 +59,7 @@ function WriteColumn(props: WriteColumnProps) {
       <ChannelsFieldset
         workspaceId={workspaceId}
         channels={channels.data}
-        failed={channels.isError}
+        error={channels.error}
         mediaFor={content.mediaFor}
         customized={(id) => content.contents.customized.has(id)}
         stored={stored ?? NOT_STORED}
@@ -283,7 +283,7 @@ export function ComposePage() {
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
   const { at, tz, post, image } = route.useSearch();
   return (
-    <section className="compose-frame relative flex w-full flex-1 flex-col [--compose-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--compose-bar-bottom:0px] lg:h-[calc(100svh-3.5rem)] lg:flex-none">
+    <section className="compose-frame wrap-break-word relative flex w-full flex-1 flex-col [--compose-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--compose-bar-bottom:0px] lg:h-[calc(100svh-3.5rem)] lg:flex-none">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-(--compose-head) items-center gap-1 px-(--compose-pad)">
         <BackLink post={post} />
         <h1 className="font-semibold text-xl tracking-tight">

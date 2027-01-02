@@ -25,6 +25,17 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Broker_Review_IncompleteInputs */
+/** @typedef {{}} Broker_Review_Own_AppsInputs */
+/** @typedef {{}} Broker_Review_Server_AppsInputs */
+/** @typedef {{}} Broker_Review_ShortenersInputs */
+/** @typedef {{}} Broker_Review_WebhooksInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_DoneInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_PlanInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Channel_Id_InvalidInputs */
+/** @typedef {{}} Channel_ModeInputs */
+/** @typedef {{}} Channel_NoneInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Channel_Not_Of_MetaInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -33,12 +44,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Deletions_BackInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
 /** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
 /** @typedef {{}} Deletions_ModeInputs */
-/** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
@@ -70,6 +83,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{}} List_NoneInputs */
 /** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
@@ -512,6 +526,171 @@ export const bot_token_stdin_lines = /** @type {((inputs?: Bot_Token_Stdin_Lines
 /**
 * | output |
 * | --- |
+* | "some workspaces could not be read, so the list above is incomplete; the lines before it say which" |
+*
+* @param {Broker_Review_IncompleteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_incomplete = /** @type {((inputs?: Broker_Review_IncompleteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_IncompleteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_incomplete(inputs)
+	if (locale === "cs") return __cs.broker_review_incomplete(inputs)
+	return __en.broker_review_incomplete(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Own apps of workspaces:" |
+*
+* @param {Broker_Review_Own_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_own_apps = /** @type {((inputs?: Broker_Review_Own_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_Own_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_own_apps(inputs)
+	if (locale === "cs") return __cs.broker_review_own_apps(inputs)
+	return __en.broker_review_own_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server apps:" |
+*
+* @param {Broker_Review_Server_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_server_apps = /** @type {((inputs?: Broker_Review_Server_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_Server_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_server_apps(inputs)
+	if (locale === "cs") return __cs.broker_review_server_apps(inputs)
+	return __en.broker_review_server_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Link shorteners, by the address their key goes to:" |
+*
+* @param {Broker_Review_ShortenersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_shorteners = /** @type {((inputs?: Broker_Review_ShortenersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_ShortenersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_shorteners(inputs)
+	if (locale === "cs") return __cs.broker_review_shorteners(inputs)
+	return __en.broker_review_shorteners(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Webhooks, by the server they go to (Settings → Webhooks shows the whole address):" |
+*
+* @param {Broker_Review_WebhooksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_webhooks = /** @type {((inputs?: Broker_Review_WebhooksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_WebhooksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_webhooks(inputs)
+	if (locale === "cs") return __cs.broker_review_webhooks(inputs)
+	return __en.broker_review_webhooks(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the server now deletes what it holds from {provider} about channel {id}. `kronaut deletions list` no longer names the channel once that is done." |
+*
+* @param {Channel_Delete_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_delete_done = /** @type {((inputs: Channel_Delete_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Delete_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_delete_done(inputs)
+	if (locale === "cs") return __cs.channel_delete_done(inputs)
+	return __en.channel_delete_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this would delete what Kronaut holds from {provider} about channel {id}: its tokens, name, numbers and links to posts. The channel is disconnected, the posts..." |
+*
+* @param {Channel_Delete_PlanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_delete_plan = /** @type {((inputs: Channel_Delete_PlanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Delete_PlanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_delete_plan(inputs)
+	if (locale === "cs") return __cs.channel_delete_plan(inputs)
+	return __en.channel_delete_plan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the channel id must be a UUID or start with {prefix}" |
+*
+* @param {Channel_Id_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_id_invalid = /** @type {((inputs: Channel_Id_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Id_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_id_invalid(inputs)
+	if (locale === "cs") return __cs.channel_id_invalid(inputs)
+	return __en.channel_id_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "expected `channel delete-data`" |
+*
+* @param {Channel_ModeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_mode = /** @type {((inputs?: Channel_ModeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_ModeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_mode(inputs)
+	if (locale === "cs") return __cs.channel_mode(inputs)
+	return __en.channel_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this workspace has no channel with this id" |
+*
+* @param {Channel_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_none = /** @type {((inputs?: Channel_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_none(inputs)
+	if (locale === "cs") return __cs.channel_none(inputs)
+	return __en.channel_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this empties a channel of Meta's networks again, and {provider} is not one of them" |
+*
+* @param {Channel_Not_Of_MetaInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_not_of_meta = /** @type {((inputs: Channel_Not_Of_MetaInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Not_Of_MetaInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_not_of_meta(inputs)
+	if (locale === "cs") return __cs.channel_not_of_meta(inputs)
+	return __en.channel_not_of_meta(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "a workspace on this server already uses this client id for its own app" |
 *
 * @param {Client_Id_TakenInputs} inputs
@@ -632,6 +811,51 @@ export const deletions_back_requested = /** @type {((inputs: Deletions_Back_Requ
 /**
 * | output |
 * | --- |
+* | "{id} ({provider}) in {workspaceId}, deleted on {date}" |
+*
+* @param {Deletions_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_channel = /** @type {((inputs: Deletions_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_channel(inputs)
+	if (locale === "cs") return __cs.deletions_channel(inputs)
+	return __en.deletions_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "so long ago that the database may have forgotten it: check whether it was connected again since" |
+*
+* @param {Deletions_Channel_OldInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_channel_old = /** @type {((inputs?: Deletions_Channel_OldInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Channel_OldInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_channel_old(inputs)
+	if (locale === "cs") return __cs.deletions_channel_old(inputs)
+	return __en.deletions_channel_old(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channels that are back, though Meta asked for their data to be deleted:" |
+*
+* @param {Deletions_ChannelsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_channels = /** @type {((inputs?: Deletions_ChannelsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ChannelsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_channels(inputs)
+	if (locale === "cs") return __cs.deletions_channels(inputs)
+	return __en.deletions_channels(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Closed, not deleted yet:" |
 *
 * @param {Deletions_ClosedInputs} inputs
@@ -703,21 +927,6 @@ export const deletions_mode = /** @type {((inputs?: Deletions_ModeInputs, option
 	if (locale === "sk") return __sk.deletions_mode(inputs)
 	if (locale === "cs") return __cs.deletions_mode(inputs)
 	return __en.deletions_mode(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "none" |
-*
-* @param {Deletions_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const deletions_none = /** @type {((inputs?: Deletions_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.deletions_none(inputs)
-	if (locale === "cs") return __cs.deletions_none(inputs)
-	return __en.deletions_none(inputs)
 });
 /**
 * | output |
@@ -1113,7 +1322,7 @@ export const key_active = /** @type {((inputs?: Key_ActiveInputs, options?: { lo
 /**
 * | output |
 * | --- |
-* | "key {kid} still signs for connected credentials; they must reconnect or be disconnected before it can be deleted" |
+* | "key {kid} still signs for the credentials of channels; they must reconnect, or stay disconnected for 30 days, before it can be deleted" |
 *
 * @param {Key_In_UseInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1186,6 +1395,21 @@ export const keyring_missing = /** @type {((inputs: Keyring_MissingInputs, optio
 	if (locale === "sk") return __sk.keyring_missing(inputs)
 	if (locale === "cs") return __cs.keyring_missing(inputs)
 	return __en.keyring_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "none" |
+*
+* @param {List_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const list_none = /** @type {((inputs?: List_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<List_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.list_none(inputs)
+	if (locale === "cs") return __cs.list_none(inputs)
+	return __en.list_none(inputs)
 });
 /**
 * | output |

@@ -99,8 +99,10 @@ export async function createVideoUpload(
   };
 }
 
+// Only an upload that isn't complete is locked. After that posts can use the video, and only whoever has the key of its
+// file may wait for them with this lock (Lock order, chapter 05).
 async function lockUpload(trx: TenantDb, { workspaceId, mediaId }: UploadTarget) {
-  const row = await trx
+  const upload = trx
     .selectFrom('media_assets')
     .select([
       ...MEDIA_ASSET_COLUMNS,
@@ -109,9 +111,10 @@ async function lockUpload(trx: TenantDb, { workspaceId, mediaId }: UploadTarget)
       sql<boolean>`coalesce(upload_expires_at > now(), false)`.as('open'),
     ])
     .where('workspace_id', '=', workspaceId)
-    .where('id', '=', mediaId)
-    .forUpdate()
-    .executeTakeFirst();
+    .where('id', '=', mediaId);
+  const row =
+    (await upload.where('state', '=', 'uploading').forUpdate().executeTakeFirst()) ??
+    (await upload.executeTakeFirst());
   if (row === undefined) throw new MediaError('not_found', 'media asset not found');
   if (row.deleted_at !== null || row.kind !== 'video') throw uploadClosed();
   return { ...row, declared: Number(row.bytes) };

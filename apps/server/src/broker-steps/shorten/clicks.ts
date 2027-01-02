@@ -2,11 +2,15 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
+import {
+  classifyShortenerFailure,
+  type ShortenerError,
+  ShortenerFailed,
+} from '../../records/short-links/failure.ts';
+import type { Shortener } from '../../records/short-links/shortener.ts';
 import { type ClickScope, type DueLink, deferLink, dueLinks, saveClicks } from './click-store.ts';
-import { classifyShortenerFailure, type ShortenerError, ShortenerFailed } from './failure.ts';
 import { type OpenDeps, openShortener } from './open.ts';
-import type { Shortener } from './shortener.ts';
-import { loadShortener } from './store.ts';
+import { loadShortener } from './sealed.ts';
 
 const TASK = CRON_TASKS.shortLinkClicks;
 const LINKS_PER_RUN = 30;

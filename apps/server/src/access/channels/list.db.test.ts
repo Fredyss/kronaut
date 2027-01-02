@@ -12,13 +12,12 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pipeline/kernel.ts';
-import { PASSWORD } from '../../base/http/testing.ts';
+import { loginAs, PASSWORD } from '../../base/http/testing.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { authRoutes } from '../../identity/auth/routes.ts';
-import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
 import { signInRoutes } from '../../identity/auth/sign-in.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
@@ -36,6 +35,7 @@ const ANY_SHAPE = { aspect: null, cover: null };
 
 let test: TestDatabase;
 let db: Database;
+let brokerDb: Database;
 let app: Hono;
 let workspace: string;
 let owner: string;
@@ -85,7 +85,7 @@ async function addAccount(
   remote: string,
   { provider = FAKE_PROVIDER, capabilities = { secret: 'CANARY_capability' } }: AccountOptions = {},
 ): Promise<string> {
-  return await db.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
+  return await brokerDb.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
     const row = await trx
       .insertInto('social_accounts')
       .values({
@@ -108,16 +108,6 @@ async function addAccount(
   });
 }
 
-async function login(label: string): Promise<string> {
-  const response = await app.request(`${BASE}/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: `${label}@example.test`, password: PASSWORD }),
-  });
-  const header = response.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
-  return header?.split(';')[0] ?? '';
-}
-
 async function get(path: string, headers: Record<string, string>): Promise<Response> {
   return await app.request(`${BASE}/v1/workspaces/${workspace}/channels${path}`, { headers });
 }
@@ -125,6 +115,7 @@ async function get(path: string, headers: Record<string, string>): Promise<Respo
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const root = createDatabase({ connectionString: test.ownerUrl });
   const operator = createDatabase({ connectionString: test.operatorUrl });
   const deps: HttpDeps = {
@@ -253,12 +244,13 @@ beforeAll(async () => {
       .execute();
   });
   await root.destroy();
-  owner = await login('owner');
-  viewer = await login('viewer');
+  owner = (await loginAs(app, 'owner')).cookie;
+  viewer = (await loginAs(app, 'viewer')).cookie;
 });
 
 afterAll(async () => {
   await db?.destroy();
+  await brokerDb?.destroy();
   await test?.stop();
 });
 

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { Dispatch, SetStateAction } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
+import { isUnauthenticated } from '../../../base/api/errors.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
@@ -80,10 +81,10 @@ function BrandGroup({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3">
-        <h3 className="font-medium text-sm">{name}</h3>
+        <h3 className="min-w-0 font-medium text-sm">{name}</h3>
         <button
           type="button"
-          className="rounded-sm text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:no-underline disabled:opacity-50"
+          className="shrink-0 rounded-sm text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:no-underline disabled:opacity-50"
           disabled={picker.disabled || selectable.length === 0}
           aria-label={
             all
@@ -156,7 +157,7 @@ function ChannelPicker(picker: PickerProps) {
 interface ChannelsFieldsetProps {
   readonly workspaceId: string;
   readonly channels: readonly Channel[] | undefined;
-  readonly failed: boolean;
+  readonly error: Error | null;
   readonly mediaFor: (channelId: string) => MediaFacts;
   readonly customized: (channelId: string) => boolean;
   readonly stored: ReadonlySet<string>;
@@ -172,7 +173,7 @@ interface ChannelsFieldsetProps {
 export function ChannelsFieldset({
   workspaceId,
   channels,
-  failed,
+  error,
   mediaFor,
   customized,
   stored,
@@ -191,9 +192,9 @@ export function ChannelsFieldset({
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className="sr-only">{composeText.compose_channels_title()}</legend>
-      {failed ? (
+      {error ? (
         <p role="alert" className="text-destructive text-sm">
-          {m.error_generic()}
+          {isUnauthenticated(error) ? m.login_session_expired() : m.error_generic()}
         </p>
       ) : null}
       {channels === undefined ? null : (

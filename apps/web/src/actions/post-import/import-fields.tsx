@@ -48,7 +48,7 @@ function DefaultChannels({ channels, settings }: Pick<FieldsProps, 'channels' | 
             <input
               id={id}
               type="checkbox"
-              className="size-4"
+              className="size-4 shrink-0"
               checked={settings.defaults.has(channel.id)}
               onChange={(event) =>
                 settings.setDefaults((current) =>
@@ -56,7 +56,7 @@ function DefaultChannels({ channels, settings }: Pick<FieldsProps, 'channels' | 
                 )
               }
             />
-            <label htmlFor={id} className="text-sm">
+            <label htmlFor={id} className="wrap-anywhere text-sm">
               {channel.displayName}{' '}
               <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
             </label>

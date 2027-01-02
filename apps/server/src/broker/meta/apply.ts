@@ -2,14 +2,13 @@ import type { Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditChannel } from '../../access/channels/audit/system-audit.ts';
-import { DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
+import { DATA_DELETED, DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { takesMetaCallbacks } from '../../base/providers/meta-callbacks.ts';
 import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import { deleteCredentials, retryDeadlock, wipeEverything } from '../../broker-steps/wipe/wipe.ts';
 
-const DELETED = 'channel.data_deleted';
 const DEAUTHORIZED = 'channel.deauthorized';
 const BY_ACCOUNT_ID: ReadonlySet<string> = new Set(['instagram', 'threads']);
 
@@ -23,7 +22,8 @@ type Input = BrokerInput<'meta.apply'>;
 
 interface Step {
   readonly trx: TenantDb;
-  readonly request: Input;
+  readonly request: Pick<Input, 'workspaceId' | 'requestId'>;
+  readonly operator?: boolean;
   readonly account: Awaited<ReturnType<typeof matching>>[number];
 }
 
@@ -45,9 +45,16 @@ function matching(trx: TenantDb, { workspaceId, provider, subjectId }: Input) {
     .execute();
 }
 
-function audit({ trx, request, account }: Step, action: string, reason?: string): Promise<void> {
-  const { workspaceId, requestId: correlationId } = request;
-  return auditChannel(trx, { workspaceId, accountId: account.id, action, correlationId, reason });
+function audit(step: Step, action: string, reason?: string): Promise<void> {
+  const { trx, request, account, operator } = step;
+  const event = {
+    workspaceId: request.workspaceId,
+    accountId: account.id,
+    action,
+    reason,
+    operator,
+  };
+  return auditChannel(trx, { ...event, correlationId: request.requestId });
 }
 
 async function deleteData(step: Step): Promise<void> {
@@ -57,7 +64,7 @@ async function deleteData(step: Step): Promise<void> {
   if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REQUESTED)
     return;
   await wipeEverything(trx, channel, DATA_DELETION_REQUESTED);
-  await audit(step, DELETED);
+  await audit(step, DATA_DELETED);
 }
 
 async function deauthorize(step: Step): Promise<void> {
@@ -82,7 +89,7 @@ async function deauthorize(step: Step): Promise<void> {
 // A channel that was connected again after an earlier call for this request keeps its new credential.
 async function handledBefore(
   trx: TenantDb,
-  { workspaceId, requestId }: Input,
+  { workspaceId, requestId }: Step['request'],
 ): Promise<ReadonlySet<string | null>> {
   const rows = await trx
     .selectFrom('audit_events')
@@ -94,13 +101,16 @@ async function handledBefore(
 }
 
 // Counted from the audit log, also after an earlier call for the same request, so a lost answer changes no number.
-async function changedBy(trx: TenantDb, { workspaceId, requestId }: Input): Promise<number> {
+async function changedBy(
+  trx: TenantDb,
+  { workspaceId, requestId }: Step['request'],
+): Promise<number> {
   const { changed } = await trx
     .selectFrom('audit_events')
     .select(sql<number>`count(distinct resource_id)::integer`.as('changed'))
     .where('workspace_id', '=', workspaceId)
     .where('correlation_id', '=', requestId)
-    .where('action', 'in', [DELETED, DEAUTHORIZED])
+    .where('action', 'in', [DATA_DELETED, DEAUTHORIZED])
     .executeTakeFirstOrThrow();
   return changed;
 }
@@ -119,6 +129,29 @@ export async function applyRequest(
         if (request.kind === 'deletion') await deleteData(step);
         else await deauthorize(step);
       }
+      return { changed: await changedBy(trx, request) };
+    }),
+  );
+}
+
+// The operator's command for one channel that a restore brought back. Whoever it belongs to now, nothing else of theirs is touched.
+export async function emptyChannel(
+  { db }: MetaDeps,
+  request: BrokerInput<'meta.empty_channel'>,
+): Promise<BrokerAnswer<'meta.empty_channel'>> {
+  return await retryDeadlock(() =>
+    db.withTenant(request.workspaceId, { kind: 'system' }, async (trx) => {
+      const account = await trx
+        .selectFrom('social_accounts')
+        .select(['id', 'provider', 'status', 'status_reason'])
+        .where('workspace_id', '=', request.workspaceId)
+        .where('id', '=', request.accountId)
+        .forNoKeyUpdate()
+        .executeTakeFirst();
+      if (account === undefined) return { changed: 0 };
+      if (!takesMetaCallbacks(account.provider)) throw new InvalidRequest('not a network of Meta');
+      const handled = await handledBefore(trx, request);
+      if (!handled.has(account.id)) await deleteData({ trx, request, account, operator: true });
       return { changed: await changedBy(trx, request) };
     }),
   );

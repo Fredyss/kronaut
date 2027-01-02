@@ -57,6 +57,10 @@ export async function bumpPost(
   return version;
 }
 
+const connectedAt = sql`(SELECT a.created_at FROM social_accounts a
+  WHERE a.workspace_id = post_destinations.workspace_id AND a.id = social_account_id)`;
+
+// In the order in which a post lists its destinations, because the path of an issue counts them.
 export function destinationRows(trx: TenantDb, workspaceId: string, postId: string) {
   return trx
     .selectFrom('post_destinations')
@@ -85,8 +89,9 @@ export function destinationRows(trx: TenantDb, workspaceId: string, postId: stri
     ])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
-    .orderBy('created_at')
-    .orderBy('id');
+    .orderBy(connectedAt)
+    .orderBy('social_account_id')
+    .orderBy('publish_type');
 }
 
 export async function lockDestinations(trx: TenantDb, workspaceId: string, postId: string) {

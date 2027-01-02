@@ -23,6 +23,17 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Broker_Review_IncompleteInputs */
+/** @typedef {{}} Broker_Review_Own_AppsInputs */
+/** @typedef {{}} Broker_Review_Server_AppsInputs */
+/** @typedef {{}} Broker_Review_ShortenersInputs */
+/** @typedef {{}} Broker_Review_WebhooksInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_DoneInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_PlanInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Channel_Id_InvalidInputs */
+/** @typedef {{}} Channel_ModeInputs */
+/** @typedef {{}} Channel_NoneInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Channel_Not_Of_MetaInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -31,12 +42,14 @@
 /** @typedef {{}} Deletions_BackInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
 /** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
 /** @typedef {{}} Deletions_ModeInputs */
-/** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
@@ -68,6 +81,7 @@
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{}} List_NoneInputs */
 /** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
@@ -245,6 +259,50 @@ export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesIn
 	return /** @type {LocalizedString} */ (`na stdin pošlete tajný klíč klienta a token bota, každý na samostatném řádku`)
 };
 
+export const broker_review_incomplete = /** @type {(inputs: Broker_Review_IncompleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`některé pracovní prostory se nepodařilo přečíst, takže seznam výše není úplný; které to jsou, stojí v řádcích před ním`)
+};
+
+export const broker_review_own_apps = /** @type {(inputs: Broker_Review_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vlastní aplikace pracovních prostorů:`)
+};
+
+export const broker_review_server_apps = /** @type {(inputs: Broker_Review_Server_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverové aplikace:`)
+};
+
+export const broker_review_shorteners = /** @type {(inputs: Broker_Review_ShortenersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkracovače odkazů podle adresy, na kterou jde jejich klíč:`)
+};
+
+export const broker_review_webhooks = /** @type {(inputs: Broker_Review_WebhooksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Webhooky podle serveru, na který jdou (celou adresu ukazuje Nastavení → Webhooky):`)
+};
+
+export const channel_delete_done = /** @type {(inputs: Channel_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`server teď maže, co má ze sítě ${i?.provider} o kanálu ${i?.id}. Až skončí, \`kronaut deletions list\` už kanál neuvede.`)
+};
+
+export const channel_delete_plan = /** @type {(inputs: Channel_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz by smazal, co má Kronaut ze sítě ${i?.provider} o kanálu ${i?.id}: tokeny, jméno, čísla a odkazy na příspěvky. Kanál se odpojí, příspěvky zůstanou. Nejde to vrátit zpět. Pokud to chcete udělat, přidejte --yes.`)
+};
+
+export const channel_id_invalid = /** @type {(inputs: Channel_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`ID kanálu musí být UUID nebo začínat na ${i?.prefix}`)
+};
+
+export const channel_mode = /** @type {(inputs: Channel_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadejte \`channel delete-data\``)
+};
+
+export const channel_none = /** @type {(inputs: Channel_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento pracovní prostor nemá kanál s tímto ID`)
+};
+
+export const channel_not_of_meta = /** @type {(inputs: Channel_Not_Of_MetaInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz znovu smaže údaje kanálu na síti Mety a ${i?.provider} mezi ně nepatří`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`toto client id už na tomto serveru používá vlastní aplikace pracovního prostoru`)
 };
@@ -277,6 +335,18 @@ export const deletions_back_requested = /** @type {(inputs: Deletions_Back_Reque
 	return /** @type {LocalizedString} */ (`${i?.id}, o smazání požádáno ${i?.date}`)
 };
 
+export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) v ${i?.workspaceId}, smazáno ${i?.date}`)
+};
+
+export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tak dávno, že to databáze už nemusí vědět: ověřte, jestli kanál mezitím někdo znovu nepřipojil`)
+};
+
+export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály, které jsou zpět, i když Meta požádala o smazání jejich údajů:`)
+};
+
 export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zavřené, ještě nesmazané:`)
 };
@@ -295,10 +365,6 @@ export const deletions_log_incomplete = /** @type {(inputs: Deletions_Log_Incomp
 
 export const deletions_mode = /** @type {(inputs: Deletions_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`zadejte \`deletions list\``)
-};
-
-export const deletions_none = /** @type {(inputs: Deletions_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`nic`)
 };
 
 export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) => LocalizedString} */ () => {
@@ -409,7 +475,7 @@ export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedStri
 };
 
 export const key_in_use = /** @type {(inputs: Key_In_UseInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`klíč ${i?.kid} ještě podepisuje přístupové údaje připojených kanálů; před smazáním klíče je musíte znovu připojit nebo odpojit`)
+	return /** @type {LocalizedString} */ (`klíč ${i?.kid} ještě podepisuje přístupové údaje kanálů; smazat ho můžete, až tyto kanály znovu připojíte nebo až budou 30 dní odpojené`)
 };
 
 export const key_not_found = /** @type {(inputs: Key_Not_FoundInputs) => LocalizedString} */ () => {
@@ -431,6 +497,10 @@ export const keyring_missing = /** @type {(inputs: Keyring_MissingInputs) => Loc
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n>`);
 	return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n> pro každou z nich`)
+};
+
+export const list_none = /** @type {(inputs: List_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nic`)
 };
 
 export const locale_invalid = /** @type {(inputs: Locale_InvalidInputs) => LocalizedString} */ (i) => {

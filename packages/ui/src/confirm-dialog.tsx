@@ -42,7 +42,7 @@ export function ConfirmDialog({
       }}
       className="flex basis-full flex-col gap-3 rounded-md border p-4"
     >
-      <h3 id={titleId} className="font-medium text-sm">
+      <h3 id={titleId} className="wrap-anywhere font-medium text-sm">
         {title}
       </h3>
       <p id={bodyId} className="text-muted-foreground text-sm">

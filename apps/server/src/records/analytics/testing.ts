@@ -64,7 +64,7 @@ export const lapseDuringRead = new Set<string>();
 export const revoked = new Set<string>();
 export const analyticsCalls = new Map<string, number>();
 export const postTypesSeen = new Map<string, string>();
-const PUBLISHED_AT = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const PUBLISHED_AT = Temporal.Instant.from('2055-01-04T06:00:00Z');
 
 function analytics(account: string, remoteIds: readonly string[]): AnalyticsResult {
   analyticsCalls.set(account, (analyticsCalls.get(account) ?? 0) + 1);

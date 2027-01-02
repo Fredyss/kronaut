@@ -27,7 +27,7 @@ function Details({ item }: { readonly item: WorkspaceExport }) {
   const size = useBytesFormat();
   const started = when(item.createdAt);
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+    <div className="wrap-break-word flex min-w-0 flex-col gap-0.5 text-sm">
       <span className="font-medium">{STATE[item.state]()}</span>
       {item.state === 'ready' && item.bytes !== null && item.expiresAt !== null ? (
         <span className="text-muted-foreground">

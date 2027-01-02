@@ -42,7 +42,7 @@ import {
 } from './testing.ts';
 
 const silent = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 const LATER = NOW.add({ minutes: 10 });
 const feeds = feedServer();
 let test: TestDatabase;
@@ -142,7 +142,7 @@ async function approvedWithVideos(label: string, auth = ownerAuth) {
   return { feed, ofFirst, ofSecond, second: await readPost(second?.post_id) };
 }
 
-const AT = { scheduleLocal: '2027-01-06T08:15:00', scheduleTz: TZ };
+const AT = { scheduleLocal: '2055-01-06T08:15:00', scheduleTz: TZ };
 
 describe('the approved posts of a feed', () => {
   // The run that goes on after something else happened between its first post and its second.

@@ -72,6 +72,8 @@ export interface PublishFixture {
   readonly owner: Database;
   readonly db: Database;
   readonly operator: Database;
+  // The only login that may read or write what is sealed.
+  readonly brokerDb: Database;
   readonly keyring: Keyring;
   readonly fake: FakeProvider;
   readonly deps: PublishDeps;
@@ -137,6 +139,7 @@ export async function startPublishFixture(
   const owner = createDatabase({ connectionString: test.ownerUrl });
   const db = createDatabase({ connectionString: test.appUrl });
   const operator = createDatabase({ connectionString: test.operatorUrl });
+  const brokerDb = createDatabase({ connectionString: test.brokerUrl });
   let appId = '';
   let ownerUserId = '';
   let workspaceId = '';
@@ -161,7 +164,7 @@ export async function startPublishFixture(
 
   async function connectAccount(app: string, credential: SeedCredential = {}): Promise<string> {
     const actor: Actor = { kind: 'user', id: ownerUserId };
-    return await db.withTenant(workspaceId, actor, async (trx) => {
+    return await brokerDb.withTenant(workspaceId, actor, async (trx) => {
       const { id } = await trx
         .insertInto('social_accounts')
         .values({
@@ -350,7 +353,7 @@ export async function startPublishFixture(
   );
   const deps = publishWith({ providers });
   const refreshDeps: RefreshDeps = {
-    db: brokers[0]?.db ?? db,
+    db: brokerDb,
     keyring,
     providers,
     publicBaseUrl,
@@ -362,6 +365,7 @@ export async function startPublishFixture(
     owner,
     db,
     operator,
+    brokerDb,
     keyring,
     fake,
     deps,
@@ -378,6 +382,7 @@ export async function startPublishFixture(
     publishWith,
     async stop() {
       await Promise.all(brokers.map((broker) => broker.stop()));
+      await brokerDb.destroy();
       await db.destroy();
       await operator.destroy();
       await owner.destroy();

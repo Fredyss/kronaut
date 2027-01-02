@@ -1,12 +1,12 @@
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
-import { DELETIONS_FILE } from '../../infrastructure/deletion-log/lines.ts';
-import { deletionLogIn, type LogHead } from '../../infrastructure/deletion-log/log.ts';
-import { logExists, type ReadLogs, readLog } from '../../infrastructure/deletion-log/read.ts';
-import { dataDir, locale, messages, stderrLogger, withDatabase } from './context.ts';
-import { type DeletionsReview, reviewDeletions } from './deletions.ts';
-import { CommandError, UsageError } from './errors.ts';
-import { moment } from './format.ts';
+import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
+import { deletionLogIn, type LogHead } from '../../../infrastructure/deletion-log/log.ts';
+import { logExists, type ReadLogs, readLog } from '../../../infrastructure/deletion-log/read.ts';
+import { dataDir, locale, messages, stderrLogger, withDatabase } from '../context.ts';
+import { CommandError, UsageError } from '../errors.ts';
+import { moment, section } from '../format.ts';
+import { type DeletionsReview, reviewDeletions } from './review.ts';
 
 type Logs = ReadLogs & { readonly live: LogHead | null };
 
@@ -38,11 +38,6 @@ function sinceOf(value: string | undefined): Temporal.Instant | null {
   } catch {
     throw new UsageError((m) => m.deletions_since_invalid({}));
   }
-}
-
-function section(title: string, lines: readonly string[]): string {
-  const shown = lines.length === 0 ? [messages.deletions_none({})] : lines;
-  return [title, ...shown.map((line) => `  ${line}`)].join('\n');
 }
 
 function noted(line: string, note: string | null): string {
@@ -79,8 +74,19 @@ function reviewerLine({
   return noted(line, notes.length === 0 ? null : notes.join(', '));
 }
 
+function channelLine({
+  id,
+  provider,
+  workspaceId,
+  at,
+  recent,
+}: DeletionsReview['channels'][number]): string {
+  const line = messages.deletions_channel({ id, provider, workspaceId, date: moment(locale, at) });
+  return noted(line, recent ? null : messages.deletions_channel_old({}));
+}
+
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.
-function commands({ closed, back }: DeletionsReview): string[] {
+function commands({ closed, back, channels }: DeletionsReview): string[] {
   const undone = closed.filter(({ undo }) => undo !== null);
   const command = (line: string, sure: boolean) =>
     sure ? line : `${line}  # ${messages.deletions_unconfirmed({})}`;
@@ -89,11 +95,14 @@ function commands({ closed, back }: DeletionsReview): string[] {
       command(`kronaut workspace undo-deletion ${id}`, undo === 'undone'),
     ),
     ...back.map(({ id, confirmed }) => command(`kronaut workspace delete ${id}`, confirmed)),
+    ...channels.map(({ workspaceId, id, recent }) =>
+      command(`kronaut channel delete-data ${workspaceId} ${id}`, recent),
+    ),
   ];
 }
 
 function report(review: DeletionsReview, { unreadable }: Logs): string {
-  const { receipts, closed, back, reviewers, logIncomplete } = review;
+  const { receipts, closed, back, channels, reviewers, logIncomplete } = review;
   const parts = [
     section(
       messages.deletions_receipts({}),
@@ -107,6 +116,9 @@ function report(review: DeletionsReview, { unreadable }: Logs): string {
     ),
     section(messages.deletions_back({}), back.map(backLine)),
   ];
+  if (channels.length > 0) {
+    parts.push(section(messages.deletions_channels({}), channels.map(channelLine)));
+  }
   const repeat = commands(review);
   if (repeat.length > 0) parts.push(section(messages.deletions_repeat({}), repeat));
   if (reviewers.length > 0) {

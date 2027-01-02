@@ -33,6 +33,7 @@ function TagFilter({ workspaceId, tag }: TagFilterProps) {
     });
   return (
     <Select
+      className="min-w-0 max-w-full"
       aria-label={calendarText.calendar_tag_filter()}
       value={tag ?? ''}
       onChange={(event) => choose(event.currentTarget.value)}

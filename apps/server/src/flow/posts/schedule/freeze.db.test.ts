@@ -27,6 +27,7 @@ const YOUTUBE = 'youtube';
 
 let test: TestDatabase;
 let db: Database;
+let brokerDb: Database;
 let owner: Database;
 let app: Hono;
 let auth: Auth;
@@ -45,7 +46,7 @@ async function seedWorkspace(userId: string): Promise<string> {
 
 async function seedChannel(workspaceId: string, userId: string, appId: string): Promise<string> {
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
-  return await db.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
+  return await brokerDb.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
     const { id } = await trx
       .insertInto('social_accounts')
       .values({
@@ -94,6 +95,7 @@ async function seedVideo(workspaceId: string, userId: string): Promise<string> {
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   owner = createDatabase({ connectionString: test.ownerUrl });
   await installJobQueue(test.ownerUrl, owner);
   const providers = createProviderRegistry(
@@ -121,6 +123,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.destroy();
+  await brokerDb?.destroy();
   await owner?.destroy();
   await test?.stop();
 });

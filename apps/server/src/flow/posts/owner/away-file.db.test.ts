@@ -34,7 +34,7 @@ import {
 
 const logger = pino({ level: 'silent' });
 let test: TestDatabase;
-let now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+let now = Temporal.Instant.from('2055-01-04T06:00:00Z');
 
 interface Stated {
   readonly state: string;
@@ -96,7 +96,7 @@ interface Plan {
 }
 
 async function pool(media: string): Promise<Plan> {
-  now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+  now = Temporal.Instant.from('2055-01-04T06:00:00Z');
   const channel = await insertAccount(`Pool ${media}`);
   const slots = [{ weekday: 1, time: '09:00' }];
   await call('PUT', `channels/${channel}/queue`, ownerAuth, { timezone: TZ, slots });
@@ -113,14 +113,14 @@ async function pool(media: string): Promise<Plan> {
 }
 
 async function series(media: string): Promise<Plan> {
-  now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+  now = Temporal.Instant.from('2055-01-04T06:00:00Z');
   const post = await create(ownerAuth, { ...draft(), items: items(media) });
-  const first = { mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ };
+  const first = { mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ };
   const response = await scheduleCall(post, { ...first, repeat: { freq: 'daily' } });
   const { seriesId } = (await response.json()) as PostDto;
   return {
     async next() {
-      now = Temporal.Instant.from('2027-01-05T08:00:00Z');
+      now = Temporal.Instant.from('2055-01-05T08:00:00Z');
       await advanceSeries(task());
       await advanceSeries(task());
       return await newest(post, 'occurrences');

@@ -38,7 +38,7 @@ import {
 } from './testing.ts';
 
 const logger = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 const CANARY = 'CANARY_feed_token_4242';
 const feeds = feedServer();
 let test: TestDatabase;
@@ -227,13 +227,13 @@ describe('changing a feed', () => {
     expect(await resumed.json()).toMatchObject({ state: 'active', pausedReason: null });
 
     const moved = `https://news.example.test/rss?token=${CANARY}`;
-    feeds.reply({ body: rssOf(entries('b', 2)), headers: { 'last-modified': 'Sun, 03 Jan 2027' } });
+    feeds.reply({ body: rssOf(entries('b', 2)), headers: { 'last-modified': 'Sun, 03 Jan 2055' } });
     const changed = await feedCall('PATCH', `/${feed.id}`, { url: moved });
     expect(changed.status).toBe(200);
     expect(feeds.requests.at(-1)).toMatchObject({ url: moved });
     expect(feeds.requests.at(-1)?.headers['if-modified-since']).toBeUndefined();
     expect((await itemRows(feed.id)).map((row) => row.outcome)).toEqual(['seen', 'seen', 'seen']);
-    expect(await feedRow(feed.id)).toMatchObject({ url: moved, last_modified: 'Sun, 03 Jan 2027' });
+    expect(await feedRow(feed.id)).toMatchObject({ url: moved, last_modified: 'Sun, 03 Jan 2055' });
 
     expect(await listed()).toMatchObject([{ id: feed.id, url: moved, name: 'Renamed' }]);
 

@@ -57,7 +57,7 @@ interface SubmitRowProps {
 
 function SubmitRow({ label, disabled, describedBy, onRequest, waiting }: SubmitRowProps) {
   return (
-    <div className="flex flex-wrap gap-2 max-md:w-full">
+    <div className="flex flex-wrap gap-2 max-md:w-full md:justify-end">
       {onRequest === undefined ? null : (
         <Button
           type="button"
@@ -255,7 +255,7 @@ export function ComposeBar(props: ComposeBarProps) {
           fieldId={fieldId}
           open={open}
         />
-        <div className="flex shrink-0 flex-col gap-3 md:items-end">
+        <div className="flex shrink-0 flex-col gap-3 md:items-end md:max-lg:max-w-72">
           <ConsentStatus id={consentId} consent={consent} onShow={onShowConsent} />
           <div className="flex items-center gap-3">
             <p className="hidden text-right text-muted-foreground text-sm xl:block">

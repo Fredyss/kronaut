@@ -98,6 +98,16 @@ describe('changing only the time of a scheduled post', () => {
     expect(lines()).toEqual([]);
   });
 
+  it('names the channels of a refusal in the order of the post', async () => {
+    const [kept] = opened('scheduled').destinations;
+    const destinations = [{ ...kept, id: 'dest_b', accountId: 'acct_b', state: 'canceled' }, kept];
+    const { submit } = harness('scheduled', refusing, { ...FIXED, destinations });
+    await expect(submit(input('Hello', { when: moved }))).rejects.toMatchObject({
+      step: 'schedule',
+      destinations: [{ accountId: 'acct_b' }, { accountId: 'acct_a' }],
+    });
+  });
+
   it('reschedules a queue post given a fixed time', async () => {
     const queued = { scheduleMode: 'local_per_destination' };
     const { submit, lines } = harness('scheduled', undefined, queued);
