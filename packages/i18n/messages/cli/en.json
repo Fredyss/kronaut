@@ -211,6 +211,7 @@
   "deletions_channels": "Channels that are back, though Meta asked for their data to be deleted:",
   "deletions_channel": "{id} ({provider}) in {workspaceId}, deleted on {date}",
   "deletions_channel_old": "so long ago that the database may have forgotten it: check whether it was connected again since",
+  "deletions_channel_reconnected": "connected again since: the command also removes the new connection, and old data from the backup may still be there",
   "deletions_reviewers": "Erased reviewers who are back. An owner or admin of the workspace erases them again under Settings → Review links:",
   "deletions_reviewer_closed": "the workspace is closed, so only if it is opened again",
   "deletions_reviewer": "{address} in {id}, erased on {date}",

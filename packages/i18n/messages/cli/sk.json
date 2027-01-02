@@ -215,6 +215,7 @@
   "deletions_channels": "Kanály, ktoré sú späť, hoci Meta požiadala o vymazanie ich údajov:",
   "deletions_channel": "{id} ({provider}) v {workspaceId}, vymazané {date}",
   "deletions_channel_old": "tak dávno, že to databáza už nemusí vedieť: overte, či kanál medzitým niekto znova nepripojil",
+  "deletions_channel_reconnected": "medzitým znova pripojený: príkaz odstráni aj nové pripojenie a staré údaje zo zálohy tam ešte môžu byť",
   "deletions_reviewers": "Vymazaní recenzenti, ktorí sú späť. Vlastník alebo správca priestoru ich znova vymaže v Nastavenia → Odkazy na posúdenie:",
   "deletions_reviewer_closed": "pracovný priestor je zatvorený, takže iba ak sa znova otvorí",
   "deletions_reviewer": "{address} v {id}, vymazanie {date}",
