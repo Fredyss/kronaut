@@ -102,7 +102,8 @@ function postChanged(error: SubmitError, code: string | null): boolean {
 // What the headline leaves out: why an upload failed, and that the tags can't be saved before the next sign-in.
 function reasonOf(error: SubmitError): string | null {
   const { cause } = error;
-  if (tagHeadline(error.step) !== null && isUnauthenticated(cause)) return m.login_session_expired();
+  if (tagHeadline(error.step) !== null && isUnauthenticated(cause))
+    return m.login_session_expired();
   if (error.step !== 'upload') return null;
   if (cause instanceof MarkedImageError || cause instanceof RepeatedImageError) return null;
   const status = errorStatus(cause);
