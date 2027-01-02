@@ -7,10 +7,6 @@ const listeners = new Set<() => void>();
 export const CODE_DRAFT = 'code';
 export const CODE_SENT = 'code-sent';
 
-export function commentKey(postId: string): string {
-  return `comment:${postId}`;
-}
-
 export interface HeldLink {
   readonly token: string;
   readonly arrival: number;
@@ -19,14 +15,19 @@ export interface HeldLink {
 let held: HeldLink | null = null;
 let arrivals = 0;
 let latest: string | null = null;
+let links = 0;
 
-// A code belongs to the session that asked for it, and every opening starts a new one. Comments stay for the same link,
-// but another one can belong to somebody else.
+// Comments stay for the same link, but another one can belong to somebody else.
+export function commentKey(postId: string): string {
+  return `comment:${links}:${postId}`;
+}
+
+// A code belongs to the session that asked for it, and every opening starts a new one.
 export function heldLink(fromHash: string | null): HeldLink | null {
   if (fromHash === null) return held;
   arrivals += 1;
   held = { token: fromHash, arrival: arrivals };
-  if (fromHash !== latest) drafts.clear();
+  if (fromHash !== latest) links += 1;
   latest = fromHash;
   drafts.delete(CODE_DRAFT);
   drafts.delete(CODE_SENT);

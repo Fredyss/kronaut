@@ -1,6 +1,11 @@
 import { reviewComment } from '@kronaut/sdk';
 import { Button, Label, Textarea } from '@kronaut/ui';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
@@ -48,12 +53,18 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const fieldId = useId();
-  const [draft, setDraft] = useDraft(commentKey(postId));
+  const key = commentKey(postId);
+  const [draft, setDraft] = useDraft(key);
+  // The form can be rebuilt while its comment is on its way, so the state of the last one isn't kept in the form.
+  const last = useMutationState({ filters: { mutationKey: [key] } }).at(-1);
+  const isSending = last?.status === 'pending';
   const send = useMutation({
+    mutationKey: [key],
     mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
     meta: { authAttempt: true },
-    onSuccess: (_sent, body) => {
-      clearSent(commentKey(postId), body);
+    onMutate: () => key,
+    onSuccess: (_sent, body, sentKey) => {
+      clearSent(sentKey, body);
       return queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
     },
     onError: (error) => {
@@ -65,7 +76,7 @@ function CommentForm({ postId }: { readonly postId: string }) {
     const body = draft.trim();
     if (body !== '') send.mutate(body);
   };
-  const problem = send.error === null ? null : sendProblem(send.error);
+  const problem = last?.status === 'error' ? sendProblem(last.error) : null;
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
       <Label htmlFor={fieldId}>{m.review_comment_label()}</Label>
@@ -83,8 +94,8 @@ function CommentForm({ postId }: { readonly postId: string }) {
           {problem}
         </p>
       )}
-      <Button type="submit" size="sm" disabled={send.isPending} className="self-start">
-        {send.isPending ? m.review_comment_sending() : m.review_comment_submit()}
+      <Button type="submit" size="sm" disabled={isSending} className="self-start">
+        {isSending ? m.review_comment_sending() : m.review_comment_submit()}
       </Button>
     </form>
   );

@@ -100,6 +100,8 @@ it('offers the choices of the new link after a decision under the one before', a
   expect(screen.getByRole('button', { name: 'Approve' })).toBeDefined();
 });
 
+const NOT_SENT = "Your comment wasn't sent. Try again.";
+
 describe('a comment that was typed', () => {
   const field = () => screen.findByLabelText<HTMLTextAreaElement>('Add a comment');
   const type = async (value: string) => fireEvent.change(await field(), { target: { value } });
@@ -116,8 +118,9 @@ describe('a comment that was typed', () => {
     await waitFor(async () => expect((await field()).value).toBe(text));
   });
 
-  async function sending() {
+  async function sending(commentError: Response | null = null) {
     const started = start('/review#good-token');
+    started.state.commentError = commentError;
     await type('Nice');
     await screen.findByText('No comments yet.');
     const { promise, resolve } = Promise.withResolvers<void>();
@@ -132,8 +135,33 @@ describe('a comment that was typed', () => {
     act(() => router.history.push('/review#good-token'));
     await waitFor(() => expect(opens).toHaveLength(2));
     expect((await field()).value).toBe('Nice');
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Sending…' });
+    expect(button.disabled).toBe(true);
     resolve();
     await waitFor(async () => expect((await field()).value).toBe(''));
+    expect(screen.getByRole('button', { name: 'Send comment' })).toBeDefined();
+  });
+
+  it('says that it was not sent, also after the same link was opened again', async () => {
+    const { router, opens, resolve } = await sending(new Response(null, { status: 500 }));
+    act(() => router.history.push('/review#good-token'));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    resolve();
+    await screen.findByText(NOT_SENT);
+    expect((await field()).value).toBe('Nice');
+  });
+
+  it('holds nothing up for another link that shares the same post', async () => {
+    const { router, opens, resolve } = await sending();
+    act(() => router.history.push('/review#good-second'));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    await waitFor(async () => expect((await field()).value).toBe(''));
+    await type('Nice');
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Send comment' });
+    expect(button.disabled).toBe(false);
+    resolve();
+    await screen.findByText('Nice', { selector: 'p' });
+    expect((await field()).value).toBe('Nice');
   });
 
   it('stays when it was changed while the one before was sent', async () => {
