@@ -67,6 +67,7 @@ async function seedChannel(
 export async function seed({ test, secret, publicUrl, env, logger }: SeedInput): Promise<Seeded> {
   const db = createDatabase({ connectionString: test.appUrl });
   const operator = createDatabase({ connectionString: test.operatorUrl });
+  const brokerDb = createDatabase({ connectionString: test.brokerUrl });
   try {
     const resetKey = purposeKey(secret, 'reset-token/v1');
     const users = {
@@ -80,7 +81,7 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
     const owner = await createOwner(users, { ...OWNER, timezone: TIME_ZONE });
     const deps = { db: operator, keyring: keyringFromEnv(env), logger };
     const providerAppId = await registerMetadataApp(deps, 'bluesky', publicUrl);
-    await seedChannel(db, deps.keyring, { ...owner, providerAppId });
+    await seedChannel(brokerDb, deps.keyring, { ...owner, providerAppId });
     const coded = await seedCodedPerson(users, test.ownerUrl, env);
     const keyed = await seedKeyedPerson(users, test.ownerUrl, env);
     const newcomer = await createOwner(users, { ...NEWCOMER, timezone: TIME_ZONE });
@@ -94,6 +95,7 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
     };
   } finally {
     await operator.destroy();
+    await brokerDb.destroy();
     await db.destroy();
   }
 }

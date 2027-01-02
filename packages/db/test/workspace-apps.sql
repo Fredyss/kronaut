@@ -1,6 +1,6 @@
--- Workspace provider apps (ADR-0067): the app role reads and writes only the current workspace's rows, never moves a row
--- between workspaces, and still changes only the health of instance rows. The broker's role is held to the same. Runs as a superuser in one
--- transaction that is rolled back; any failure raises.
+-- Workspace provider apps (ADR-0067, ADR-0095): the broker's role reads and writes only the current workspace's rows,
+-- never moves a row between workspaces, and changes only the health of instance rows. The app's role only reads. Runs as
+-- a superuser in one transaction that is rolled back; any failure raises.
 \set ON_ERROR_STOP 1
 \o /dev/null
 BEGIN;
@@ -50,7 +50,7 @@ SELECT pg_temp.must_fail('a workspace row has no instance host',
   $$INSERT INTO provider_apps (provider, instance_host, client_id, workspace_id)
     VALUES ('mastodon', 'social.example', 'c', '00000000-0000-7000-8000-0000000000b1')$$, '23514');
 
-SET ROLE kronaut_app;
+SET ROLE kronaut_broker;
 SELECT set_config('app.actor', 'system', false);
 SELECT set_config('app.workspace_id', :WA, false);
 
@@ -103,11 +103,11 @@ SELECT pg_temp.must('after disabling, A registers a new app',
   pg_temp.touched($$INSERT INTO provider_apps (provider, client_id, workspace_id)
     VALUES ('x_com', 'client-a5', '00000000-0000-7000-8000-0000000000b1')$$) = 1);
 
-SELECT pg_temp.must_fail('the app cannot change an instance app''s secret',
+SELECT pg_temp.must_fail('the broker cannot change an instance app''s key version',
   $$UPDATE provider_apps SET kek_version = 9 WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
-SELECT pg_temp.must_fail('the app cannot disable an instance app',
+SELECT pg_temp.must_fail('the broker cannot disable an instance app',
   $$UPDATE provider_apps SET status = 'disabled' WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
-SELECT pg_temp.must('the app reports an instance app''s health under a tenant',
+SELECT pg_temp.must('the broker reports an instance app''s health under a tenant',
   pg_temp.touched($$UPDATE provider_apps SET status = 'misconfigured', last_verified_at = now()
     WHERE id = '00000000-0000-7000-8000-0000000001c1'$$) = 1);
 
@@ -120,9 +120,6 @@ SELECT pg_temp.must('without a tenant, instance health still updates and no work
     WHERE id = '00000000-0000-7000-8000-0000000001c1'$$) = 1
   AND pg_temp.touched($$UPDATE provider_apps SET status = 'misconfigured'
     WHERE workspace_id IS NOT NULL$$) = 0);
-RESET ROLE;
-
-SET ROLE kronaut_broker;
 SELECT set_config('app.workspace_id', :WA, false);
 SELECT pg_temp.must('the broker reports the health of an instance app that has a secret',
   pg_temp.touched($$UPDATE provider_apps SET status = 'misconfigured'
@@ -136,11 +133,19 @@ SELECT pg_temp.must_fail('the broker cannot empty an instance app''s secret',
   $$UPDATE provider_apps SET client_secret_ciphertext = NULL, client_secret_nonce = NULL,
     client_secret_wrapped_dek = NULL, kek_version = NULL
     WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
-SELECT pg_temp.must_fail('the broker cannot disable an instance app',
-  $$UPDATE provider_apps SET status = 'disabled' WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
-SELECT pg_temp.must('the broker cannot change B''s app under A',
-  pg_temp.touched($$UPDATE provider_apps SET kek_version = 9
-    WHERE id = '00000000-0000-7000-8000-0000000001b1'$$) = 0);
+RESET ROLE;
+
+SET ROLE kronaut_app;
+SELECT pg_temp.must('the app sees its workspace''s and instance apps, never B''s',
+  (SELECT array_agg(client_id ORDER BY client_id) FROM provider_apps)
+    = ARRAY['client-a', 'client-a5', 'client-instance']);
+SELECT pg_temp.must_fail('the app cannot register its workspace''s app',
+  $$INSERT INTO provider_apps (provider, client_id, workspace_id)
+    VALUES ('linkedin', 'client-a6', '00000000-0000-7000-8000-0000000000b1')$$, '42501');
+SELECT pg_temp.must_fail('the app cannot disable its workspace''s app',
+  $$UPDATE provider_apps SET status = 'disabled' WHERE id = '00000000-0000-7000-8000-0000000001a1'$$, '42501');
+SELECT pg_temp.must_fail('the app cannot report an instance app''s health',
+  $$UPDATE provider_apps SET status = 'active' WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
 SELECT set_config('app.workspace_id', '', false);
 RESET ROLE;
 

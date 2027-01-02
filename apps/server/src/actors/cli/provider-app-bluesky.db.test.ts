@@ -44,7 +44,7 @@ function appWithoutKey(address = HERE, status: 'active' | 'disabled' = 'active')
 
 function flag(providerAppId: string): Promise<void> {
   const { workspaceId } = fixture;
-  return fixture.db.withTenant(workspaceId, SYSTEM, (trx) =>
+  return fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
     flagApp(trx, { workspaceId, providerAppId, code: 'invalid_client' }),
   );
 }

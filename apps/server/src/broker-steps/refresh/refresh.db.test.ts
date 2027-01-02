@@ -59,7 +59,7 @@ function inMinutes(minutes: number): Temporal.Instant {
 }
 
 async function credential(accountId: string) {
-  const stored = await fixture.db.withTenant(fixture.workspaceId, SYSTEM, (trx) =>
+  const stored = await fixture.brokerDb.withTenant(fixture.workspaceId, SYSTEM, (trx) =>
     loadCredential(trx, fixture.keyring, {
       workspaceId: fixture.workspaceId,
       socialAccountId: accountId,
@@ -188,7 +188,7 @@ describe('credential refresh', () => {
     fake.configureAuth({ refresh: 'reusable', warnLeadMs: 0 });
     const id = randomUUID();
     const ref = { id, provider: FAKE_PROVIDER, workspaceId };
-    await fixture.db.withTenant(workspaceId, SYSTEM, (trx) =>
+    await fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
       trx
         .insertInto('provider_apps')
         .values({

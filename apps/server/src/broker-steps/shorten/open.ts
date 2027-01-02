@@ -1,8 +1,8 @@
 import type { Keyring } from '@kronaut/credentials';
 import type { HttpClient } from '@kronaut/egress';
 import { openShortenerKey } from '../../infrastructure/credentials/shortener-key.ts';
-import { createShortener, type Shortener } from './shortener.ts';
-import type { StoredShortener } from './store.ts';
+import { createShortener, type Shortener } from '../../records/short-links/shortener.ts';
+import type { StoredShortener } from './sealed.ts';
 
 export interface OpenDeps {
   readonly keyring: Keyring;

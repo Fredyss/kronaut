@@ -10,9 +10,11 @@ The Kronaut single-page app: React 19, Vite, TanStack Router and Query, Tailwind
    KRONAUT_PUBLIC_URL=http://localhost:5173 \
    KRONAUT_MEDIA_URL=http://127.0.0.1:3001 \
    KRONAUT_DATABASE_URL=postgres://… \
-   KRONAUT_INSTANCE_ID=… KRONAUT_SECRET=… KRONAUT_KEK_1=… \
+   KRONAUT_INSTANCE_ID=… KRONAUT_SECRET=… \
    pnpm --filter @kronaut/server start -- --role=all
    ```
+
+   Without the broker, everything that needs a stored secret answers 503. To connect channels or publish, start it too, with `--role=broker`, `KRONAUT_BROKER_DATABASE_URL`, `KRONAUT_KEK_1` and the same `KRONAUT_BROKER_SOCKET` for both; the app doesn't start with a `KRONAUT_KEK_1` of its own.
 
 2. Create the owner and open the one-time link it prints to set a password:
 

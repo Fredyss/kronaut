@@ -55,6 +55,13 @@ describe('loadServerConfig', () => {
     expect(error.message).not.toContain(Buffer.alloc(16).toString('base64'));
   });
 
+  it.each(['KRONAUT_KEK_1', 'KRONAUT_KEK_2_FILE'])('refuses to start with %s', (name) => {
+    const refused = failure(() => load({ [name]: 'canary' }));
+    expect(refused.variable).toBe(name);
+    expect(refused.message).not.toContain('canary');
+    expect(load({ [name]: '' }).role).toBe('all');
+  });
+
   it('requires https outside localhost', () => {
     expect(failure(() => load({ KRONAUT_PUBLIC_URL: 'http://app.example.test' })).variable).toBe(
       'KRONAUT_PUBLIC_URL',
