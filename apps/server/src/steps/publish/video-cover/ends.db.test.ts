@@ -176,11 +176,10 @@ describe('a waiting cover', () => {
   ])('is unclear when a restore finds the video only afterwards%s', async (_, takes) => {
     const { seeded } = await videoWithCover();
     await startInstance();
-    const afterPublic = async () => {
-      await run(sql`update instance_state set restored_at = now() + interval '1 second'`);
-    };
+    const afterPublic = async () => void (await restore());
     fake.script({ ...VIDEO, afterPublic });
     await coverNetwork({ takes }).publish(seeded);
+    await release();
     await run(sql`update instance_state set restored_at = null`);
     expect(await coverOf(seeded)).toMatchObject({ state: 'unclear', reason: 'restored' });
   });
