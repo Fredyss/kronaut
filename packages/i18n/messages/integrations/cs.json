@@ -39,10 +39,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Dostanete nový klíč. Ještě {count} hodinu ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.",
-        "countPlural=few": "Dostanete nový klíč. Ještě {count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.",
-        "countPlural=many": "Dostanete nový klíč. Ještě {count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.",
-        "countPlural=*": "Dostanete nový klíč. Ještě {count} hodin ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu."
+        "countPlural=one": "Dostanete nový klíč. Ještě {count} hodinu ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.",
+        "countPlural=few": "Dostanete nový klíč. Ještě {count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.",
+        "countPlural=many": "Dostanete nový klíč. Ještě {count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.",
+        "countPlural=*": "Dostanete nový klíč. Ještě {count} hodin ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč."
       }
     }
   ],

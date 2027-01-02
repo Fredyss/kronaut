@@ -1267,10 +1267,10 @@ export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Web
 
 export const integrations_webhooks_rotate_body = /** @type {(inputs: Integrations_Webhooks_Rotate_BodyInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodinu ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodin ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodinu ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodin ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`)
 };
 
 export const integrations_webhooks_rotate_confirm = /** @type {(inputs: Integrations_Webhooks_Rotate_ConfirmInputs) => LocalizedString} */ () => {

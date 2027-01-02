@@ -39,10 +39,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Dostanete nový kľúč. Ešte {count} hodinu ponesú doručenia podpisy oboch kľúčov, takže ich váš server bude prijímať aj počas prechodu.",
-        "countPlural=few": "Dostanete nový kľúč. Ešte {count} hodiny ponesú doručenia podpisy oboch kľúčov, takže ich váš server bude prijímať aj počas prechodu.",
-        "countPlural=many": "Dostanete nový kľúč. Ešte {count} hodiny ponesú doručenia podpisy oboch kľúčov, takže ich váš server bude prijímať aj počas prechodu.",
-        "countPlural=*": "Dostanete nový kľúč. Ešte {count} hodín ponesú doručenia podpisy oboch kľúčov, takže ich váš server bude prijímať aj počas prechodu."
+        "countPlural=one": "Dostanete nový kľúč. Ešte {count} hodinu ponesú doručenia podpisy nového aj doterajšieho kľúča, takže ich váš server bude prijímať aj počas prechodu. Ak z predchádzajúcej výmeny ešte platí starší kľúč, prestane platiť hneď. Server, ktorý ho ešte používa, bude doručenia odmietať, kým mu nezadáte nový kľúč.",
+        "countPlural=few": "Dostanete nový kľúč. Ešte {count} hodiny ponesú doručenia podpisy nového aj doterajšieho kľúča, takže ich váš server bude prijímať aj počas prechodu. Ak z predchádzajúcej výmeny ešte platí starší kľúč, prestane platiť hneď. Server, ktorý ho ešte používa, bude doručenia odmietať, kým mu nezadáte nový kľúč.",
+        "countPlural=many": "Dostanete nový kľúč. Ešte {count} hodiny ponesú doručenia podpisy nového aj doterajšieho kľúča, takže ich váš server bude prijímať aj počas prechodu. Ak z predchádzajúcej výmeny ešte platí starší kľúč, prestane platiť hneď. Server, ktorý ho ešte používa, bude doručenia odmietať, kým mu nezadáte nový kľúč.",
+        "countPlural=*": "Dostanete nový kľúč. Ešte {count} hodín ponesú doručenia podpisy nového aj doterajšieho kľúča, takže ich váš server bude prijímať aj počas prechodu. Ak z predchádzajúcej výmeny ešte platí starší kľúč, prestane platiť hneď. Server, ktorý ho ešte používa, bude doručenia odmietať, kým mu nezadáte nový kľúč."
       }
     }
   ],
