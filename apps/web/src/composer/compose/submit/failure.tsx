@@ -1,6 +1,6 @@
 import { ApiRequestError } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
-import { errorDetails, errorStatus } from '../../../base/api/errors.ts';
+import { errorDetails, errorStatus, isUnauthenticated } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
@@ -56,6 +56,11 @@ function tagHeadline(step: SubmitStep): string | null {
   return step === 'tags_unscheduled' ? composeText.compose_error_tags_unscheduled() : null;
 }
 
+function causeMessage(cause: unknown): string {
+  if (isUnauthenticated(cause)) return m.login_session_expired();
+  return apiErrorMessage(cause instanceof ApiRequestError ? cause.code : 'unavailable');
+}
+
 function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   const cause = error.cause;
   const tags = tagHeadline(error.step);
@@ -71,7 +76,7 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   if (cause instanceof ApiRequestError && cause.code === 'version_conflict') {
     return m.compose_error_conflict();
   }
-  return apiErrorMessage(cause instanceof ApiRequestError ? cause.code : 'unavailable');
+  return causeMessage(cause);
 }
 
 // Only a scheduled post is unscheduled, so a conflict there means it stopped being scheduled meanwhile.
@@ -79,12 +84,16 @@ function postChanged(error: SubmitError, code: string | null): boolean {
   return code === 'version_conflict' || (code === 'conflict' && error.step === 'unschedule');
 }
 
-function uploadReason(error: SubmitError): string | null {
+// What the headline leaves out: why an upload failed, and that the tags can't be saved before the next sign-in.
+function reasonOf(error: SubmitError): string | null {
+  if (tagHeadline(error.step) !== null && isUnauthenticated(error.cause)) {
+    return m.login_session_expired();
+  }
   if (error.step !== 'upload' || error.cause instanceof MarkedImageError) return null;
   const status = errorStatus(error.cause);
   if (status === 415) return issueMessage('mime_unsupported');
   if (status === 413) return issueMessage('file_too_large');
-  return apiErrorMessage(error.cause instanceof ApiRequestError ? error.cause.code : 'unavailable');
+  return causeMessage(error.cause);
 }
 
 export function Failure({
@@ -97,7 +106,7 @@ export function Failure({
   readonly onReload?: (() => void) | undefined;
 }) {
   const details = needsApproval(error.cause) ? [] : errorDetails(error.cause);
-  const reason = uploadReason(error);
+  const reason = reasonOf(error);
   const code = error.cause instanceof ApiRequestError ? error.cause.code : null;
   const changed = onReload !== undefined && postChanged(error, code);
   const nameOf: ChannelName = (target) =>

@@ -331,3 +331,25 @@ describe('a refused save of a draft made in this session', () => {
     },
   );
 });
+
+it('names the channels of a refusal as the post that was sent lists them', async () => {
+  const [mine] = opened('draft').destinations;
+  const other = { ...mine, id: 'dest_b', accountId: 'acct_b' };
+  const refusal = { code: 'preflight_failed', message: '' };
+  let schedules = 0;
+  const { client } = stubbed(({ line }) => {
+    if (line.startsWith('GET')) {
+      return Response.json({ ...opened('draft', 6), destinations: [other, mine] });
+    }
+    if (!line.endsWith('/schedule')) return undefined;
+    schedules += 1;
+    return schedules === 1 ? conflict() : Response.json({ error: refusal }, { status: 422 });
+  });
+  const submit = createSubmitter(client, 'ws_1');
+  await submit(input('Hello')).catch(() => undefined);
+  const error = await submit(input('Hello')).catch((caught: unknown) => caught);
+  expect(error).toMatchObject({
+    step: 'schedule',
+    destinations: [{ accountId: 'acct_b' }, { accountId: 'acct_a' }],
+  });
+});

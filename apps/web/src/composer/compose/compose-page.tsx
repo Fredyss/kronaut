@@ -59,7 +59,7 @@ function WriteColumn(props: WriteColumnProps) {
       <ChannelsFieldset
         workspaceId={workspaceId}
         channels={channels.data}
-        failed={channels.isError}
+        error={channels.error}
         mediaFor={content.mediaFor}
         customized={(id) => content.contents.customized.has(id)}
         stored={stored ?? NOT_STORED}
