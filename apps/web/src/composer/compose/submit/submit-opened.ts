@@ -46,6 +46,7 @@ export async function adoptVoided(s: SaveSession, error: unknown): Promise<boole
   if (fresh === null || fresh.version !== current.post.version || isScheduled(fresh)) return false;
   if (!voided(current.post, fresh)) return false;
   current.post = fresh;
+  s.stale = false;
   s.unscheduled = true;
   return true;
 }

@@ -67,16 +67,14 @@ export async function settlePending(
   if (current === null) return;
   const changed = current.fingerprint !== fingerprint;
   if (!mustRead(s, current.post, input, changed)) return;
-  const { stale } = s;
   const post = await refresh(s, current.post).catch((error: unknown) => {
     throw new SubmitError('unschedule', error, accounts);
   });
   if (!canChange(s, post, changed)) {
-    s.stale = stale;
     throw new SubmitError('schedule', new EarlierTryError(post.id), accounts);
   }
   s.keys.schedule = null;
   if (post.version > current.post.version) s.lost = null;
-  if (post.publishSummary !== 'draft') s.unscheduled = false;
   s.draft = s.opened ? settleOpened(s, current, post) : settleNew(current, post);
+  s.stale = s.draft.post !== post;
 }

@@ -212,27 +212,24 @@ const OUTDATED: ReadonlySet<string> = new Set([
   'destination_live',
 ]);
 
-// The state of a new post refused the change, so the copy here is out of date and the next save reads the post first.
-function isOutdated(s: SaveSession, { cause }: SubmitError): boolean {
-  return !s.opened && s.draft !== null && OUTDATED.has(errorCode(cause));
-}
-
-// Only an edit that got no answer leaves no doubt that the post is a draft. When its state refused the write, someone
+// Only an edit that got no answer leaves no doubt that the post is a draft. Once its state refused a write, someone
 // changed it since, so all that is sure is that it was unscheduled.
-function leftAs({ unscheduled, lost }: SaveSession, { cause }: SubmitError) {
+function leftAs({ unscheduled, lost, stale }: SaveSession, { cause }: SubmitError) {
   if (!unscheduled || cause instanceof EarlierTryError) return null;
   if (lost !== null && lost.slot !== 'update') return null;
-  return OUTDATED.has(errorCode(cause)) ? 'off_schedule' : 'draft';
+  return stale ? 'off_schedule' : 'draft';
 }
 
+// A new post whose state refused the change is read first by the next save. An opened one has to be loaded again.
 function describe(s: SaveSession, error: SubmitError): void {
+  const refused = s.draft !== null && OUTDATED.has(errorCode(error.cause));
+  if (refused) s.stale = true;
   error.unscheduled = s.unscheduled;
   const left = leftAs(s, error);
   error.nowDraft = left === 'draft';
   error.offSchedule = left === 'off_schedule';
-  error.outdated = isOutdated(s, error);
+  error.outdated = refused && !s.opened;
   error.kept = keptPost(s);
-  if (error.outdated) s.stale = true;
 }
 
 export function createSubmitter(client: Client, workspaceId: string, opened?: OpenedPost): Submit {

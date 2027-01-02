@@ -174,6 +174,26 @@ describe('a new post whose schedule got no answer', () => {
       lose.tags = 'never arrived';
       expect(await failed(MONDAY, ['tag_1'])).toMatchObject({ nowDraft: false });
     });
+
+    it('not after its state refused a write, until the post was read again', async () => {
+      const { failed, refuse } = await unscheduled('edit');
+      refuse.schedule = 'conflict';
+      expect(await failed(TUESDAY)).toMatchObject({ nowDraft: false, offSchedule: true });
+      refuse.read = 429;
+      expect(await failed(TUESDAY)).toMatchObject({ nowDraft: false, offSchedule: true });
+      refuse.schedule = 429;
+      expect(await failed(TUESDAY)).toMatchObject({ nowDraft: true });
+    });
+
+    it('nor that it was taken out of the schedule when a second read finds it there', async () => {
+      const { submit } = await unscheduled('schedule', 'behind the read');
+      const again = input('Edited again', { when: TUESDAY });
+      await expect(submit(again)).rejects.toMatchObject({
+        cause: { code: 'not_editable' },
+        nowDraft: false,
+        offSchedule: false,
+      });
+    });
   });
 
   it('sends nothing more when a move without an answer went through', async () => {
@@ -364,6 +384,25 @@ describe('a new post whose state refused a save', () => {
 });
 
 describe('a new post that may have been created', () => {
+  it('has no newer version to go on from when creating it was refused', async () => {
+    const { client, refuse } = fakeServer();
+    refuse.create = 'conflict';
+    await expect(
+      createSubmitter(client, 'ws_1')(input('Hello', { when: DRAFT })),
+    ).rejects.toMatchObject({ step: 'create', outdated: false });
+  });
+
+  it('is not created twice when the next try had no turn', async () => {
+    const { client, steps, lose } = fakeServer();
+    const submit = createSubmitter(client, 'ws_1');
+    for (const fate of ['committed', 'no turn'] as const) {
+      lose.create = fate;
+      await submit(input('Hello', { when: DRAFT })).catch(() => undefined);
+    }
+    await submit(input('Edited', { when: DRAFT }));
+    expect(steps).toEqual(['create', 'create', 'create', 'edit']);
+  });
+
   it.each([401, 403, 409, 429])('is not created twice after a %s', async (status) => {
     const { client, steps, lose, refuse } = fakeServer();
     const submit = createSubmitter(client, 'ws_1');

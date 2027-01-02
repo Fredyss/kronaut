@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createBrowserHistory } from '@tanstack/react-router';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mount, type Override, post, warmComposer } from './testing.tsx';
 
@@ -7,7 +8,10 @@ vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const POSTS = '/v1/workspaces/ws_1/posts';
 const answer = (code: string, status: number) =>
@@ -17,12 +21,16 @@ const silentOn =
   ({ method, path }) =>
     method === 'POST' && path === silent ? answer('unavailable', 503) : undefined;
 
-async function leaveAfterSave(override: Override, text = 'Hello') {
-  const app = mount(override);
-  fireEvent.change(await screen.findByLabelText('Text'), { target: { value: text } });
+async function publishInVain() {
+  fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
   fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
   await screen.findByRole('alert');
+}
+
+async function leaveAfterSave(override: Override) {
+  const app = mount(override);
+  await publishInVain();
   fireEvent.click(screen.getByRole('link', { name: 'Back' }));
   const question = await screen.findByRole('alertdialog');
   const press = (name: string) => fireEvent.click(within(question).getByRole('button', { name }));
@@ -37,6 +45,30 @@ it('says that a post whose schedule got no answer may go out, and leads to it', 
   expect(question.textContent).toContain('scheduled or published it if you asked for that.');
   press('Open the post');
   await waitFor(() => expect(at()).toBe('/posts/post_1'));
+});
+
+it('keeps the page and the address together after Back in the browser led to that post', async () => {
+  window.history.replaceState(null, '', '/media');
+  const history = createBrowserHistory();
+  const { router } = mount(silentOn(`${POSTS}/post_1/schedule`), '/media', history);
+  const isAt = (path: string) =>
+    waitFor(() => {
+      expect(window.location.pathname).toBe(path);
+      expect(router.state.location.pathname).toBe(path);
+    });
+  await isAt('/media');
+  await act(() => router.navigate({ to: '/compose' }));
+  await publishInVain();
+  // A browser takes a step some time after it was asked to.
+  const go = window.history.go.bind(window.history);
+  vi.spyOn(window.history, 'go').mockImplementation((delta) => setTimeout(go, 50, delta));
+  window.history.back();
+  const question = await screen.findByRole('alertdialog');
+  fireEvent.click(within(question).getByRole('button', { name: 'Open the post' }));
+  await isAt('/posts/post_1');
+  window.history.back();
+  await isAt('/compose');
+  history.destroy();
 });
 
 it('leaves that post as it is', async () => {

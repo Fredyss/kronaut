@@ -118,12 +118,15 @@ function openedScheduled() {
 }
 
 describe('an opened scheduled post', () => {
-  it('stops for Keep as draft when it went out after its move was refused', async () => {
+  it.each([
+    ['Keep as draft', DRAFT],
+    ['the time it had', MONDAY],
+  ])('stops for %s when it went out after its move was refused', async (_, when) => {
     const { save, post, refuse } = openedScheduled();
     refuse.reschedule = 422;
     await save('Hello', TUESDAY);
     post.publishSummary = 'completed_all';
-    expect(await save('Hello', DRAFT)).toMatchObject({
+    expect(await save('Hello', when)).toMatchObject({
       cause: { name: 'EarlierTryError', postId: 'post_1' },
     });
   });
@@ -155,6 +158,30 @@ describe('an opened scheduled post', () => {
       offSchedule: true,
       cause: { code: 'version_conflict' },
     });
+  });
+
+  it('does not call it one after a later refusal either, until a write went through', async () => {
+    const { save, refuse } = openedScheduled();
+    for (const [reason, line] of [
+      [429, { nowDraft: true }],
+      ['version_conflict', { nowDraft: false, offSchedule: true }],
+      [429, { nowDraft: false, offSchedule: true }],
+      [401, { nowDraft: false, offSchedule: true }],
+    ] as const) {
+      refuse.edit = reason;
+      expect(await save('Edited', TUESDAY)).toMatchObject({ step: 'update', ...line });
+    }
+    refuse.schedule = 429;
+    expect(await save('Edited', TUESDAY)).toMatchObject({ step: 'schedule', nowDraft: true });
+  });
+
+  it('does not call it one either when it reads that someone else edited it', async () => {
+    const { save, post, refuse } = openedScheduled();
+    refuse.schedule = 422;
+    await save('Edited', TUESDAY);
+    post.version += 1;
+    refuse.edit = 429;
+    expect(await save('Edited again', DRAFT)).toMatchObject({ nowDraft: false, offSchedule: true });
   });
 });
 

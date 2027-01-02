@@ -1,8 +1,18 @@
 import { Button } from '@kronaut/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import type { KeptPost } from './submit/submit-error.ts';
+
+const BROWSER_STEPS: ReadonlySet<string | undefined> = new Set(['BACK', 'FORWARD', 'GO']);
+
+// The router undoes a blocked step of the browser with another one, and takes the next step it hears of for that one.
+function stepUndone(): Promise<void> {
+  return new Promise((resolve) => {
+    window.addEventListener('popstate', () => resolve(), { once: true });
+  });
+}
 
 function rememberFocus(): () => void {
   const element = document.activeElement;
@@ -67,7 +77,7 @@ function Question({ guard: { kept, keep: onKeep, leave, open } }: { readonly gua
             {m.post_discard_keep()}
           </Button>
           {postId === null ? null : (
-            <Button type="button" variant="outline" onClick={() => open(postId)}>
+            <Button type="button" variant="outline" onClick={() => void open(postId)}>
               {m.post_leave_open()}
             </Button>
           )}
@@ -92,6 +102,7 @@ export interface Guarded {
 
 export function useLeaveGuard(onClose: () => void) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [kept, setKept] = useState<KeptPost | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -114,16 +125,25 @@ export function useLeaveGuard(onClose: () => void) {
     if (saving && !isEnded) reset?.();
   }, [saving, isEnded, reset]);
   const prompt = asking || (blocked && !saving);
+  // A request without an answer may have arrived since, and the page below the dialog was read before.
+  const readAnew = () => {
+    if (kept !== null) void queryClient.invalidateQueries({ queryKey: ['posts'] });
+  };
   const leave = () => {
     if (guarded.current.leaving) return;
     guarded.current.leaving = true;
     setAsking(false);
+    readAnew();
     if (blocker.status === 'blocked') blocker.proceed();
     else onClose();
   };
-  const open = (postId: string) => {
+  const open = async (postId: string) => {
+    if (guarded.current.leaving) return;
     guarded.current.leaving = true;
+    const undone = BROWSER_STEPS.has(blocker.action) ? stepUndone() : undefined;
     keep();
+    await undone;
+    readAnew();
     void navigate({ to: '/posts/$postId', params: { postId } });
   };
   const keep = () => {

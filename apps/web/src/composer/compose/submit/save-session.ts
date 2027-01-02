@@ -40,6 +40,7 @@ export interface SaveSession {
   draft: SavedDraft | null;
   unscheduled: boolean;
   refusedMove: string | null;
+  // The copy of the post here is out of date: its state refused a write, or someone else changed it.
   stale: boolean;
   lost: { readonly slot: Slot; readonly fingerprint: string } | null;
   reached: boolean;
@@ -90,7 +91,10 @@ export async function keyedWrite<T>(
   try {
     const result = await call(keyed);
     s.keys[slot] = null;
-    if (slot !== 'tags') s.lost = null;
+    if (slot !== 'tags') {
+      s.lost = null;
+      s.stale = false;
+    }
     s.reached = true;
     return result;
   } catch (error) {
@@ -124,6 +128,6 @@ export async function refresh(s: SaveSession, post: Post): Promise<Post> {
     client: s.client,
     path: { workspaceId: s.workspaceId, postId: post.id },
   });
-  s.stale = false;
+  if (data.publishSummary !== 'draft') s.unscheduled = false;
   return data;
 }

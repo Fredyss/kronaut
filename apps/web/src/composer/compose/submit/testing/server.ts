@@ -5,8 +5,8 @@ type Body = Record<string, unknown>;
 type Step = 'create' | 'edit' | 'schedule' | 'request' | 'unschedule' | 'reschedule';
 
 // What became of a write whose answer never came. One that is 'behind the read' is carried out right after the next
-// read, a late one when the test calls arrive().
-export type Lost = 'committed' | 'never arrived' | 'behind the read' | 'late';
+// read, a late one when the test calls arrive(). One that had 'no turn' is told to come again in a second.
+export type Lost = 'committed' | 'never arrived' | 'behind the read' | 'late' | 'no turn';
 
 const SCHEDULE_MODES: Record<string, string> = {
   asap: 'asap',
@@ -67,8 +67,15 @@ function perform(post: FakePost, step: Step, body: Body): void {
   else enter(post, 'draft');
 }
 
-const refused = (code: string, status: number) =>
-  Response.json({ error: { code, message: '' } }, { status });
+const refused = (code: string, status: number, headers = {}) =>
+  Response.json({ error: { code, message: '' } }, { status, headers });
+
+// A name is the code of a 409.
+const refusal = (reason: number | string) =>
+  typeof reason === 'number' ? refused('refused', reason) : refused(reason, 409);
+
+const unanswered = (lost: Lost) =>
+  refused('unavailable', 503, lost === 'no turn' ? { 'Retry-After': '1' } : {});
 
 function take<K extends string, V>(from: Partial<Record<K, V>>, key: K): V | undefined {
   const value = from[key];
@@ -90,7 +97,7 @@ export function fakeServer() {
   const post = newPost();
   const steps: string[] = [];
   const lose: Partial<Record<Step | 'tags', Lost>> = {};
-  const refuse: Partial<Record<Step, number>> = {};
+  const refuse: Partial<Record<Step | 'read' | 'tags', number | string>> = {};
   const answers = new Map<string | null, FakePost>();
   const waiting: Partial<Record<Lost, (() => void)[]>> = { 'behind the read': [], late: [] };
   const land = (fate: Lost) => {
@@ -116,18 +123,18 @@ export function fakeServer() {
       const request = raw as Request;
       const step = stepOf(request);
       steps.push(step);
+      const reason = take(refuse, step);
+      if (reason !== undefined) return refusal(reason);
       if (step === 'read') return read();
       const body = (await request.json()) as Body;
       const key = request.headers.get('Idempotency-Key');
       const lost = take(lose, step);
       if (step === 'tags') return lost ? refused('unavailable', 503) : Response.json({ tags: [] });
-      const status = take(refuse, step);
-      if (status !== undefined) return refused('refused', status);
       const run = () => answer(step, body, key);
       if (lost === undefined) return run();
       if (lost === 'committed') run();
       waiting[lost]?.push(run);
-      return refused('unavailable', 503);
+      return unanswered(lost);
     },
   });
   const arrive = () => {

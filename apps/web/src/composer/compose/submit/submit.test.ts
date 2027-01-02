@@ -91,6 +91,18 @@ describe('saving an opened post', () => {
     expect(sent[2]?.body.expectedVersion).toBe(3);
   });
 
+  it('calls it a draft after that conflict, also when an earlier save met one', async () => {
+    const servers = [opened('scheduled'), voidedPost()];
+    const { submit } = harness('scheduled', (sent) => {
+      if (sent.line.startsWith('PATCH')) return new Response(null, { status: 429 });
+      const stub = conflictOn('/unschedule', servers[0]);
+      if (sent.line.startsWith('GET')) servers.shift();
+      return stub(sent);
+    });
+    await submit(input('Edited')).catch(() => undefined);
+    await expect(submit(input('Edited'))).rejects.toMatchObject({ step: 'update', nowDraft: true });
+  });
+
   it.each([
     ['the post changed too', opened('draft', 5)],
     ['it was published meanwhile', opened('published')],
