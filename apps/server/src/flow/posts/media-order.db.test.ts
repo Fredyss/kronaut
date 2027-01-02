@@ -38,7 +38,7 @@ import {
 } from './testing.ts';
 
 const logger = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let test: TestDatabase;
 let now = NOW;
 let first: string;
@@ -80,7 +80,7 @@ function item(mediaId: string, text = 'S obrázkom') {
 }
 
 const ON_A = () => ({ accountId: accountA, publishType: 'post' });
-const SCHEDULE = { mode: 'instant', scheduleLocal: '2027-01-05T10:00', scheduleTz: TZ };
+const SCHEDULE = { mode: 'instant', scheduleLocal: '2055-01-05T10:00', scheduleTz: TZ };
 
 async function firstHeldWhileSecondIsTaken(request: () => Promise<Response>): Promise<Response> {
   let held = false;
@@ -291,7 +291,7 @@ describe('the evergreen task', () => {
       expect(await copiesOf(late)).toEqual([]);
       expect(await isHeld(first)).toBe(false);
     });
-    expect(await copiesOf(late)).toMatchObject([{ scheduled_local: '2027-01-04 17:00:00' }]);
+    expect(await copiesOf(late)).toMatchObject([{ scheduled_local: '2055-01-04 17:00:00' }]);
   });
 
   it('has scheduled one approved copy before it turns to the next', async () => {
@@ -334,7 +334,7 @@ describe('the evergreen task', () => {
     const post = await evergreen(channel, first);
     await fill();
     const [copy] = await copiesOf(post);
-    now = Temporal.Instant.from('2027-01-04T13:00:00Z');
+    now = Temporal.Instant.from('2055-01-04T13:00:00Z');
     expect(await queueFreeWhileOpen(copy?.id ?? '', channel)).toBe(true);
     expect(await openRequestOf(await readCopy(copy?.id))).toMatchObject({ state: 'voided' });
   });
@@ -356,7 +356,7 @@ describe('the evergreen task', () => {
       );
     }
     expect(await copiesOf(broken)).toEqual([]);
-    expect(await copiesOf(good)).toMatchObject([{ scheduled_local: '2027-01-04 17:00:00' }]);
+    expect(await copiesOf(good)).toMatchObject([{ scheduled_local: '2055-01-04 17:00:00' }]);
   });
 });
 
@@ -365,7 +365,7 @@ describe('the series task', () => {
     const repeating = async (mediaId: string) => {
       const post = await create(ownerAuth, { items: [item(mediaId)], destinations: [ON_A()] });
       const response = await scheduleCall(post, {
-        ...{ mode: 'instant', scheduleLocal: '2027-01-04T10:00', scheduleTz: TZ },
+        ...{ mode: 'instant', scheduleLocal: '2055-01-04T10:00', scheduleTz: TZ },
         repeat: { freq: 'daily' },
       });
       expect(response.status).toBe(200);
@@ -377,7 +377,7 @@ describe('the series task', () => {
         decodePublicId('series', b.seriesId ?? '') ?? '',
       ),
     ) as [PostDto, PostDto];
-    now = Temporal.Instant.from('2027-01-04T10:00:00Z');
+    now = Temporal.Instant.from('2055-01-04T10:00:00Z');
     const lateMedia = late.items[0]?.media[0]?.mediaId ?? '';
     const advance = () => advanceSeries({ db, logger, providers, now: () => now });
     await whileHeld(owner, hold(lateMedia), advance, async () => {
