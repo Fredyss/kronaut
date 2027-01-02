@@ -939,7 +939,7 @@ export const cover_part = /** @type {(inputs: Cover_PartInputs) => LocalizedStri
 };
 
 export const cover_parts = /** @type {(inputs: Cover_PartsInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Takto ${i?.network} oreže titulný obrázok:`)
+	return /** @type {LocalizedString} */ (`Takto ${i?.network} orezáva titulné obrázky:`)
 };
 
 export const cover_title = /** @type {(inputs: Cover_TitleInputs) => LocalizedString} */ () => {
