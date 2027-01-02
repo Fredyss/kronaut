@@ -6,6 +6,7 @@ import { internalId } from '../routes.ts';
 import type { Staging } from '../staging.ts';
 import { completeUpload, createVideoUpload } from '../video/upload.ts';
 import { markImportDone } from './import-store.ts';
+import { requireRequester } from './requester.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -106,9 +107,10 @@ export async function importVideo(
   );
   try {
     const total = await stageParts(staging, upload.key, video.parts);
-    await db.withTenant(job.workspaceId, video.actor, (trx) =>
-      finishUpload(trx, staging, job, { mediaId: upload.mediaId, total }),
-    );
+    await db.withTenant(job.workspaceId, video.actor, async (trx) => {
+      await requireRequester(trx, job.workspaceId, video.actor);
+      await finishUpload(trx, staging, job, { mediaId: upload.mediaId, total });
+    });
   } catch (error) {
     await abandonUpload(deps, job, upload).catch(() => {
       logger.warn({ importId: job.id, workspaceId: job.workspaceId }, 'import cleanup failed');

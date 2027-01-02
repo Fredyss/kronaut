@@ -7,6 +7,7 @@ import { insertImport, type NewImport } from '../../../records/media-imports/imp
 import { findMediaAsset, MediaAssetSchema } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { IMPORT_ERRORS, type ImportError, refuseImport } from './import-failure.ts';
+import { requireRequester } from './requester.ts';
 
 const OPEN_STATES = ['pending', 'fetching'];
 const SYSTEM: Actor = { kind: 'system' };
@@ -73,26 +74,20 @@ export async function claimImport(db: Database, job: MediaJob): Promise<ClaimedI
     const row = await trx
       .selectFrom('media_imports')
       .select(['state', 'url', 'ai_generated', 'requested_by_user_id', 'requested_by_grant_id'])
-      .select(
-        sql<boolean>`exists (select 1 from access_grants g
-          where g.workspace_id = media_imports.workspace_id
-            and g.id = media_imports.requested_by_grant_id and g.paused_at is not null)`.as(
-          'paused',
-        ),
-      )
       .where('workspace_id', '=', job.workspaceId)
       .where('id', '=', job.id)
       .forUpdate()
       .executeTakeFirst();
     if (row === undefined || row.url === null || !OPEN_STATES.includes(row.state)) return null;
-    if (row.paused) throw refuseImport('stalled');
+    const actor = requesterOf(row);
+    await requireRequester(trx, job.workspaceId, actor);
     await trx
       .updateTable('media_imports')
       .set({ state: 'fetching', updated_at: sql<Date>`now()` })
       .where('workspace_id', '=', job.workspaceId)
       .where('id', '=', job.id)
       .execute();
-    return { url: row.url, aiGenerated: row.ai_generated, actor: requesterOf(row) };
+    return { url: row.url, aiGenerated: row.ai_generated, actor };
   });
 }
 

@@ -58,6 +58,7 @@
   "server/actors/evergreen -> steps/queue/slots.ts",
   "server/actors/media -> access/audit/write.ts",
   "server/actors/media -> access/post-access/reads.ts",
+  "server/actors/media -> flow/posts/owner/owner.ts",
   "server/actors/media -> flow/posts/read/dto.ts",
   "server/actors/media -> infrastructure/jobs/media-jobs.ts",
   "server/actors/media -> records/media-imports/imports.ts",
