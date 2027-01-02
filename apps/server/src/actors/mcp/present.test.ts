@@ -71,3 +71,8 @@ it('keeps a channel without a handle, a profile and a signature', () => {
   const { items } = channelList({ items: [{ ...CHANNEL, ...none }] });
   expect(items[0]).toMatchObject(none);
 });
+
+it('leaves out a profile address that is not one', () => {
+  const { items } = channelList({ items: [{ ...CHANNEL, profileUrl: 'see my page' }] });
+  expect(items[0]?.profileUrl).toBeNull();
+});
