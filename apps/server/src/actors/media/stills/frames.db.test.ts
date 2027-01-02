@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -16,6 +15,7 @@ import { keyOf, type StillsDeps, takePictures } from './frames.ts';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 const A_PICTURE = 'a picture';
+const UNREADABLE = Object.assign(new Error('input/output error'), { code: 'EIO' });
 
 let database: TestDatabase;
 let media: MediaDb;
@@ -125,17 +125,23 @@ describe.skipIf(!hasFfmpeg)('taking pictures out of videos', () => {
     ]);
   });
 
-  it('starts no tool once that time is over', async () => {
+  it('asks for no tool once that time is over', async () => {
     const clip = await video();
-    const tool = join(media.root, 'noting-ffmpeg');
-    await writeFile(tool, `#!/bin/sh\ntouch ${tool}.started\nexit 1\n`, { mode: 0o755 });
+    const ffmpeg = vi.fn(() => 'ffmpeg');
+    const tools = {
+      get ffmpeg() {
+        return ffmpeg();
+      },
+    };
     const store = storeWith(async (_key, use, signal) => {
       await isOver(signal);
-      return await use(tool);
+      return await use('/nonexistent');
     });
-    const taken = await take(times(clip, 2), { store, tools: { ffmpeg: tool }, allMs: 50 });
-    expect(taken).toEqual(['moment_too_slow', 'moment_too_slow']);
-    expect(existsSync(`${tool}.started`)).toBe(false);
+    expect(await take(times(clip, 2), { store, tools, allMs: 50 })).toEqual([
+      'moment_too_slow',
+      'moment_too_slow',
+    ]);
+    expect(ffmpeg).not.toHaveBeenCalled();
   });
 
   it('counts the look at a marked file in that time too', async () => {
@@ -150,20 +156,37 @@ describe.skipIf(!hasFfmpeg)('taking pictures out of videos', () => {
     expect(check).toHaveBeenCalledOnce();
   });
 
-  it('passes on any other error of the store, also once the time is over', async () => {
+  it('names a file that is there but cannot be read, and marks the video', async () => {
     const clip = await video();
-    const broken = new Error('input/output error');
-    const store = storeWith(async (_key, _use, signal) => {
-      await isOver(signal);
-      throw broken;
+    vi.spyOn(media.store, 'withFile').mockRejectedValue(UNREADABLE);
+    vi.spyOn(media.store, 'check').mockResolvedValue({ state: 'away', cause: UNREADABLE });
+    expect(await take(times(clip, 2))).toEqual(['media_damaged', 'media_damaged']);
+    expect(await isMarked(clip)).toBe(true);
+  });
+
+  it('tries once more when the file can be read after all', async () => {
+    const clip = await video();
+    vi.spyOn(media.store, 'withFile').mockRejectedValueOnce(UNREADABLE);
+    expect(await take(times(clip, 1))).toEqual([A_PICTURE]);
+  });
+
+  it('passes on what goes wrong with a good file both times, also once the time is over', async () => {
+    const clip = await video();
+    const time = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(time.signal);
+    const lent = vi.fn(async () => {
+      if (lent.mock.calls.length === 2) time.abort(new Error('time is over'));
+      throw UNREADABLE;
     });
-    await expect(take(times(clip, 1), { store, allMs: 50 })).rejects.toBe(broken);
+    await expect(take(times(clip, 1), { store: storeWith(lent) })).rejects.toBe(UNREADABLE);
+    expect(lent).toHaveBeenCalledTimes(2);
   });
 
   it('refuses the draft with a name for it when the disk has no room', async () => {
     const mediaId = await addVideo(media, file);
     const full = Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
     vi.spyOn(media.store, 'withFile').mockRejectedValue(full);
+    const check = vi.spyOn(media.store, 'check');
     const items = [{ doc: doc('Walk'), media: [{ mediaId, cover: { atMs: 900 } }] }];
     const answer = await media.call(media.a, 'POST', 'posts', {
       body: { items },
@@ -176,6 +199,7 @@ describe.skipIf(!hasFfmpeg)('taking pictures out of videos', () => {
         details: [{ path: 'body.items.0.media.0.cover.atMs', code: 'moment_no_room' }],
       },
     });
+    expect(check).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -201,6 +225,17 @@ function mark(id: string) {
       .where('id', '=', id)
       .executeTakeFirstOrThrow(),
   );
+}
+
+async function isMarked(id: string) {
+  const { damaged_at } = await media.db.withTenant(media.a.workspaceId, asUser(media.a), (trx) =>
+    trx
+      .selectFrom('media_assets')
+      .select('damaged_at')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow(),
+  );
+  return damaged_at !== null;
 }
 
 async function plainOf(id: string) {

@@ -112,17 +112,16 @@ async function picturesOf(
 }
 
 // A refusal the draft can name, not a 5xx: the web app takes that for a draft that may be saved, and sends it again.
-function problemOf(err: unknown, late: AbortSignal): StillProblem {
+function problemOf(err: unknown, late: AbortSignal): StillProblem | null {
   if (late.aborted && err === late.reason) return 'moment_too_slow';
-  if (isDiskFull(err)) return 'moment_no_room';
-  throw err;
+  return isDiskFull(err) ? 'moment_no_room' : null;
 }
 
 const allRead = (pictures: ReadonlyMap<number, Taken>) =>
   ![...pictures.values()].includes('moment_unreadable');
 
 // Reads the whole file when the video is marked, before anything is taken out of it, and otherwise when a moment of it
-// can't be read. That look encrypts a good file that was put back plain, so then the store gives it.
+// or the file itself can't be read. That look encrypts a good file that was put back plain, so then the store gives it.
 async function takenFrom(
   deps: StillsDeps,
   ctx: RequestContext,
@@ -137,12 +136,17 @@ async function takenFrom(
   let pictures: ReadonlyMap<number, Taken> | null = null;
   try {
     if (video.marked && (await isDamaged())) return all('media_damaged');
-    pictures = await picturesOf(deps, ctx, asked);
+    pictures = await picturesOf(deps, ctx, asked).catch((err: unknown) => {
+      if (problemOf(err, late) !== null) throw err;
+      ctx.logger.error({ err }, NO_COVER);
+      return null;
+    });
     if (pictures !== null && (video.marked || allRead(pictures))) return pictures;
     if (await isDamaged()) return all('media_damaged');
     return pictures ?? (await picturesOf(deps, ctx, asked)) ?? all('moment_unreadable');
   } catch (err) {
     const problem = problemOf(err, late);
+    if (problem === null) throw err;
     ctx.logger.error({ err }, NO_COVER);
     return pictures ?? all(problem);
   }
