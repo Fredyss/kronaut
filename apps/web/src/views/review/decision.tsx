@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import { m } from '../../i18n/review.ts';
+import { sameLink } from './drafts.ts';
 import { type Choice, isProblem, type Outcome, outcomeText, problemOf } from './outcome.ts';
 import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
 
@@ -125,8 +126,13 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
     mutationFn: (decision: Choice) =>
       reviewDecide({ client, path: { requestId: approval.requestId }, body: { decision } }),
     meta: { authAttempt: true },
-    onSuccess: (_result, choice) => onOutcome({ requestId: approval.requestId, kind: choice }),
-    onError: (error) => onOutcome({ requestId: approval.requestId, kind: problemOf(error) }),
+    onMutate: sameLink,
+    onSuccess: (_result, choice, isSameLink) => {
+      if (isSameLink()) onOutcome({ requestId: approval.requestId, kind: choice });
+    },
+    onError: (error, _choice, isSameLink) => {
+      if (isSameLink?.()) onOutcome({ requestId: approval.requestId, kind: problemOf(error) });
+    },
     onSettled: () => refreshReview(queryClient),
   });
   const problem = problemShown(approval, outcome, verified);

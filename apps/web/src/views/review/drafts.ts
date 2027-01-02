@@ -28,6 +28,12 @@ export function heldLink(fromHash: string | null): HeldLink | null {
   return held;
 }
 
+// For an answer that comes late: whether the page still shows the link that was there when it was asked for.
+export function sameLink(): () => boolean {
+  const then = arrivals;
+  return () => then === arrivals;
+}
+
 export function dropLink(): void {
   held = null;
 }
