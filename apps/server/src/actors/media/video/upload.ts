@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
+import type { Staging, UploadPart } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { enqueueMediaProcess } from '../../../infrastructure/jobs/media-jobs.ts';
@@ -7,7 +8,6 @@ import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from '../dto
 import { MediaError } from '../errors.ts';
 import { grantAiLock, originalName } from '../ingest.ts';
 import { type MediaRecorder, recordMedia } from '../media-audit.ts';
-import type { Staging } from '../staging.ts';
 
 export const VIDEO_MAX_BYTES = 300 * 1000 * 1000;
 export const VIDEO_PART_SIZE = 8 * 1024 * 1024;
@@ -139,14 +139,16 @@ export async function receivePart(
   target: UploadTarget & { readonly part: number },
   body: Uint8Array,
 ): Promise<void> {
-  const temp = await staging.receive(body);
+  // Asked before the part is written, which takes a while, and again under the lock that lets it into its place.
+  const partOf = async (trx: TenantDb): Promise<UploadPart> => {
+    const row = await lockUpload(trx, target);
+    if (row.state !== 'uploading' || !row.open) throw uploadClosed();
+    checkPart(row.declared, target.part, body.byteLength);
+    return { key: row.storage_key, part: target.part };
+  };
+  const temp = await staging.receive(await ctx.tenant(partOf), body);
   try {
-    await ctx.tenant(async (trx) => {
-      const row = await lockUpload(trx, target);
-      if (row.state !== 'uploading' || !row.open) throw uploadClosed();
-      checkPart(row.declared, target.part, body.byteLength);
-      await staging.place(temp, row.storage_key, target.part);
-    });
+    await ctx.tenant(async (trx) => await staging.place(temp, await partOf(trx)));
   } catch (error) {
     await staging.discard(temp);
     throw error;

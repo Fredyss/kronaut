@@ -36,6 +36,7 @@ export interface ServerConfig {
   readonly publicUrl: URL;
   readonly mediaUrl: URL;
   readonly dataDir: string;
+  readonly mediaKeysDir: string;
   readonly instanceId: string;
   readonly secret: Uint8Array;
   readonly access: AccessConfig | null;
@@ -203,6 +204,10 @@ export function parsePublicUrls(env: Env, readFile?: ReadFile): PublicUrls {
   return { publicUrl, mediaUrl };
 }
 
+export function mediaKeysDir(env: Env, readFile?: ReadFile): string {
+  return resolve(requireEnv(env, 'KRONAUT_MEDIA_KEYS_DIR', readFile));
+}
+
 export function brokerSocket(env: Env, readFile?: ReadFile): string {
   return resolve(envValue(env, 'KRONAUT_BROKER_SOCKET', readFile) ?? DEFAULT_BROKER_SOCKET);
 }
@@ -222,6 +227,7 @@ export function loadServerConfig(
     publicUrl,
     mediaUrl,
     dataDir: resolve(envValue(env, 'KRONAUT_DATA_DIR', readFile) ?? './data'),
+    mediaKeysDir: mediaKeysDir(env, readFile),
     instanceId: parseUuid('KRONAUT_INSTANCE_ID', requireEnv(env, 'KRONAUT_INSTANCE_ID', readFile)),
     secret: parseSecret('KRONAUT_SECRET', requireEnv(env, 'KRONAUT_SECRET', readFile)),
     access: parseAccess(env, readFile),

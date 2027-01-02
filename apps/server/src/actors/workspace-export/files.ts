@@ -1,9 +1,11 @@
-import { constants } from 'node:fs';
-import { type FileHandle, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { freeBytes } from '@kronaut/media';
+import type { Readable } from 'node:stream';
+import { freeBytes, openObject, SealedFileError, type Sealing, writeSealed } from '@kronaut/media';
+import { exportsDirIn } from '../../base/config/exports-dir.ts';
 
 const DIR_MODE = 0o700;
+const FILE_MODE = 0o600;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ID = new RegExp(`^${UUID}$`);
 const ZIP = new RegExp(`^(${UUID})\\.zip$`);
@@ -24,12 +26,15 @@ export interface OpenedZip {
 export interface ExportFiles {
   prepare(): Promise<void>;
   freeBytes(): Promise<number>;
-  partPath(exportId: string, runId: string): string;
+  // Gives the size of the zip. The file itself is sealed (ADR-0124).
+  write(exportId: string, runId: string, zip: AsyncIterable<Uint8Array>): Promise<number>;
   finish(exportId: string, runId: string): Promise<void>;
   open(exportId: string): Promise<OpenedZip | null>;
   list(): Promise<ExportFile[]>;
   remove(file: Pick<ExportFile, 'exportId' | 'runId'>): Promise<void>;
 }
+
+const nameOf = (exportId: string): string => `export:${exportId}`;
 
 function isErrno(error: unknown, code: string): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
@@ -43,8 +48,7 @@ function parsed(name: string): ExportFile[] {
   return [{ name, exportId: part[1], runId: part[2] }];
 }
 
-function webStream(handle: FileHandle): ReadableStream<Uint8Array> {
-  const file = handle.createReadStream();
+function webStream(file: Readable): ReadableStream<Uint8Array> {
   const chunks: AsyncIterator<Buffer> = file[Symbol.asyncIterator]();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -59,8 +63,8 @@ function webStream(handle: FileHandle): ReadableStream<Uint8Array> {
   });
 }
 
-export function exportFilesIn(dataDir: string): ExportFiles {
-  const dir = join(dataDir, 'exports');
+export function exportFilesIn(dataDir: string, sealing: Sealing): ExportFiles {
+  const dir = exportsDirIn(dataDir);
 
   const pathOf = (exportId: string, runId: string | null): string => {
     if (!ID.test(exportId) || (runId !== null && !ID.test(runId))) {
@@ -74,30 +78,28 @@ export function exportFilesIn(dataDir: string): ExportFiles {
       await mkdir(dir, { recursive: true, mode: DIR_MODE });
     },
     freeBytes: () => freeBytes(dir),
-    partPath: pathOf,
+    async write(exportId, runId, zip) {
+      const file = { keys: sealing.keys, name: nameOf(exportId), mode: FILE_MODE };
+      const { bytes } = await writeSealed(pathOf(exportId, runId), file, zip);
+      return bytes;
+    },
     async finish(exportId, runId) {
       await rename(pathOf(exportId, runId), pathOf(exportId, null));
     },
     async open(exportId) {
-      const path = pathOf(exportId, null);
-      const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW).catch(
-        (error: unknown) => {
-          if (isErrno(error, 'ENOENT')) return null;
-          throw error;
-        },
-      );
-      if (handle === null) return null;
-      try {
-        const { size } = await handle.stat();
-        return {
-          bytes: size,
-          stream: () => webStream(handle),
-          close: () => handle.close(),
-        };
-      } catch (error) {
-        await handle.close();
+      const file = { ...sealing, name: nameOf(exportId) };
+      // One that doesn't open is as good as gone, and a person can ask for a new one.
+      const opened = await openObject(pathOf(exportId, null), file).catch((error: unknown) => {
+        if (error instanceof SealedFileError) return null;
         throw error;
-      }
+      });
+      if (opened === null) return null;
+      const stream = opened.stream as Readable;
+      return {
+        bytes: opened.size,
+        stream: () => webStream(stream),
+        close: async () => void stream.destroy(),
+      };
     },
     async list() {
       try {

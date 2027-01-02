@@ -80,7 +80,7 @@ async function write(deps: ExportDeps, ref: ExportRef, runId: string, signal: Ab
   await removeOlderParts(deps, ref, runId);
   const needed = (await storedBytes(deps.db, ref.workspaceId)) + SPARE_BYTES;
   if ((await files.freeBytes()) < needed) throw new NoSpace();
-  const archive = createArchive(files.partPath(ref.id, runId), signal);
+  const archive = createArchive((zip) => files.write(ref.id, runId, zip), signal);
   try {
     await writeContent(deps, { workspaceId: ref.workspaceId, archive, signal });
     return await archive.finish();

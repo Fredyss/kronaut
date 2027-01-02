@@ -1,5 +1,5 @@
 import { toDate } from '@kronaut/core';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { type StoredFiles, storedFilesIn } from '@kronaut/media';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, MANIFEST_NAME, MEDIA_PREFIX } from './archive.ts';
@@ -9,7 +9,7 @@ import {
   PackClosedError,
   writeSealedTar,
 } from './archive-file.ts';
-import { dumpDatabase, type Snapshot } from './dump.ts';
+import { dumpDatabase, mediaKeysNow, type Snapshot } from './dump.ts';
 import { listMedia, logUnreadable, readStored } from './live-media.ts';
 import { FULL_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import { type PgTools, requireMajor } from './pg-tools.ts';
@@ -35,7 +35,7 @@ async function* single(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
 
 export async function addManifest(
   add: AddEntry,
-  now: Temporal.Instant,
+  { migrationUrl, now }: Pick<ExportDeps, 'migrationUrl' | 'now'>,
   snapshot: Snapshot,
   content: Pick<Manifest, 'format' | 'media'>,
 ): Promise<Manifest> {
@@ -44,6 +44,8 @@ export async function addManifest(
     created_at: now.toString({ smallestUnit: 'millisecond' }),
     schema_version: snapshot.schemaVersion,
     kek_versions: snapshot.kekVersions,
+    // A key can be added while the backup runs, and the last files may need it.
+    media_keys: { ...snapshot.mediaKeys, ...(await mediaKeysNow(migrationUrl)) },
     media: content.media,
   };
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
@@ -54,10 +56,10 @@ export async function addManifest(
 // The size, or null for a file that is gone.
 async function addFile(
   add: AddEntry,
-  { store, logger }: { store: MediaStore; logger: Logger },
+  { files, logger }: { files: StoredFiles; logger: Logger },
   key: string,
 ): Promise<number | null> {
-  return await readStored(store, key, async (source, size) => {
+  return await readStored(files, key, async (source, size) => {
     await add(`${MEDIA_PREFIX}${key}`, size, () => source);
     return size;
   }).catch((error: unknown) => {
@@ -71,10 +73,10 @@ async function addMedia(
   add: AddEntry,
   { mediaDir, logger }: Pick<ExportDeps, 'mediaDir' | 'logger'>,
 ): Promise<MediaCounts> {
-  const store = createLocalStore(mediaDir);
+  const files = storedFilesIn(mediaDir);
   const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
-  for (const key of await listMedia(mediaDir, logger)) {
-    const size = await addFile(add, { store, logger }, key);
+  for (const key of await listMedia(files, logger)) {
+    const size = await addFile(add, { files, logger }, key);
     if (size === null) {
       media.skipped += 1;
       continue;
@@ -100,7 +102,7 @@ export async function exportArchive(deps: ExportDeps, out: string): Promise<Expo
       return await writeSealedTar(handle, encrypter, toDate(deps.now), async (add) => {
         await add(DUMP_NAME, dump.size, () => dump.read());
         const media = await addMedia(add, deps);
-        return await addManifest(add, deps.now, snapshot, { format: FULL_FORMAT, media });
+        return await addManifest(add, deps, snapshot, { format: FULL_FORMAT, media });
       });
     },
     deps.logger,

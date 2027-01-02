@@ -19,9 +19,11 @@ const EN_USAGE = `usage:
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
-  kronaut import <file> --identity <file> [--skip-damaged-media]
+  kronaut import <file> --identity <file> [--skip-damaged-media] [--lost-media-key <version>]
   kronaut backup run --dir <dir>
   kronaut backup schedule --dir <dir>
+  kronaut media forget-key <version> [--yes]
+  kronaut media open <folder> --out <folder>
   kronaut provider-app register bluesky
   kronaut provider-app register discord --client-id <discord client id>    (client secret on stdin)
   kronaut provider-app register discord_bot --client-id <discord client id> (client secret, then bot token, one per line on stdin)
@@ -55,9 +57,11 @@ const SK_USAGE = `použitie:
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
-  kronaut import <file> --identity <file> [--skip-damaged-media]
+  kronaut import <file> --identity <file> [--skip-damaged-media] [--lost-media-key <version>]
   kronaut backup run --dir <dir>
   kronaut backup schedule --dir <dir>
+  kronaut media forget-key <version> [--yes]
+  kronaut media open <folder> --out <folder>
   kronaut provider-app register bluesky
   kronaut provider-app register discord --client-id <discord client id>    (tajný kľúč klienta na stdin)
   kronaut provider-app register discord_bot --client-id <discord client id> (tajný kľúč klienta a pod ním token bota, každý na vlastnom riadku na stdin)

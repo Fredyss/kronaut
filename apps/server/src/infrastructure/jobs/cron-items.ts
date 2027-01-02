@@ -87,6 +87,17 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: 0, maxAttempts: 1 },
   },
   {
+    task: CRON_TASKS.mediaEncrypt,
+    identifier: CRON_TASKS.mediaEncrypt,
+    match: '27 1 * * *',
+    options: {
+      backfillPeriod: DAY_MS,
+      maxAttempts: 1,
+      queueName: STORED_FILES_QUEUE,
+      jobKey: CRON_TASKS.mediaEncrypt,
+    },
+  },
+  {
     task: CRON_TASKS.mediaGc,
     identifier: CRON_TASKS.mediaGc,
     match: '23 * * * *',
@@ -157,6 +168,17 @@ const CRON_ITEMS: readonly CronItem[] = [
     identifier: CRON_TASKS.tzRecompute,
     match: '7 * * * *',
     options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
+    task: CRON_TASKS.unownedFiles,
+    identifier: CRON_TASKS.unownedFiles,
+    match: '49 4 * * *',
+    options: {
+      backfillPeriod: DAY_MS,
+      maxAttempts: 1,
+      queueName: STORED_FILES_QUEUE,
+      jobKey: CRON_TASKS.unownedFiles,
+    },
   },
   {
     task: CRON_TASKS.webhookDelivery,

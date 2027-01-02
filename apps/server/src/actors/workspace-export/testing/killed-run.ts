@@ -1,4 +1,5 @@
 import { createDatabase } from '@kronaut/db';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { exportFilesIn } from '../files.ts';
@@ -11,7 +12,7 @@ await runExport(
   {
     db: createDatabase({ connectionString }),
     store: stuckStore(),
-    files: exportFilesIn(root),
+    files: exportFilesIn(root, TEST_SEALING),
     logger: pino({ level: 'silent' }),
     now: () => Temporal.Now.instant(),
   },

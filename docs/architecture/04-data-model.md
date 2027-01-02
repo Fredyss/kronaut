@@ -67,6 +67,7 @@
 - `0102_damaged_media`: `damaged_at` on `media_assets`, `media_renditions` and `brand_logos` marks a stored file that a look found missing or with other bytes ([Media](07-media.md)), and `failed` gains the reason `media_damaged`.
 - `0103_media_checks`: the tenant table `media_checks`, how far the look at a workspace's stored files has come. `instance_mark_restored()` empties it.
 - `0104_media_clearing`: the tenant table `workspace_media_settings`, whether a workspace has the files of its published videos deleted and after how many days (ADR-0123), and three columns on `media_assets`: `kept_at`, `free_since` and `original_removed_at` ([Media](07-media.md)). `instance_mark_restored()` sets `paused_at` in every workspace where it is on, so nothing is deleted before a person confirms it, and `original_removed_at` on every video whose deletion had only begun.
+- `0105_media_keys`: `instance_state` gains `media_keys`, the fingerprint of each version of the media key, and `media_encrypted`, the newest version that every stored file has reached (ADR-0124, [Media](07-media.md#encrypted-files)). `instance_mark_restored()` empties the second. Four `SECURITY DEFINER` functions come with it: `record_media_key` and `record_media_encrypted` for the app, which can't write `instance_state` itself, `forget_media_key` for the operator alone, and `unowned_media_keys`, which tells the app the storage keys among up to 1,000 that no row of any workspace names, and nothing else about a workspace.
 
 **Conventions**
 
@@ -94,7 +95,7 @@
 
 | Group | Tables |
 |---|---|
-| Instance | `instance_state` (restore_epoch, restore_id, publishing_paused, instance_id, marked_instance_id, deletion_log_id), `worker_heartbeats`, `cron_runs` |
+| Instance | `instance_state` (restore_epoch, restore_id, publishing_paused, instance_id, marked_instance_id, deletion_log_id, media_keys, media_encrypted), `worker_heartbeats`, `cron_runs` |
 | Billing seam (ADR-0019) | `organizations`, `entitlement_overrides`, `usage_counters` |
 | Identity | `users`, `user_totp_seeds` (sealed secrets of authenticator apps, broker only; `users.totp_seed_id` names the one in use), `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts`, `workspace_exports` (from migration 81: state, `run_id` of the current run, `outdated` when data in it was wiped or erased meanwhile, size, end; at most one `queued` or `running` per workspace) |
 | Context | `brands`, `brand_logos`, `brand_styles` (one per brand: colours, fonts, layouts, tone, `version`; ADR-0105), `locations`, `campaigns`, `account_groups`, `account_group_members` |

@@ -1,7 +1,6 @@
-import { join } from 'node:path';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
-import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
+import { deriveMediaSigningKey, type MediaStore, type Staging } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import { run, type Task, type TaskList } from 'graphile-worker';
@@ -11,7 +10,6 @@ import { revokeTask } from './access/channels/revoke-job.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
-import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
@@ -41,7 +39,13 @@ import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS, WORKER_CONCURRENCY } from './infrastructure/jobs/jobs.ts';
+import { enqueueMediaEncrypt } from './infrastructure/jobs/media-jobs.ts';
 import { notRunning, type Running, stopAll } from './infrastructure/jobs/running.ts';
+import {
+  type MediaFolder,
+  openMediaFolder,
+  openMediaFolderToServe,
+} from './infrastructure/media-keys/media-folder.ts';
 import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
 import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
 import { shortLinksTask } from './steps/publish/short-links-task.ts';
@@ -58,11 +62,16 @@ export interface StartOptions {
 
 type Clock = () => Temporal.Instant;
 
-async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
+async function startMedia(
+  config: ServerConfig,
+  logger: Logger,
+  clock: Clock,
+): Promise<StartedServer> {
   const media = createMediaServer({
-    store: createLocalStore(join(config.dataDir, 'media')),
+    ...(await openMediaFolderToServe(config, logger)),
     signingKey: deriveMediaSigningKey(config.secret),
     clock,
+    logger,
   });
   const http = await listen(media.fetch, config.port, MEDIA_LIMITS);
   return started(http, () => drain(http));
@@ -76,6 +85,7 @@ interface Boot {
   readonly clock: Clock;
   readonly providers: ReturnType<typeof createProviderRegistry>;
   readonly deletionLog: DeletionLog;
+  readonly mediaFolder: MediaFolder;
   readonly broker: BrokerClient;
   readonly state: Running;
 }
@@ -91,7 +101,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
   const { config, db, clock, options } = boot;
   const { logger } = options;
   const http = createHttpClient(MEDIA_IMPORT_EGRESS);
-  const files = exportFilesIn(config.dataDir);
+  const files = exportFilesIn(config.dataDir, boot.mediaFolder.sealing);
   const sweeps = {
     ...publishing,
     staging,
@@ -99,6 +109,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     exportFiles: files,
     deletionLog: boot.deletionLog,
     broker: boot.broker,
+    encrypting: boot.mediaFolder.encrypting,
   };
   return {
     ...cronTaskList(db, logger, sweeps, email),
@@ -124,9 +135,8 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
 
 async function startWorker(boot: Boot): Promise<void> {
   const { config, options, db, clock, providers, state } = boot;
+  const { store, staging } = boot.mediaFolder;
   const { logger } = options;
-  const store = createLocalStore(join(config.dataDir, 'media'));
-  const staging = stagingIn(config.dataDir);
   const publishing = publishDeps({
     db,
     broker: boot.broker,
@@ -174,11 +184,13 @@ async function startWorker(boot: Boot): Promise<void> {
     (err: unknown) => stoppedOnItsOwn(err),
   );
   await jobs.addJob(CRON_TASKS.tzRecompute, {}, { jobKey: 'tz_recompute:start', maxAttempts: 1 });
+  await db.withActor({ kind: 'system' }, (trx) => enqueueMediaEncrypt(trx, { from: null }));
   state.lockSweep = await startJobLocks(db, config.workerId, session, logger);
 }
 
 async function startApi(boot: Boot): Promise<void> {
   const { config, db, clock, providers, state } = boot;
+  const { store, staging } = boot.mediaFolder;
   const { logger } = boot.options;
   if (config.access !== null) state.access = await bootAccess(config.access, logger, clock);
   else logger.warn('per-IP rate limits are off behind a proxy until ACCESS_AUD is set');
@@ -202,8 +214,6 @@ async function startApi(boot: Boot): Promise<void> {
   };
   // Review link invites and codes go out while the request waits, so the API process has a mailer of its own.
   state.apiMailer = mailerFor(config.smtp, logger);
-  const store = createLocalStore(join(config.dataDir, 'media'));
-  const staging = stagingIn(config.dataDir);
   const signer = createMediaSigner({
     signingKey: deriveMediaSigningKey(config.secret),
     mediaBaseUrl: config.mediaUrl,
@@ -214,7 +224,7 @@ async function startApi(boot: Boot): Promise<void> {
     store,
     signer,
     staging,
-    exportFiles: exportFilesIn(config.dataDir),
+    exportFiles: exportFilesIn(config.dataDir, boot.mediaFolder.sealing),
     deletionLog: boot.deletionLog,
     providers,
     cronTasks: cronTasks(config.smtp !== null),
@@ -231,7 +241,7 @@ export async function startServer(
 ): Promise<StartedServer> {
   const { logger } = options;
   const clock: Clock = () => Temporal.Now.instant();
-  if (config.role === 'media') return startMedia(config, clock);
+  if (config.role === 'media') return startMedia(config, logger, clock);
   const { databaseUrl } = config;
   if (databaseUrl === null) throw new ConfigError('KRONAUT_DATABASE_URL', 'is required');
 
@@ -259,8 +269,15 @@ export async function startServer(
     const deletionLog = deletionLogIn(config.dataDir, logger);
     await registerDeletionLog(db, deletionLog, logger);
     const broker = createBrokerClient(overSocket(config.brokerSocket));
+    const mediaFolder = await openMediaFolder(db, config);
+    await mediaFolder.encrypting.tellMediaServer().catch((err: unknown) => {
+      logger.error(
+        { err },
+        'the state file of the media folder cannot be written; no media is served',
+      );
+    });
     const base = { config, databaseUrl, options, db, clock };
-    const boot: Boot = { ...base, providers, deletionLog, broker, state };
+    const boot: Boot = { ...base, providers, deletionLog, mediaFolder, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

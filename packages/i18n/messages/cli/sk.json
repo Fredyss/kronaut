@@ -212,5 +212,62 @@
   "deletions_repeat": "Po obnove ich zopakujte týmito príkazmi v tomto poradí. Kým nepridáte --yes, každý len povie, čo by urobil:",
   "deletions_log_incomplete": "Záznam o odstráneniach na tomto serveri nesiaha po prvé odstránenie. Staršie môžu byť len v kópii pri zálohách: pridajte --file <priečinok so zálohami>/{file}",
   "deletions_line_unreadable": "{path}: riadok {line} sa nedá prečítať",
-  "restore_deletions": "čo sa odstránilo po zálohe, je späť. Po `kronaut migrate` a pred `kronaut release` spustite `kronaut deletions list`, a ak je dátový zväzok nový, pridajte --file <priečinok so zálohami>/{file}. Odstránenie, ktoré niekto zrušil až po zálohe, môžete znova zrušiť do {date}, aj keď je uverejňovanie pozastavené"
+  "restore_deletions": "čo sa odstránilo po zálohe, je späť. Po `kronaut migrate` a pred `kronaut release` spustite `kronaut deletions list`, a ak je dátový zväzok nový, pridajte --file <priečinok so zálohami>/{file}. Odstránenie, ktoré niekto zrušil až po zálohe, môžete znova zrušiť do {date}, aj keď je uverejňovanie pozastavené",
+  "media_keys_lacking": [
+    {
+      "declarations": [
+        "input count",
+        "input versions",
+        "input dir",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "kľúč médií {versions} tejto zálohy v priečinku {dir} chýba alebo je na jeho mieste iný, preto sa nič neobnovilo. Vráťte súbor {versions} zo svojej kópie tajných údajov. Len ak je kľúč navždy stratený a súbory s ním, pridajte --lost-media-key s jeho číslom",
+        "countPlural=*": "kľúče médií {versions} tejto zálohy v priečinku {dir} chýbajú alebo sú na ich mieste iné, preto sa nič neobnovilo. Vráťte tieto súbory zo svojej kópie tajných údajov. Len ak je kľúč navždy stratený a súbory s ním, pridajte --lost-media-key s jeho číslom, za každý kľúč raz"
+      }
+    }
+  ],
+  "media_key_not_lost": "kľúč médií {version} je na mieste a svoje súbory otvára, takže nie je stratený; nič sa nezmenilo",
+  "media_key_not_in_backup": "táto záloha neuvádza kľúč médií {version}, preto sa nič neobnovilo",
+  "media_key_unknown": "táto databáza nepozná kľúč médií {version}; nič sa nezmenilo",
+  "media_key_version_invalid": "verzia kľúča médií je celé číslo od 1",
+  "media_key_server_running": "Kronaut ešte beží, preto sa nič nezmenilo. Zastavte všetko okrem databázy: docker compose stop app media broker backup",
+  "media_key_forget_plan": "tento príkaz by sa navždy vzdal kľúča médií {version}. Každá fotka a každé video, ktoré otvorí len tento kľúč, sa bude zobrazovať ako poškodené, kým ho niekto nenahrá znova; príspevky, texty a nastavenia zostanú. Ak to chcete urobiť, pridajte --yes.",
+  "media_key_forget_done": "kľúča médií {version} sa Kronaut vzdal. Spustite Kronaut znova: docker compose up -d --force-recreate app media broker backup. Prezrie všetky súbory a tie, ktoré sa nedajú otvoriť, označí ako poškodené.",
+  "media_mode": "zadajte `media forget-key` alebo `media open`",
+  "media_open_done": [
+    {
+      "declarations": ["input count", "input out", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediálny súbor zapísaný do {out}",
+        "countPlural=few": "{count} mediálne súbory zapísané do {out}",
+        "countPlural=*": "{count} mediálnych súborov zapísaných do {out}"
+      }
+    }
+  ],
+  "media_open_kept": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediálny súbor tam už bol a ostáva, ako je",
+        "countPlural=few": "{count} mediálne súbory tam už boli a ostávajú, ako sú",
+        "countPlural=*": "{count} mediálnych súborov tam už bolo a ostáva, ako je"
+      }
+    }
+  ],
+  "media_open_none": "v priečinku {from} sa nenašiel žiadny súbor médií. Skontrolujte cestu a či priečinok môže čítať uid 65532",
+  "media_open_failed": [
+    {
+      "declarations": ["input count", "input files", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediálny súbor sa nedal otvoriť; jeho názov je v zázname vyššie. Počet zapísaných súborov: {files}",
+        "countPlural=few": "{count} mediálne súbory sa nedali otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: {files}",
+        "countPlural=*": "{count} mediálnych súborov sa nedalo otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: {files}"
+      }
+    }
+  ]
 }

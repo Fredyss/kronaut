@@ -1,5 +1,5 @@
 import { startTestDatabase } from '@kronaut/db/testing';
-import type { MediaStore } from '@kronaut/media';
+import { type MediaStore, storedFilesIn } from '@kronaut/media';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -52,6 +52,16 @@ describe('a cleared video', () => {
     expect(await undone(video)).toEqual([
       expect.objectContaining({ actor_kind: 'system', surface: 'worker', actor_id: null }),
     ]);
+  });
+
+  it('is encrypted before it is stored again, because the change-over passed it by', async () => {
+    const video = await cleared();
+    await s.deps.store.delete(video.key);
+    await storedFilesIn(s.fx.root).putUnchecked(video.key, video.bytes);
+    expect(await s.deps.store.check(video.key, video.sha256)).toMatchObject({ form: 'plain' });
+    await s.look();
+    expect(await isCleared(video)).toBe(false);
+    expect(await s.deps.store.check(video.key, video.sha256)).toMatchObject({ form: 'newest' });
   });
 
   it('whose file is gone stays cleared, and nothing is marked', async () => {

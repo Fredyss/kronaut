@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, deriveMediaSigningKey, signMediaPath, storageKey } from '@kronaut/media';
+import { TEST_SEALING, testKeysIn } from '@kronaut/media/testing';
 import { quickAddJob } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
@@ -26,6 +27,7 @@ let test: TestDatabase;
 let owner: Database;
 let app: Database;
 let dataDir: string;
+let mediaKeysDir: string;
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -33,6 +35,7 @@ beforeAll(async () => {
   app = createDatabase({ connectionString: test.appUrl });
   await installJobQueue(test.ownerUrl, owner);
   dataDir = await mkdtemp(join(tmpdir(), 'kronaut-start-'));
+  mediaKeysDir = await testKeysIn(dataDir);
 });
 
 afterAll(async () => {
@@ -50,6 +53,7 @@ function config(role: ServerRole, workerId: string, instanceId = INSTANCE_ID): S
     publicUrl: new URL('http://localhost/'),
     mediaUrl: new URL('http://127.0.0.1/'),
     dataDir,
+    mediaKeysDir,
     instanceId,
     secret: randomBytes(32),
     access: null,
@@ -166,6 +170,29 @@ describe('startServer', () => {
     }
   });
 
+  it('looks for media files to encrypt at every worker start', async () => {
+    await owner.withActor({ kind: 'cli' }, async (trx) => {
+      await trx.deleteFrom('cron_runs').where('task', '=', CRON_TASKS.mediaEncrypt).execute();
+      // The server of another test, which has another worker id, can have left the queue locked.
+      await sql`select graphile_worker.force_unlock_workers(array(
+                  select locked_by from graphile_worker._private_job_queues
+                   where locked_by is not null))`.execute(trx);
+    });
+    const server = await startServer(config('worker', 'start-encrypt'), { logger, onFailure });
+    try {
+      await vi.waitFor(
+        async () =>
+          expect(await lastRun(CRON_TASKS.mediaEncrypt)).toMatchObject({
+            outcome: 'ok',
+            detail: expect.stringMatching(/"done":true|"failed":0/),
+          }),
+        { timeout: 10_000, interval: 100 },
+      );
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('lets a media upload past the default body limit', async () => {
     const server = await startServer(config('api', 'start-upload'), { logger, onFailure });
     try {
@@ -187,16 +214,23 @@ describe('startServer', () => {
     }
   });
 
-  it('serves signed media without a database', async () => {
-    const media = config('media', 'start-media');
+  it('serves signed media without a database, once the app wrote down the media keys', async () => {
+    const own = await mkdtemp(join(dataDir, 'own-'));
+    const media = { ...config('media', 'start-media'), dataDir: own };
     const png = pngFixture();
     const sha256 = createHash('sha256').update(png).digest();
     const key = storageKey(randomUUID(), sha256);
-    await createLocalStore(join(dataDir, 'media')).put(key, png, sha256);
+    await createLocalStore(join(own, 'media'), TEST_SEALING).put(key, png, sha256);
     const server = await startServer(media, { logger, onFailure });
     try {
       const expiresAt = Math.floor(Temporal.Now.instant().epochMilliseconds / 1000) + 600;
       const path = signMediaPath(deriveMediaSigningKey(media.secret), key, expiresAt);
+      expect(await send(server.port, path)).toBe(503);
+      const app = await startServer(
+        { ...config('api', 'start-keys'), dataDir: own },
+        { logger, onFailure },
+      );
+      await app.stop();
       expect(await send(server.port, path)).toBe(200);
       expect(await send(server.port, '/healthz')).toBe(404);
       expect(await heartbeatOf('start-media')).toBeUndefined();

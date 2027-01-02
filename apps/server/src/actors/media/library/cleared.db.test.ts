@@ -3,9 +3,11 @@ import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { storedFilesIn } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { collectMedia } from '../gc.ts';
 import { mediaGetRoute } from '../routes.ts';
@@ -65,7 +67,7 @@ async function damage({ id }: { readonly id: string }): Promise<{ key: string; f
   if (opened === null) throw new Error('no file');
   const file = await buffer(opened.stream);
   await fx.store.delete(key);
-  await fx.store.putUnchecked(key, Buffer.from('other bytes'));
+  await putBytes(fx.store, key, Buffer.from('other bytes'));
   return { key, file };
 }
 
@@ -93,7 +95,7 @@ describe('a cleared video', () => {
            where id = ${video.uuid}`.execute(trx),
     );
     const { staging, store } = fx;
-    await store.putUnchecked(video.poster, Buffer.from('the first frame'));
+    await putBytes(store, video.poster, Buffer.from('the first frame'));
     await collectMedia(fx.db, { staging, store, logger: pino({ level: 'silent' }) });
     const left = await tenant((trx) =>
       trx.selectFrom('media_assets').select('id').where('id', '=', video.uuid).execute(),
@@ -110,7 +112,13 @@ describe('downloading a stored file', () => {
     expect(response.status).toBe(200);
     const { url } = mediaDownloadRoute.response.parse(await response.json());
     const signingKey = new Uint8Array(32).fill(7);
-    const served = await createMediaServer({ store: fx.store, signingKey, clock }).request(url);
+    const served = await createMediaServer({
+      store: fx.store,
+      ready: async () => true,
+      signingKey,
+      clock,
+      logger: pino({ level: 'silent' }),
+    }).request(url);
     expect(served.status).toBe(200);
     expect(served.headers.get('content-disposition')).toBe(
       'attachment; filename="Logo _. 1.png"; filename*=UTF-8\'\'Logo%20%C4%8D.%201.png',
@@ -142,6 +150,26 @@ describe('downloading a stored file', () => {
     const read = mediaGetRoute.response.parse(await (await get(image, '')).json());
     expect(read.original).toBe('stored');
     expect(read.previewUrl).toContain(key);
+  });
+
+  it.each([
+    ['', false],
+    [', also with a mark', true],
+  ])('is refused for a plain file that nobody is served%s', async (_also, marked) => {
+    const image = await fx.ingest(a, pngFixture({ width: marked ? 13 : 12, height: 5 }));
+    const { key, file } = await damage(image);
+    await fx.store.delete(key);
+    await storedFilesIn(fx.root).putUnchecked(key, file);
+    if (!marked) {
+      await tenant((trx) =>
+        sql`update media_assets set damaged_at = null where storage_key = ${key}`.execute(trx),
+      );
+    }
+    const allows = vi.spyOn(fx.store, 'allowsPlain').mockResolvedValue(false);
+    onTestFinished(() => allows.mockRestore());
+    await expectError(await get(image, '/download'), 409, 'media_damaged');
+    allows.mockResolvedValue(true);
+    expect((await get(image, '/download')).status).toBe(200);
   });
 
   it('is refused until the upload is converted', async () => {

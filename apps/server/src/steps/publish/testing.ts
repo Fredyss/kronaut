@@ -6,6 +6,7 @@ import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -278,7 +279,7 @@ export async function startPublishFixture(
       return { destinationId: dest.id, postId: post.id, accountId };
     });
   }
-  const store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`));
+  const store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`), TEST_SEALING);
 
   async function storeImage(bytes: Uint8Array, altText: string | null = null) {
     const key = randomBytes(32).toString('hex');

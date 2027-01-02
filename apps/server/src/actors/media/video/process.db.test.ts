@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import type { MediaStore } from '@kronaut/media';
+import type { MediaStore, Staging } from '@kronaut/media';
+import { putBytes, stagePart } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,7 +14,6 @@ import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { findMediaAsset } from '../dto.ts';
 import { mediaGetRoute } from '../routes.ts';
-import type { Staging } from '../staging.ts';
 import {
   asUser,
   type MediaCall,
@@ -167,11 +167,10 @@ async function restage(key: string, data: Uint8Array, sizes: number[]): Promise<
   await staging.remove(key);
   let offset = 0;
   for (const [index, size] of sizes.entries()) {
-    const temp = await staging.receive(data.subarray(offset, offset + size));
-    await staging.place(temp, key, index + 1);
+    await stagePart(staging, { key, part: index + 1 }, data.subarray(offset, offset + size));
     offset += size;
   }
-  await staging.place(await staging.receive(data.subarray(offset)), key, sizes.length + 1);
+  await stagePart(staging, { key, part: sizes.length + 1 }, data.subarray(offset));
 }
 
 async function expectGone(key: string): Promise<void> {
@@ -357,7 +356,7 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     const { storage_key: key } = await row(job.id);
     const master = await fileOf(key);
     await fx.store.delete(key);
-    await fx.store.putUnchecked(key, Buffer.from('other bytes'));
+    await putBytes(fx.store, key, Buffer.from('other bytes'));
     await asOwner((trx) =>
       sql`update media_assets set damaged_at = now() where id = ${job.id}`.execute(trx),
     );

@@ -4,7 +4,8 @@ import { setTimeout } from 'node:timers/promises';
 import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { storageKey } from '@kronaut/media';
+import { createStaging, storageKey } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -19,7 +20,6 @@ import {
 import { collectMedia } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import { workerRecorder } from '../media-audit.ts';
-import { createStaging } from '../staging.ts';
 import { addVideo } from '../testing/clip.ts';
 import {
   asUser,
@@ -206,7 +206,11 @@ describe('media library', () => {
 
     const key = await keyOf(asset);
     const logger = pino({ level: 'silent' });
-    const deps = { staging: createStaging(join(fx.root, '.staging')), store: fx.store, logger };
+    const deps = {
+      staging: createStaging(join(fx.root, '.staging'), TEST_SEALING),
+      store: fx.store,
+      logger,
+    };
     await setColumn(asset, 'deleted_at', sql`now() - interval '31 days'`);
     await collectMedia(fx.db, deps);
     expect(await fx.store.has(key)).toBe(true);
@@ -273,7 +277,7 @@ describe('media library', () => {
     await setColumn(used, 'deleted_at', sql`now() - interval '31 days'`);
     await setColumn(recent, 'deleted_at', sql`now() - interval '29 days'`);
 
-    const staging = createStaging(join(fx.root, '.staging'));
+    const staging = createStaging(join(fx.root, '.staging'), TEST_SEALING);
     const summary = JSON.parse(
       await collectMedia(fx.db, { staging, store: fx.store, logger: pino({ level: 'silent' }) }),
     );

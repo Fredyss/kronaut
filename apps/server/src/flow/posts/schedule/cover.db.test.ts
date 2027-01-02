@@ -1,6 +1,7 @@
 import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setPolicy } from '../../../steps/approvals/testing.ts';
 import { internalBrand, newBrand } from '../../../steps/brands/testing.ts';
@@ -228,7 +229,7 @@ describe('a cover whose file is damaged', () => {
     if (good === undefined) throw new Error('the cover has no file');
     const bytes = await buffer(good);
     await store.delete(key);
-    return { post, cover, putBack: () => store.putUnchecked(key, bytes) };
+    return { post, cover, putBack: () => putBytes(store, key, bytes) };
   }
 
   it('can go into a draft, but not out on a network that shows it', async () => {

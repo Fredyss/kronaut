@@ -1,7 +1,7 @@
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
-import type { MediaStore } from '@kronaut/media';
+import type { MediaStore, Staging } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
@@ -13,7 +13,6 @@ import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
 import { mediaRoutes } from './actors/media/routes.ts';
-import type { Staging } from './actors/media/staging.ts';
 import { createStills } from './actors/media/stills/stills.ts';
 import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-routes.ts';
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';

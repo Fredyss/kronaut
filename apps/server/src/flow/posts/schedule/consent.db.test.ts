@@ -1,6 +1,7 @@
 import { buffer } from 'node:stream/consumers';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -299,12 +300,12 @@ describe('after a post failed on its file', () => {
     await ok(await scheduleCall(post, { ...at(), ...consentFor(post) }));
     const { key, bytes } = await originalOf(mediaId);
     await store.delete(key);
-    await store.putUnchecked(key, Buffer.from('other bytes'));
+    await putBytes(store, key, Buffer.from('other bytes'));
     await publishNow(decodePublicId('destination', destId(post)) ?? '');
     const [failed] = (await readBack(post)).destinations;
     expect(failed).toMatchObject({ state: 'failed', stateReason: 'media_damaged' });
     await store.delete(key);
-    await store.putUnchecked(key, bytes);
+    await putBytes(store, key, bytes);
     const body = { expectedVersion: failed?.version, ...at() };
     const sent = await ok(await destinationCall(post, 'send-again', body));
     expect(sent.destinations[0]?.state).toBe('scheduled');

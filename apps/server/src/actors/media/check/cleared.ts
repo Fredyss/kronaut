@@ -42,14 +42,16 @@ export async function lookAtCleared(
   return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
     await lockStorageKeys(trx, [key]);
     if (!(await lockCleared(trx, file))) return 'gone';
-    const { state } = await store.check(key, sha256, signal);
+    const found = await store.check(key, sha256, signal);
+    // Encrypted with the newest key before it counts again: the change-over passed it by (ADR-0124).
+    const { state } = found.state === 'good' ? await store.renew(key, sha256, { signal }) : found;
     if (state === 'good') {
       await undoClearing(trx, file);
       const recorder = await workerRecorder(trx, workspaceId, SYSTEM);
       await recordMedia(trx, recorder, { workspaceId, mediaId }, 'media.clearing_undone');
       return 'undone';
     }
-    if (state === 'away' || !(await mayGo(deps, trx, key))) return 'left';
+    if (state !== 'damaged' || !(await mayGo(deps, trx, key))) return 'left';
     await store.delete(key);
     return 'removed';
   });

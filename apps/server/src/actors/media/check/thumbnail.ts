@@ -1,11 +1,18 @@
 import { Readable } from 'node:stream';
 import type { Actor, Database } from '@kronaut/db';
-import { type MediaStore, SPARE_BYTES, type VideoToolOptions } from '@kronaut/media';
+import {
+  type MediaStore,
+  NoRoomError,
+  SPARE_BYTES,
+  type Staging,
+  type VideoToolOptions,
+} from '@kronaut/media';
 import { lockKept } from '../../../base/workspaces/open.ts';
 import {
   lockStorageKeys,
   removeIfUnreferenced,
 } from '../../../records/original-availability/key-lock.ts';
+import { isRefused } from '../../../records/original-availability/stored-files.ts';
 import {
   type DamagedThumbnail,
   lockThumbnail,
@@ -13,7 +20,6 @@ import {
   masterOf,
   replaceThumbnail,
 } from '../../../records/original-availability/thumbnail.ts';
-import type { Staging } from '../staging.ts';
 import { type Poster, posterOf } from '../video/poster.ts';
 import { isPaused } from './paused.ts';
 
@@ -26,15 +32,6 @@ export interface ThumbnailDeps {
 
 const SYSTEM: Actor = { kind: 'system' };
 
-export const NO_ROOM = 'too little free disk space for a temporary file';
-
-export class NoRoom extends Error {
-  constructor() {
-    super(NO_ROOM);
-    this.name = 'NoRoom';
-  }
-}
-
 // The video tool needs a file of its own to read. Null when the original isn't what its row names: no picture is made
 // from such a file, and its own look marks it.
 async function copyOf(
@@ -42,12 +39,13 @@ async function copyOf(
   { key, sha256, bytes }: Master,
   signal: AbortSignal,
 ): Promise<string | null> {
-  if ((await staging.freeBytes()) < bytes + SPARE_BYTES) throw new NoRoom();
-  if ((await store.check(key, sha256, signal)).state !== 'good') return null;
+  if ((await staging.freeBytes()) < bytes + SPARE_BYTES) throw new NoRoomError();
+  const found = await store.check(key, sha256, signal);
+  if (found.state !== 'good' || (await isRefused(store, found))) return null;
   const opened = await store.open(key);
   if (opened === null) return null;
   try {
-    return await staging.receive(opened.stream);
+    return await staging.workingCopy(opened.stream as Readable);
   } finally {
     if (opened.stream instanceof Readable) opened.stream.destroy();
   }

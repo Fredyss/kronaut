@@ -588,6 +588,8 @@ export interface InstanceState {
   deletion_log_id: string | null;
   instance_id: string;
   marked_instance_id: string | null;
+  media_encrypted: number | null;
+  media_keys: Generated<Json>;
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;

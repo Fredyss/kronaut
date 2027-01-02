@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -81,7 +82,7 @@ const withoutPosts = () => request('DELETE', `posts/${post.id}`);
 
 async function otherBytes() {
   await store.delete(clip.key);
-  await store.putUnchecked(clip.key, Buffer.from('other bytes'));
+  await putBytes(store, clip.key, Buffer.from('other bytes'));
 }
 
 const DRAFT = 'resolvingContent (a draft, a copy, an import)';

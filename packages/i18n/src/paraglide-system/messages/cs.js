@@ -20,9 +20,12 @@
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptingInputs */
 /** @typedef {{}} System_Files_FailedInputs */
 /** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
 /** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_Key_CopyInputs */
 /** @typedef {{}} System_Files_LogoInputs */
 /** @typedef {{}} System_Files_Logo_FixInputs */
 /** @typedef {{}} System_Files_NeverInputs */
@@ -32,6 +35,10 @@
 /** @typedef {{}} System_Files_ThumbnailInputs */
 /** @typedef {{}} System_Files_Thumbnail_FixInputs */
 /** @typedef {{}} System_Files_TitleInputs */
+/** @typedef {{}} System_Files_Waits_Closed_WorkspaceInputs */
+/** @typedef {{}} System_Files_Waits_Missing_FileInputs */
+/** @typedef {{}} System_Files_Waits_Temporary_FileInputs */
+/** @typedef {{}} System_Files_Waits_Unread_WorkspaceInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -245,6 +252,14 @@ export const system_files_damaged = /** @type {(inputs: System_Files_DamagedInpu
 	return /** @type {LocalizedString} */ (`Poškozené nebo chybějící: ${i?.count}`)
 };
 
+export const system_files_encrypted = /** @type {(inputs: System_Files_EncryptedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Každý nepoškozený soubor je zašifrovaný klíčem médií č. ${i?.version}.`)
+};
+
+export const system_files_encrypting = /** @type {(inputs: System_Files_EncryptingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ještě ne každý soubor je zašifrovaný klíčem médií č. ${i?.version}. Kronaut v tom pokračuje každý den. Poslední výsledek najdete v části Úlohy na pozadí u media_encrypt.`)
+};
+
 export const system_files_failed = /** @type {(inputs: System_Files_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Poslední kontrola uložených souborů selhala nebo má zpoždění, takže poškozených souborů může být víc, než tu vidíte. Důvod najdete v části Úlohy na pozadí u media_check nebo damaged_files.`)
 };
@@ -259,6 +274,10 @@ export const system_files_found = /** @type {(inputs: System_Files_FoundInputs) 
 
 export const system_files_good = /** @type {(inputs: System_Files_GoodInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut nenašel žádný poškozený ani chybějící soubor. Každý soubor čte jednou týdně.`)
+};
+
+export const system_files_key_copy = /** @type {(inputs: System_Files_Key_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez tohoto klíče soubory nikdo neotevře. Po každém novém klíči uložte kopii složky secrets/ na bezpečné místo mimo tento server.`)
 };
 
 export const system_files_logo = /** @type {(inputs: System_Files_LogoInputs) => LocalizedString} */ () => {
@@ -295,6 +314,22 @@ export const system_files_thumbnail_fix = /** @type {(inputs: System_Files_Thumb
 
 export const system_files_title = /** @type {(inputs: System_Files_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Uložené soubory`)
+};
+
+export const system_files_waits_closed_workspace = /** @type {(inputs: System_Files_Waits_Closed_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čeká na konečné smazání uzavřeného pracovního prostoru.`)
+};
+
+export const system_files_waits_missing_file = /** @type {(inputs: System_Files_Waits_Missing_FileInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čeká na chybějící soubor, který se ještě může vrátit. Pokud chybí 7 dní, už nic nezdržuje.`)
+};
+
+export const system_files_waits_temporary_file = /** @type {(inputs: System_Files_Waits_Temporary_FileInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čeká na starší nahrávání nebo export. Ty zmizí samy.`)
+};
+
+export const system_files_waits_unread_workspace = /** @type {(inputs: System_Files_Waits_Unread_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubory některého pracovního prostoru se nepodařilo přečíst. Důvod najdete v logu služby app.`)
 };
 
 export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {

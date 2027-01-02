@@ -38,7 +38,27 @@ const LOOKS = {
   ok: systemText.system_files_good,
 } as const satisfies Record<StoredFiles['look'], unknown>;
 
-export function FilesCard({ files: { look, damaged } }: { readonly files: StoredFiles }) {
+const WAITS = {
+  closed_workspace: systemText.system_files_waits_closed_workspace,
+  missing_file: systemText.system_files_waits_missing_file,
+  temporary_file: systemText.system_files_waits_temporary_file,
+  unread_workspace: systemText.system_files_waits_unread_workspace,
+} as const satisfies Record<NonNullable<StoredFiles['waitsFor']>, unknown>;
+
+function Encryption({ files: { mediaKey, encrypted, waitsFor } }: { readonly files: StoredFiles }) {
+  if (mediaKey === null) return null;
+  const text = encrypted ? systemText.system_files_encrypted : systemText.system_files_encrypting;
+  return (
+    <div className="space-y-1 px-6 py-4 text-sm">
+      <Muted>{text({ version: mediaKey })}</Muted>
+      {waitsFor === null ? null : <Muted>{WAITS[waitsFor]()}</Muted>}
+      <Muted>{systemText.system_files_key_copy()}</Muted>
+    </div>
+  );
+}
+
+export function FilesCard({ files }: { readonly files: StoredFiles }) {
+  const { look, damaged } = files;
   return (
     <SettingsCard title={systemText.system_files_title()}>
       {look === 'ok' && damaged.length > 0 ? null : (
@@ -54,6 +74,7 @@ export function FilesCard({ files: { look, damaged } }: { readonly files: Stored
       {damaged.map((one) => (
         <DamagedRow key={one.kind} damaged={one} />
       ))}
+      <Encryption files={files} />
     </SettingsCard>
   );
 }

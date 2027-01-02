@@ -1,17 +1,20 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createLocalStore,
   type MediaStore,
+  SealedFileError,
   signDownloadPath,
   signMediaPath,
   storageKey,
+  storedFilesIn,
 } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import type { Hono } from 'hono';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMediaServer } from './server.ts';
 import { jpegFixture, pngFixture } from './testing.ts';
 
@@ -21,6 +24,9 @@ const ORIGIN = 'http://media.test';
 let root: string;
 let store: MediaStore;
 let app: Hono;
+let ready = true;
+const error = vi.fn();
+const clock = () => Temporal.Instant.fromEpochMilliseconds(NOW * 1000);
 let jpegKey: string;
 let pngKey: string;
 let mp4Key: string;
@@ -51,7 +57,7 @@ async function expectBareNotFound(response: Response): Promise<void> {
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'kronaut-media-server-'));
-  store = createLocalStore(root);
+  store = createLocalStore(root, TEST_SEALING);
   jpegKey = keyFor(jpeg);
   pngKey = keyFor(png);
   await store.put(jpegKey, jpeg, sha256(jpeg));
@@ -60,8 +66,10 @@ beforeAll(async () => {
   await store.put(mp4Key, mp4, sha256(mp4));
   app = createMediaServer({
     store,
+    ready: async () => ready,
     signingKey: key,
-    clock: () => Temporal.Instant.fromEpochMilliseconds(NOW * 1000),
+    clock,
+    logger: { error },
   });
 });
 
@@ -289,9 +297,76 @@ describe('createMediaServer', () => {
     });
   });
 
+  describe('a file that isn’t what it was', () => {
+    let film: string;
+    const pathOf = (stored: string) => join(root, stored.slice(0, 2), stored);
+
+    beforeEach(async () => {
+      error.mockClear();
+      const bytes = Buffer.concat([mp4, randomBytes(200_000)]);
+      film = keyFor(bytes);
+      await store.put(film, bytes, sha256(bytes));
+    });
+
+    it('isn’t there for anyone, and the log says which one it is', async () => {
+      await truncate(pathOf(film), 100_000);
+      await expectBareNotFound(await app.request(signed(film)));
+      const range = { headers: { range: 'bytes=0-9' } };
+      await expectBareNotFound(await app.request(signed(film), range));
+      const said = [{ err: expect.any(SealedFileError), key: film }, expect.any(String)];
+      expect(error.mock.calls).toEqual([said, said]);
+    });
+
+    it('isn’t there either when it is plain and none may be any more', async () => {
+      await rm(pathOf(film));
+      await storedFilesIn(root).putUnchecked(film, mp4);
+      const strict = createMediaServer({
+        store: createLocalStore(root, { ...TEST_SEALING, allowsPlain: async () => false }),
+        ready: async () => true,
+        signingKey: key,
+        clock,
+        logger: { error },
+      });
+      await expectBareNotFound(await strict.request(signed(film)));
+      expect(error).toHaveBeenCalledOnce();
+    });
+
+    it('breaks off at the damaged part, and the log says so', async () => {
+      const sealed = await readFile(pathOf(film));
+      sealed.writeUInt8(sealed.readUInt8(150_000) ^ 1, 150_000);
+      await writeFile(pathOf(film), sealed);
+      const response = await app.request(signed(film));
+      expect(response.status).toBe(200);
+      await expect(response.arrayBuffer()).rejects.toThrow('was changed');
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        { err: expect.any(SealedFileError), key: film },
+        'a media file broke off',
+      );
+    });
+  });
+
+  it('serves nothing while the media folder isn’t ready', async () => {
+    ready = false;
+    try {
+      const response = await app.request(signed(jpegKey));
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect((await response.arrayBuffer()).byteLength).toBe(0);
+      expect((await app.request('/')).status).toBe(404);
+    } finally {
+      ready = true;
+    }
+  });
+
   it('requires a 32-byte signing key', () => {
     expect(() =>
-      createMediaServer({ store, signingKey: randomBytes(16), clock: Temporal.Now.instant }),
+      createMediaServer({
+        store,
+        ready: async () => true,
+        signingKey: randomBytes(16),
+        clock,
+        logger: { error },
+      }),
     ).toThrow(TypeError);
   });
 });

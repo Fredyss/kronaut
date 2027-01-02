@@ -6,10 +6,13 @@ import { decodePublicId, encodePublicId, type Role } from '@kronaut/core';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import {
   createLocalStore,
+  createStaging,
   type MediaStore,
   type ReencodeFormat,
   reencodeImage,
+  type Staging,
 } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import pino from 'pino';
@@ -28,13 +31,13 @@ import {
 } from '../../../base/http/testing.ts';
 import type { CronDeps } from '../../../cron.ts';
 import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
+import type { Encrypting } from '../../../infrastructure/media-keys/media-folder.ts';
 import { exportFilesIn } from '../../workspace-export/files.ts';
 import { createMediaSigner } from '../access.ts';
 import type { MediaAssetDto } from '../dto.ts';
 import type { MediaGcDeps } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import type { MediaRecorder } from '../media-audit.ts';
-import { createStaging, type Staging } from '../staging.ts';
 
 export interface Tenant {
   readonly userId: string;
@@ -93,21 +96,27 @@ export const signer = createMediaSigner({
   clock,
 });
 
+// Of a change-over that finds no temporary file.
+export function nothingLeft(version = 1): Encrypting {
+  return { version, holdsPlain: async () => false, tellMediaServer: async () => undefined };
+}
+
 export function idleCronDeps(): MediaGcDeps &
-  Pick<CronDeps, 'exportFiles' | 'deletionLog' | 'broker'> {
+  Pick<CronDeps, 'exportFiles' | 'deletionLog' | 'broker' | 'encrypting'> {
   const logger = pino({ level: 'silent' });
   return {
-    staging: createStaging('/nonexistent'),
-    store: createLocalStore('/nonexistent'),
-    exportFiles: exportFilesIn('/nonexistent'),
+    staging: createStaging('/nonexistent', TEST_SEALING),
+    store: createLocalStore('/nonexistent', TEST_SEALING),
+    exportFiles: exportFilesIn('/nonexistent', TEST_SEALING),
     deletionLog: deletionLogIn('/nonexistent', logger),
     logger,
     broker: { call: async () => ({ kind: 'not_started' }) },
+    encrypting: nothingLeft(),
   };
 }
 
 export function stagingUnder(root: string): Staging {
-  return createStaging(join(root, '.staging'));
+  return createStaging(join(root, '.staging'), TEST_SEALING);
 }
 
 export function asUser(tenant: Tenant): Actor {
@@ -178,8 +187,8 @@ export async function startMediaDb(
   const db = createDatabase({ connectionString: urls.appUrl });
   const owner = createDatabase({ connectionString: urls.ownerUrl });
   const root = await mkdtemp(join(tmpdir(), `kronaut-${label}-`));
-  const store = createLocalStore(root);
-  const staging = options.staging?.(root) ?? createStaging('/nonexistent');
+  const store = createLocalStore(root, TEST_SEALING);
+  const staging = options.staging?.(root) ?? createStaging('/nonexistent', TEST_SEALING);
   // No fixed clock here: auth_lookup_session checks expiry against the database's now(), so a
   // session started at NOW is dead once NOW is a week old.
   const { app, deps, routes } = createTestInstance({ db, store, signer, staging });

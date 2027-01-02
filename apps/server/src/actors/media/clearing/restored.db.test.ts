@@ -1,4 +1,5 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { call, db, login, stopPosts, store } from '../../../flow/posts/testing.ts';
@@ -89,7 +90,7 @@ describe('after a restore', () => {
       await restore();
       await release();
       await store.delete(clip.key);
-      await store.putUnchecked(clip.key, Buffer.from('other bytes'));
+      await putBytes(store, clip.key, Buffer.from('other bytes'));
       expect(await run()).toEqual(tally());
       await look();
       expect(await now(clip)).toBe('cleared, file left');

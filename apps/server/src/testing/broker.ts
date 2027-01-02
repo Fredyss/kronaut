@@ -5,6 +5,7 @@ import type { Keyring } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import { createLocalStore } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { type Logger, pino } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { type BrokerClient, createBrokerClient, inProcess } from '../base/broker/client.ts';
@@ -30,7 +31,7 @@ const TEST_ROOM_BYTES = 64 * 1024 * 1024;
 
 export function testFiles(files: Partial<MediaFiles> = {}): MediaFiles {
   return {
-    store: createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`)),
+    store: createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`), TEST_SEALING),
     room: createMediaRoom(TEST_ROOM_BYTES),
     mediaOrigin: TEST_MEDIA_ORIGIN,
     ...files,

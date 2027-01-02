@@ -20,9 +20,12 @@
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptingInputs */
 /** @typedef {{}} System_Files_FailedInputs */
 /** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
 /** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_Key_CopyInputs */
 /** @typedef {{}} System_Files_LogoInputs */
 /** @typedef {{}} System_Files_Logo_FixInputs */
 /** @typedef {{}} System_Files_NeverInputs */
@@ -32,6 +35,10 @@
 /** @typedef {{}} System_Files_ThumbnailInputs */
 /** @typedef {{}} System_Files_Thumbnail_FixInputs */
 /** @typedef {{}} System_Files_TitleInputs */
+/** @typedef {{}} System_Files_Waits_Closed_WorkspaceInputs */
+/** @typedef {{}} System_Files_Waits_Missing_FileInputs */
+/** @typedef {{}} System_Files_Waits_Temporary_FileInputs */
+/** @typedef {{}} System_Files_Waits_Unread_WorkspaceInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -243,6 +250,14 @@ export const system_files_damaged = /** @type {(inputs: System_Files_DamagedInpu
 	return /** @type {LocalizedString} */ (`Damaged or missing: ${i?.count}`)
 };
 
+export const system_files_encrypted = /** @type {(inputs: System_Files_EncryptedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Every file that isn't damaged is encrypted with media key ${i?.version}.`)
+};
+
+export const system_files_encrypting = /** @type {(inputs: System_Files_EncryptingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Not every file is encrypted with media key ${i?.version} yet. Kronaut goes on with it every day. The last result is under Background jobs, at media_encrypt.`)
+};
+
 export const system_files_failed = /** @type {(inputs: System_Files_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The last look at the stored files failed or is overdue, so there may be more damaged files than you see here. The reason is under Background jobs, at media_check or damaged_files.`)
 };
@@ -255,6 +270,10 @@ export const system_files_found = /** @type {(inputs: System_Files_FoundInputs) 
 
 export const system_files_good = /** @type {(inputs: System_Files_GoodInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut has found no damaged or missing file. It reads every file once a week.`)
+};
+
+export const system_files_key_copy = /** @type {(inputs: System_Files_Key_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Without this key nobody can open the files. After each new key, put a copy of the folder secrets/ in a safe place outside this server.`)
 };
 
 export const system_files_logo = /** @type {(inputs: System_Files_LogoInputs) => LocalizedString} */ () => {
@@ -291,6 +310,22 @@ export const system_files_thumbnail_fix = /** @type {(inputs: System_Files_Thumb
 
 export const system_files_title = /** @type {(inputs: System_Files_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stored files`)
+};
+
+export const system_files_waits_closed_workspace = /** @type {(inputs: System_Files_Waits_Closed_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It waits for the final deletion of a closed workspace.`)
+};
+
+export const system_files_waits_missing_file = /** @type {(inputs: System_Files_Waits_Missing_FileInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It waits for a missing file, which may still come back. One that stays missing for 7 days no longer holds it up.`)
+};
+
+export const system_files_waits_temporary_file = /** @type {(inputs: System_Files_Waits_Temporary_FileInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It waits for an upload or an export from before. Those go by themselves.`)
+};
+
+export const system_files_waits_unread_workspace = /** @type {(inputs: System_Files_Waits_Unread_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The files of a workspace couldn't be read. The log of the service app says why.`)
 };
 
 export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {

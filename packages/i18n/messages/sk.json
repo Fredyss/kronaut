@@ -753,5 +753,6 @@
   "issue_cover_after_the_end": "Moment pre titulný obrázok je až za koncom videa. Vyberte iný.",
   "issue_cover_unreadable": "Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.",
   "issue_cover_too_slow": "Vybrať titulný obrázok z videa trvalo príliš dlho. Vyberte iný moment alebo nahrajte obrázok.",
+  "issue_cover_no_room": "Disk servera je príliš plný, preto sa titulný obrázok z videa nedá vybrať. Nahrajte obrázok alebo to skúste neskôr.",
   "issue_cover_too_many_moments": "Naraz ste vybrali priveľa rôznych momentov na titulné obrázky."
 }

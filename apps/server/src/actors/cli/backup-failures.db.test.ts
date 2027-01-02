@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createKeyring } from '@kronaut/credentials';
 import { createDatabase, takeSessionLock } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { createLocalStore } from '@kronaut/media';
+import { storedFilesIn } from '@kronaut/media';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
@@ -55,7 +55,7 @@ beforeEach(async () => {
   dir = join(work, 'backups');
   logs = [];
   await mkdir(dir);
-  await createLocalStore(join(work, 'media')).putUnchecked(KEY, randomBytes(100));
+  await storedFilesIn(join(work, 'media')).putUnchecked(KEY, randomBytes(100));
   await writeFile(join(work, 'identity.txt'), `${identity}\n`);
 });
 
@@ -74,6 +74,7 @@ async function restore(archive: string, change: (dbname: string) => Partial<PgTo
   return await importArchive(
     {
       ...{ migrationUrl: url.toString(), mediaDir: target, logger },
+      ...{ mediaKeysDir: join(dir, 'no-keys'), lostMediaKeys: [] },
       pg: { ...pg, ...change(dbname) },
       keyring: createKeyring(new Map([[1, randomBytes(32)]])),
       deletionLog: deletionLogIn(`${target}-data`, logger),
@@ -216,7 +217,7 @@ describe('an import that fails', () => {
   });
 
   it('blames no stored file when the disk is too full for an export', async () => {
-    const store = createLocalStore(join(dir, '../media'));
+    const store = storedFilesIn(join(dir, '../media'));
     for (const digit of 'cdef') await store.putUnchecked(digit.repeat(64), randomBytes(500_000));
     const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
     vi.mocked(open).mockImplementationOnce(async (path, flags, mode) => {

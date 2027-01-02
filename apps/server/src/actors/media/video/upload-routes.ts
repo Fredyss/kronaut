@@ -1,4 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
+import type { Staging } from '@kronaut/media';
 import * as z from 'zod';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import { MediaAssetSchema } from '../dto.ts';
@@ -9,7 +10,6 @@ import {
   MEDIA_UPLOAD_BODY_LIMIT,
   MEDIA_UPLOAD_ROUTE_ID,
 } from '../routes.ts';
-import type { Staging } from '../staging.ts';
 import { completeUpload, createVideoUpload, receivePart, VIDEO_PART_SIZE } from './upload.ts';
 
 const VIDEO_PART_ROUTE_ID = 'media.video_part';

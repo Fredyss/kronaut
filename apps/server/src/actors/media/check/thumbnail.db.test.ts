@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { startTestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { advisoryLock, whileHeld } from '../../../testing/lock-wait.ts';
@@ -125,13 +126,13 @@ describe('a damaged thumbnail', () => {
   it('stays as it is when the pause begins while its video is read', async () => {
     const video = await withDamagedThumbnail();
     const before = await storedFiles();
-    const receive = s.deps.staging.receive;
+    const { workingCopy } = s.deps.staging;
     const staging = {
       ...s.deps.staging,
-      receive: async (...given: Parameters<typeof receive>) => {
+      workingCopy: async (...given: Parameters<typeof workingCopy>) => {
         await s.query(sql`
           update instance_state set publishing_paused = true, paused_reason = 'operator'`);
-        return await receive(...given);
+        return await workingCopy(...given);
       },
     };
     await s.look({ staging });
@@ -153,7 +154,10 @@ describe('a damaged thumbnail', () => {
         return file;
       },
     };
-    const staging = { ...s.deps.staging, receive: () => Promise.reject(new Error('read-only')) };
+    const staging = {
+      ...s.deps.staging,
+      workingCopy: () => Promise.reject(new Error('read-only')),
+    };
     expect((await s.look({ store, staging })).failed).toBe(true);
     expect(opened.length).toBeGreaterThan(0);
     expect(opened.every((stream) => stream.destroyed)).toBe(true);
@@ -170,7 +174,7 @@ describe('a damaged thumbnail', () => {
   it('says so when there is no room for the copy that the video tool reads', async () => {
     await withDamagedThumbnail();
     const full = Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
-    const staging = { ...s.deps.staging, receive: () => Promise.reject(full) };
+    const staging = { ...s.deps.staging, workingCopy: () => Promise.reject(full) };
     const result = await s.look({ staging });
     expect(result.failed).toBe(true);
     expect(result.detail).toContain('too little free disk space for a temporary file');
@@ -206,7 +210,7 @@ describe('at the same time as', () => {
     const video = await withDamagedThumbnail();
     await deletedLongAgo(video);
     const next = 'ab'.repeat(32);
-    await s.deps.store.putUnchecked(next, Buffer.from('the new picture'));
+    await putBytes(s.deps.store, next, Buffer.from('the new picture'));
     await whileHeld(
       s.owner,
       async (trx) => {

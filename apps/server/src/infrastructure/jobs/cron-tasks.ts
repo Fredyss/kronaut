@@ -12,6 +12,7 @@ export const CRON_TASKS = {
   instanceRetention: 'instance_retention',
   mediaCheck: 'media_check',
   mediaClearing: 'media_clearing',
+  mediaEncrypt: 'media_encrypt',
   mediaGc: 'media_gc',
   notificationEmail: 'notification_email',
   notificationRetention: 'notification_retention',
@@ -24,6 +25,7 @@ export const CRON_TASKS = {
   seriesAdvance: 'series_advance',
   shortLinkClicks: 'short_link_clicks',
   tzRecompute: 'tz_recompute',
+  unownedFiles: 'unowned_files',
   webhookDelivery: 'webhook_delivery',
   webhookRetention: 'webhook_retention',
   workspaceDeletion: 'workspace_deletion',
@@ -49,6 +51,7 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
   [CRON_TASKS.instanceRetention]: DAY_MS,
   [CRON_TASKS.mediaCheck]: DAY_MS,
   [CRON_TASKS.mediaClearing]: 60 * MINUTE_MS,
+  [CRON_TASKS.mediaEncrypt]: DAY_MS,
   [CRON_TASKS.mediaGc]: 60 * MINUTE_MS,
   [CRON_TASKS.notificationEmail]: MINUTE_MS,
   [CRON_TASKS.notificationRetention]: DAY_MS,
@@ -61,6 +64,7 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
   [CRON_TASKS.seriesAdvance]: 5 * MINUTE_MS,
   [CRON_TASKS.shortLinkClicks]: 15 * MINUTE_MS,
   [CRON_TASKS.tzRecompute]: 60 * MINUTE_MS,
+  [CRON_TASKS.unownedFiles]: DAY_MS,
   [CRON_TASKS.webhookDelivery]: MINUTE_MS,
   [CRON_TASKS.webhookRetention]: DAY_MS,
   [CRON_TASKS.workspaceDeletion]: 60 * MINUTE_MS,
@@ -71,4 +75,6 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
 export const CRON_LIMIT_MS = {
   [CRON_TASKS.mediaCheck]: 60 * MINUTE_MS,
   [CRON_TASKS.mediaClearing]: 5 * MINUTE_MS,
+  [CRON_TASKS.mediaEncrypt]: 60 * MINUTE_MS,
+  [CRON_TASKS.unownedFiles]: 60 * MINUTE_MS,
 } as const satisfies Partial<Record<CronTask, number>>;

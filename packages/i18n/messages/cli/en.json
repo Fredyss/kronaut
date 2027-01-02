@@ -208,5 +208,59 @@
   "deletions_repeat": "To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:",
   "deletions_log_incomplete": "The deletion log on this server does not go back to the first deletion. Earlier ones may stand only in the copy next to the backups: add --file <backup dir>/{file}",
   "deletions_line_unreadable": "{path}: line {line} cannot be read",
-  "restore_deletions": "what was deleted after the backup is back. Run `kronaut deletions list` after `kronaut migrate` and before `kronaut release`, and add --file <backup dir>/{file} if the data volume is new. A deletion that was undone after the backup can be undone again until {date}, also while publishing is paused"
+  "restore_deletions": "what was deleted after the backup is back. Run `kronaut deletions list` after `kronaut migrate` and before `kronaut release`, and add --file <backup dir>/{file} if the data volume is new. A deletion that was undone after the backup can be undone again until {date}, also while publishing is paused",
+  "media_keys_lacking": [
+    {
+      "declarations": [
+        "input count",
+        "input versions",
+        "input dir",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "media key {versions} of this backup is missing from {dir}, or another key lies in its place, so nothing was restored. Bring back the file {versions} from your copy of the secrets. Only when the key is lost for good, and the files with it, add --lost-media-key with its number",
+        "countPlural=*": "the media keys {versions} of this backup are missing from {dir}, or other keys lie in their place, so nothing was restored. Bring back these files from your copy of the secrets. Only when a key is lost for good, and the files with it, add --lost-media-key with its number, once for each"
+      }
+    }
+  ],
+  "media_key_not_lost": "media key {version} is there and opens its files, so it isn't lost; nothing was changed",
+  "media_key_not_in_backup": "this backup names no media key {version}, so nothing was restored",
+  "media_key_unknown": "this database knows no media key {version}; nothing was changed",
+  "media_key_version_invalid": "the version of a media key is a whole number from 1",
+  "media_key_server_running": "Kronaut is still running, so nothing was changed. Stop everything but the database: docker compose stop app media broker backup",
+  "media_key_forget_plan": "this would give up media key {version} for good. Every photo and video that only this key opens shows as damaged until someone uploads it again; posts, texts and settings stay. Add --yes to do it.",
+  "media_key_forget_done": "media key {version} is given up. Start Kronaut again: docker compose up -d --force-recreate app media broker backup. It looks at every file and marks those that don't open as damaged.",
+  "media_mode": "expected `media forget-key` or `media open`",
+  "media_open_done": [
+    {
+      "declarations": ["input count", "input out", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file written to {out}",
+        "countPlural=*": "{count} media files written to {out}"
+      }
+    }
+  ],
+  "media_open_kept": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file was there already and stays as it is",
+        "countPlural=*": "{count} media files were there already and stay as they are"
+      }
+    }
+  ],
+  "media_open_none": "no media file was found in {from}. Check the path, and that uid 65532 can read the folder",
+  "media_open_failed": [
+    {
+      "declarations": ["input count", "input files", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file could not be opened; the log above names it. Files that were written: {files}",
+        "countPlural=*": "{count} media files could not be opened; the log above names them. Files that were written: {files}"
+      }
+    }
+  ]
 }

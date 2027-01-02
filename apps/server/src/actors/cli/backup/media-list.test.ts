@@ -1,3 +1,4 @@
+import { newMark } from '@kronaut/media/testing';
 import { describe, expect, it } from 'vitest';
 import { copyName, formatMediaList, type MediaCopy, parseMediaList } from './media-list.ts';
 
@@ -28,7 +29,11 @@ const parse = (text: string) => parseMediaList(each([Buffer.from(text)]));
 
 describe('media list', () => {
   it('reads back what it wrote, also cut into single bytes and without any file', async () => {
-    const copies: MediaCopy[] = [copy('a'), { ...copy('b'), recheck: true }];
+    const copies: MediaCopy[] = [
+      copy('a'),
+      { ...copy('b'), mediaSeal: newMark(1), doubtful: true },
+      { ...copy('c'), recheck: true },
+    ];
     const text = await format(copies);
     const bytes = [...Buffer.from(text)].map((byte) => Uint8Array.of(byte));
     const list = await parseMediaList(each(bytes));
@@ -53,6 +58,20 @@ describe('media list', () => {
       'x'.repeat(10_000),
     ];
     for (const text of damaged) await expect(parse(text)).rejects.toThrow('is damaged');
+  });
+
+  it('needs less room for a line than the look at the free space counts', async () => {
+    const longest: MediaCopy = {
+      ...copy('a'),
+      bytes: 9e11,
+      sealedBytes: 9e11,
+      mediaSeal: newMark(1),
+      recheck: true,
+      doubtful: true,
+    };
+    const [, line = ''] = (await format([longest])).split('\n');
+    expect(line.length).toBeGreaterThan(400);
+    expect(line.length).toBeLessThan(500);
   });
 
   it('refuses a list that is not sorted, so it finds a repeated key without keeping them all', async () => {

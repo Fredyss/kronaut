@@ -6,19 +6,13 @@ import * as z from 'zod';
 import { lockKept } from '../../../base/workspaces/open.ts';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
-import type { Visit } from '../../../infrastructure/jobs/workspace-sweep.ts';
-import {
-  filesAfter,
-  type ListedFile,
-  type Listing,
-  PAGE,
-  stillExpected,
-} from '../../../records/original-availability/listing.ts';
+import { type ListedFile, stillExpected } from '../../../records/original-availability/listing.ts';
 import { checkFile } from '../../../records/original-availability/stored-files.ts';
 import { type ClearedDeps, lookAtCleared } from './cleared.ts';
 import { folderInPlace, MediaFolderWrong, visitStored } from './folder.ts';
 import { isPaused } from './paused.ts';
-import { NO_ROOM, NoRoom, remakeThumbnail, type ThumbnailDeps } from './thumbnail.ts';
+import { remakeThumbnail, type ThumbnailDeps } from './thumbnail.ts';
+import { type FileWalk, walkFiles, walkWorkspaces } from './walk.ts';
 
 export interface LookDeps extends ClearedDeps, ThumbnailDeps {
   readonly db: Database;
@@ -45,6 +39,9 @@ export interface LookResult {
 }
 
 const SYSTEM: Actor = { kind: 'system' };
+
+export const NO_ROOM = 'too little free disk space for a temporary file';
+
 // Half a day less than a week, so that a look that ended a little later than it began doesn't wait for another day.
 const LOOK_EVERY_HOURS = 156;
 
@@ -81,50 +78,21 @@ async function handled(look: Look, file: ListedFile): Promise<boolean> {
     if (err instanceof MediaFolderWrong) throw err;
     const { workspaceId, kind, key } = file;
     deps.logger.error({ err, workspaceId, kind, key }, 'a stored file could not be looked at');
-    if (isDiskFull(err) || err instanceof NoRoom) reasons.add(NO_ROOM);
+    if (isDiskFull(err)) reasons.add(NO_ROOM);
     counts.failed += 1;
   }
   return true;
 }
 
-// The key after which the next run goes on, or null at the end.
-async function walk(
-  look: Look,
-  listing: Listing,
-  save: (key: string) => Promise<void> = async () => undefined,
-): Promise<string | null> {
-  let { after } = listing;
-  for (;;) {
-    const from = { ...listing, after };
-    const page = await look.deps.db.withTenant(listing.workspaceId, SYSTEM, (trx) =>
-      filesAfter(trx, from),
-    );
-    for (const file of page) {
-      if (!(await handled(look, file))) return after;
-      after = file.key;
-    }
-    if (page.length < PAGE) return null;
-    await save(after);
-  }
-}
-
-async function visitAll({ deps, counts }: Look, visit: Visit): Promise<void> {
-  const walk = { task: CRON_TASKS.mediaCheck, closed: 'visit' } as const;
-  const failed = await visitStored(deps, walk, visit);
-  counts.failed += failed;
+function walkOf(look: Look, only: FileWalk['only']): FileWalk {
+  const { deps } = look;
+  return { deps, task: CRON_TASKS.mediaCheck, only, handled: (file) => handled(look, file) };
 }
 
 async function lookAtMarked(look: Look, from: MediaCheckPlace): Promise<MediaCheckPlace | null> {
-  const start = typeof from === 'string' ? { workspaceId: '', key: '' } : from;
-  let next: MediaCheckPlace | null = null;
-  await visitAll(look, async (workspaceId) => {
-    if (workspaceId < start.workspaceId) return undefined;
-    const after = workspaceId === start.workspaceId ? start.key : '';
-    const key = await walk(look, { workspaceId, after, only: 'marked' });
-    if (key === null) return undefined;
-    next = { workspaceId, key };
-    return 'stop';
-  });
+  const start = typeof from === 'string' ? null : from;
+  const { next, failed } = await walkWorkspaces(walkOf(look, 'marked'), start);
+  look.counts.failed += failed;
   return next;
 }
 
@@ -163,13 +131,14 @@ async function startOf(trx: TenantDb, workspaceId: string): Promise<string | nul
 
 async function lookAtAll(look: Look): Promise<MediaCheckPlace | null> {
   let next: MediaCheckPlace | null = null;
-  await visitAll(look, async (workspaceId) => {
+  const visits = { task: CRON_TASKS.mediaCheck, closed: 'visit' } as const;
+  const failed = await visitStored(look.deps, visits, async (workspaceId) => {
     const after = await look.deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
       startOf(trx, workspaceId),
     );
     if (after === null) return undefined;
     const save = (key: string) => keepPlace(look, workspaceId, { next_key: key });
-    const stopped = await walk(look, { workspaceId, after, only: 'all' }, save);
+    const stopped = await walkFiles(walkOf(look, 'all'), { workspaceId, key: after }, save);
     if (stopped === null) {
       await keepPlace(look, workspaceId, 'done');
       return undefined;
@@ -178,6 +147,7 @@ async function lookAtAll(look: Look): Promise<MediaCheckPlace | null> {
     next = 'weekly';
     return 'stop';
   });
+  look.counts.failed += failed;
   return next;
 }
 

@@ -74,7 +74,20 @@
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
 /** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_DoneInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_PlanInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_In_BackupInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_LostInputs */
+/** @typedef {{}} Media_Key_Server_RunningInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_UnknownInputs */
+/** @typedef {{}} Media_Key_Version_InvalidInputs */
+/** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown>, dir: NonNullable<unknown> }} Media_Keys_LackingInputs */
 /** @typedef {{}} Media_List_InvalidInputs */
+/** @typedef {{}} Media_ModeInputs */
+/** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
+/** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -456,8 +469,68 @@ export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) =>
 	return /** @type {LocalizedString} */ (`the database is restored and quarantined (restore epoch ${i?.epoch}), but copying media failed: ${i?.reason}`)
 };
 
+export const media_key_forget_done = /** @type {(inputs: Media_Key_Forget_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`media key ${i?.version} is given up. Start Kronaut again: docker compose up -d --force-recreate app media broker backup. It looks at every file and marks those that don't open as damaged.`)
+};
+
+export const media_key_forget_plan = /** @type {(inputs: Media_Key_Forget_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this would give up media key ${i?.version} for good. Every photo and video that only this key opens shows as damaged until someone uploads it again; posts, texts and settings stay. Add --yes to do it.`)
+};
+
+export const media_key_not_in_backup = /** @type {(inputs: Media_Key_Not_In_BackupInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this backup names no media key ${i?.version}, so nothing was restored`)
+};
+
+export const media_key_not_lost = /** @type {(inputs: Media_Key_Not_LostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`media key ${i?.version} is there and opens its files, so it isn't lost; nothing was changed`)
+};
+
+export const media_key_server_running = /** @type {(inputs: Media_Key_Server_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut is still running, so nothing was changed. Stop everything but the database: docker compose stop app media broker backup`)
+};
+
+export const media_key_unknown = /** @type {(inputs: Media_Key_UnknownInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this database knows no media key ${i?.version}; nothing was changed`)
+};
+
+export const media_key_version_invalid = /** @type {(inputs: Media_Key_Version_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`the version of a media key is a whole number from 1`)
+};
+
+export const media_keys_lacking = /** @type {(inputs: Media_Keys_LackingInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`media key ${i?.versions} of this backup is missing from ${i?.dir}, or another key lies in its place, so nothing was restored. Bring back the file ${i?.versions} from your copy of the secrets. Only when the key is lost for good, and the files with it, add --lost-media-key with its number`);
+	return /** @type {LocalizedString} */ (`the media keys ${i?.versions} of this backup are missing from ${i?.dir}, or other keys lie in their place, so nothing was restored. Bring back these files from your copy of the secrets. Only when a key is lost for good, and the files with it, add --lost-media-key with its number, once for each`)
+};
+
 export const media_list_invalid = /** @type {(inputs: Media_List_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the archive's list of media files is damaged`)
+};
+
+export const media_mode = /** @type {(inputs: Media_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`expected \`media forget-key\` or \`media open\``)
+};
+
+export const media_open_done = /** @type {(inputs: Media_Open_DoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} media file written to ${i?.out}`);
+	return /** @type {LocalizedString} */ (`${i?.count} media files written to ${i?.out}`)
+};
+
+export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} media file could not be opened; the log above names it. Files that were written: ${i?.files}`);
+	return /** @type {LocalizedString} */ (`${i?.count} media files could not be opened; the log above names them. Files that were written: ${i?.files}`)
+};
+
+export const media_open_kept = /** @type {(inputs: Media_Open_KeptInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} media file was there already and stays as it is`);
+	return /** @type {LocalizedString} */ (`${i?.count} media files were there already and stay as they are`)
+};
+
+export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`no media file was found in ${i?.from}. Check the path, and that uid 65532 can read the folder`)
 };
 
 export const never_started = /** @type {(inputs: Never_StartedInputs) => LocalizedString} */ () => {

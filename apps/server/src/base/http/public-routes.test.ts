@@ -2,12 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineRoute } from '@kronaut/contract';
 import type { Database } from '@kronaut/db';
-import { createLocalStore } from '@kronaut/media';
+import { createLocalStore, createStaging } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
-import { createStaging } from '../../actors/media/staging.ts';
 import { exportFilesIn } from '../../actors/workspace-export/files.ts';
 import { apiRoutes } from '../../api-routes.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
@@ -61,11 +61,11 @@ const grantProbe = defineRoute({
 const routes: BoundRoute[] = [
   ...apiRoutes({
     http: deps,
-    store: createLocalStore('/nonexistent'),
+    store: createLocalStore('/nonexistent', TEST_SEALING),
     signer: { sign: () => 'http://localhost/', signDownload: () => 'http://localhost/' },
     cronTasks: [],
-    staging: createStaging('/nonexistent'),
-    exportFiles: exportFilesIn('/nonexistent'),
+    staging: createStaging('/nonexistent', TEST_SEALING),
+    exportFiles: exportFilesIn('/nonexistent', TEST_SEALING),
     deletionLog: deletionLogIn('/nonexistent', deps.logger),
     providers: createProviderRegistry([], []),
     broker: { call: () => Promise.reject(new Error('no broker')) },

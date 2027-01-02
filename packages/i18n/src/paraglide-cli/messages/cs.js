@@ -74,7 +74,20 @@
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
 /** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_DoneInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_PlanInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_In_BackupInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_LostInputs */
+/** @typedef {{}} Media_Key_Server_RunningInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_UnknownInputs */
+/** @typedef {{}} Media_Key_Version_InvalidInputs */
+/** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown>, dir: NonNullable<unknown> }} Media_Keys_LackingInputs */
 /** @typedef {{}} Media_List_InvalidInputs */
+/** @typedef {{}} Media_ModeInputs */
+/** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_Open_KeptInputs */
+/** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -460,8 +473,71 @@ export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) =>
 	return /** @type {LocalizedString} */ (`databáze je obnovená a v karanténě (epocha obnovy ${i?.epoch}), ale kopírování médií selhalo: ${i?.reason}`)
 };
 
+export const media_key_forget_done = /** @type {(inputs: Media_Key_Forget_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`klíče médií ${i?.version} se Kronaut vzdal. Spusťte Kronaut znovu: docker compose up -d --force-recreate app media broker backup. Prohlédne všechny soubory a ty, které se nedají otevřít, označí jako poškozené.`)
+};
+
+export const media_key_forget_plan = /** @type {(inputs: Media_Key_Forget_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz by se navždy vzdal klíče médií ${i?.version}. Každá fotka a každé video, které otevře jen tento klíč, se bude zobrazovat jako poškozené, dokud ho někdo nenahraje znovu; příspěvky, texty a nastavení zůstanou. Pokud to chcete udělat, přidejte --yes.`)
+};
+
+export const media_key_not_in_backup = /** @type {(inputs: Media_Key_Not_In_BackupInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tato záloha neuvádí klíč médií ${i?.version}, proto se nic neobnovilo`)
+};
+
+export const media_key_not_lost = /** @type {(inputs: Media_Key_Not_LostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`klíč médií ${i?.version} je na místě a své soubory otevírá, takže není ztracený; nic se nezměnilo`)
+};
+
+export const media_key_server_running = /** @type {(inputs: Media_Key_Server_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut ještě běží, proto se nic nezměnilo. Zastavte všechno kromě databáze: docker compose stop app media broker backup`)
+};
+
+export const media_key_unknown = /** @type {(inputs: Media_Key_UnknownInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tato databáze nezná klíč médií ${i?.version}; nic se nezměnilo`)
+};
+
+export const media_key_version_invalid = /** @type {(inputs: Media_Key_Version_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`verze klíče médií je celé číslo od 1`)
+};
+
+export const media_keys_lacking = /** @type {(inputs: Media_Keys_LackingInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`klíč médií ${i?.versions} této zálohy ve složce ${i?.dir} chybí nebo je na jeho místě jiný, proto se nic neobnovilo. Vraťte soubor ${i?.versions} ze své kopie tajných údajů. Jen pokud je klíč navždy ztracený a soubory s ním, přidejte --lost-media-key s jeho číslem`);
+	return /** @type {LocalizedString} */ (`klíče médií ${i?.versions} této zálohy ve složce ${i?.dir} chybí nebo jsou na jejich místě jiné, proto se nic neobnovilo. Vraťte tyto soubory ze své kopie tajných údajů. Jen pokud je klíč navždy ztracený a soubory s ním, přidejte --lost-media-key s jeho číslem, za každý klíč jednou`)
+};
+
 export const media_list_invalid = /** @type {(inputs: Media_List_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`seznam mediálních souborů v archivu je poškozený`)
+};
+
+export const media_mode = /** @type {(inputs: Media_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadejte \`media forget-key\` nebo \`media open\``)
+};
+
+export const media_open_done = /** @type {(inputs: Media_Open_DoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor zapsaný do ${i?.out}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory zapsané do ${i?.out}`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů zapsaných do ${i?.out}`)
+};
+
+export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor se nedal otevřít; jeho název je v záznamu výše. Počet zapsaných souborů: ${i?.files}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory se nedaly otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: ${i?.files}`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů se nedalo otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: ${i?.files}`)
+};
+
+export const media_open_kept = /** @type {(inputs: Media_Open_KeptInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor tam už byl a zůstává, jak je`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory tam už byly a zůstávají, jak jsou`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů tam už bylo a zůstává, jak je`)
+};
+
+export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`ve složce ${i?.from} se nenašel žádný soubor médií. Zkontrolujte cestu a zda složku může číst uid 65532`)
 };
 
 export const never_started = /** @type {(inputs: Never_StartedInputs) => LocalizedString} */ () => {

@@ -34,6 +34,26 @@ async function keyReferenced(trx: TenantDb, workspaceId: string, key: string): P
   return rows.length > 0;
 }
 
+// Of all workspaces. It takes at most 1000 keys at once.
+export async function unownedKeys(trx: TenantDb, keys: readonly string[]): Promise<string[]> {
+  const { rows } = await sql<{ storage_key: string }>`
+    select storage_key from unowned_media_keys(${keys}::text[])`.execute(trx);
+  return rows.map((row) => row.storage_key);
+}
+
+export async function removeIfUnowned(
+  db: Database,
+  key: string,
+  remove: (key: string) => Promise<void>,
+): Promise<boolean> {
+  return await db.withActor(SYSTEM, async (trx) => {
+    await lockStorageKeys(trx, [key]);
+    if ((await unownedKeys(trx, [key])).length === 0) return false;
+    await remove(key);
+    return true;
+  });
+}
+
 export async function removeIfUnreferenced(
   db: Database,
   store: MediaStore,

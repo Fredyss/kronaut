@@ -53,6 +53,7 @@ const PORT_USERS = ['media-tls'];
 const BROKER_VARIABLE_USERS = ['broker', 'migrate'];
 const SOCKET_VOLUME = 'broker_socket';
 const KEK = /^kek_\d+$/;
+const MEDIA_KEYS = /^media_keys$/;
 const SECRET_USERS: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^broker_database_url$/, ['broker']],
   [/^broker_login_password$/, ['migrate']],
@@ -61,9 +62,11 @@ const SECRET_USERS: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^migration_database_url$/, ['migrate', 'backup', 'cli']],
   // The app gives its KEK up in slice 6 of PRD-010.
   [KEK, ['app', 'broker', 'cli']],
+  // The backup copies the files without the key (ADR-0124).
+  [MEDIA_KEYS, ['app', 'broker', 'cli', 'media']],
 ];
 const BROKER_ENV =
-  /^(?:KRONAUT_(?:PUBLIC_URL|MEDIA_URL|LOG_LEVEL|BROKER_DATABASE_URL_FILE|KEK_\d+_FILE)|TZ)$/;
+  /^(?:KRONAUT_(?:PUBLIC_URL|MEDIA_URL|LOG_LEVEL|BROKER_DATABASE_URL_FILE|MEDIA_KEYS_DIR|KEK_\d+_FILE)|TZ)$/;
 const BROKER_NETWORKS = ['broker_egress', 'db'];
 
 function secretsOf(service: ComposeService): string[] {
@@ -138,7 +141,8 @@ function volumeBreaks(name: string, service: ComposeService): string[] {
 }
 
 function brokerBreaks(service: ComposeService): string[] {
-  const allowed = (secret: string): boolean => secret === 'broker_database_url' || KEK.test(secret);
+  const allowed = (secret: string): boolean =>
+    secret === 'broker_database_url' || KEK.test(secret) || MEDIA_KEYS.test(secret);
   return [
     ...secretsOf(service)
       .filter((secret) => !allowed(secret))

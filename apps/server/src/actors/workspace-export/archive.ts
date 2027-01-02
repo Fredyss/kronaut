@@ -1,9 +1,6 @@
-import { createWriteStream } from 'node:fs';
-import type { Readable } from 'node:stream';
-import { finished, pipeline } from 'node:stream/promises';
+import { addAbortSignal, type Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import { ZipFile } from 'yazl';
-
-const FILE_MODE = 0o600;
 
 export interface EntryOptions {
   readonly compress: boolean;
@@ -17,11 +14,15 @@ export interface Archive {
 }
 
 // yazl reports neither a failed source nor a failed output, so both are watched here.
-export function createArchive(path: string, signal: AbortSignal): Archive {
+export function createArchive(
+  write: (zip: AsyncIterable<Uint8Array>) => Promise<number>,
+  signal: AbortSignal,
+): Archive {
   const zip = new ZipFile();
-  const output = zip.outputStream as Readable;
-  const file = createWriteStream(path, { flags: 'wx', mode: FILE_MODE, flush: true });
-  const written = pipeline(output, file, { signal });
+  const output = addAbortSignal(signal, zip.outputStream as Readable);
+  // An abort that comes before `write` reads the output would have no listener.
+  output.on('error', () => {});
+  const written = write(output);
   written.catch(() => {});
   zip.on('error', (error: Error) => output.destroy(error));
   const stopped = written.then(() => {
@@ -41,8 +42,7 @@ export function createArchive(path: string, signal: AbortSignal): Archive {
     },
     async finish() {
       zip.end();
-      await written;
-      return file.bytesWritten;
+      return await written;
     },
     async abandon() {
       output.destroy();

@@ -19,6 +19,7 @@ x-instance-env: &instance-env
   KRONAUT_INSTANCE_ID_FILE: /run/secrets/instance_id
   KRONAUT_SECRET_FILE: /run/secrets/kronaut_secret
   KRONAUT_DATA_DIR: /data
+  KRONAUT_MEDIA_KEYS_DIR: /run/secrets/media_keys
   KRONAUT_LOG_LEVEL: ${KRONAUT_LOG_LEVEL:-info}
   KRONAUT_INSTANCE_ADMINS: ${KRONAUT_INSTANCE_ADMINS:-}
   KRONAUT_SOURCE_URL: ${KRONAUT_SOURCE_URL:-}
@@ -74,8 +75,9 @@ services:
       KRONAUT_LOG_LEVEL: ${KRONAUT_LOG_LEVEL:-info}
       KRONAUT_BROKER_DATABASE_URL_FILE: /run/secrets/broker_database_url
       KRONAUT_KEK_1_FILE: /run/secrets/kek_1
+      KRONAUT_MEDIA_KEYS_DIR: /run/secrets/media_keys
       TZ: ${TZ:-UTC}
-    secrets: [broker_database_url, kek_1]
+    secrets: [broker_database_url, kek_1, media_keys]
     volumes:
       - broker_socket:/run/kronaut-broker
       - data:/data:ro
@@ -115,7 +117,7 @@ services:
       KRONAUT_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
       KRONAUT_SMTP_FROM: ${KRONAUT_SMTP_FROM:-}
       KRONAUT_SMTP_TLS: ${KRONAUT_SMTP_TLS:-}
-    secrets: [instance_id, kronaut_secret, database_url, kek_1, smtp_password]
+    secrets: [instance_id, kronaut_secret, database_url, kek_1, media_keys, smtp_password]
     volumes:
       - data:/data
       - broker_socket:/run/kronaut-broker:ro
@@ -141,7 +143,7 @@ services:
     <<: *kronaut
     command: [--role=media]
     environment: *instance-env
-    secrets: [instance_id, kronaut_secret]
+    secrets: [instance_id, kronaut_secret, media_keys]
     volumes:
       - data:/data:ro
     networks: [media]
@@ -187,7 +189,7 @@ services:
       - data:/data:ro
       - ${KRONAUT_BACKUP_DIR:-../../data/backups}:/backup
     networks: [db]
-    mem_limit: 384m
+    mem_limit: 512m
     depends_on:
       postgres:
         condition: service_healthy
@@ -217,12 +219,13 @@ services:
       - migration_database_url
       - operator_database_url
       - kek_1
+      - media_keys
       - backup_recipient
     volumes:
       - data:/data
       - ${KRONAUT_BACKUP_DIR:-../../data/backups}:/backup
     networks: [db]
-    mem_limit: 384m
+    mem_limit: 512m
     depends_on:
       postgres:
         condition: service_healthy
@@ -252,6 +255,8 @@ secrets:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/kronaut_secret
   kek_1:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/kek_1
+  media_keys:
+    file: ${KRONAUT_SECRETS_DIR:-../../secrets}/media_keys
   backup_recipient:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/backup_recipient
   smtp_password:

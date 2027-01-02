@@ -1,9 +1,10 @@
+import { createStaging } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { db, store, workspaceId } from '../../../../flow/posts/testing.ts';
 import { lookAtFiles } from '../../check/look.ts';
-import { createStaging } from '../../staging.ts';
 import { finishPutBack } from '../../video/process-finish.ts';
 import { query, type Video } from '../testing.ts';
 
@@ -20,6 +21,6 @@ export async function uploadAgain({ key }: Pick<Video, 'key'>) {
 export function look(inDays = 0) {
   const now = () => Temporal.Now.instant().add({ hours: inDays * 24 });
   const logger = pino({ level: 'silent' });
-  const deps = { db, store, staging: createStaging('/nonexistent'), logger, now };
+  const deps = { db, store, staging: createStaging('/nonexistent', TEST_SEALING), logger, now };
   return lookAtFiles(deps, 'start', new AbortController().signal);
 }

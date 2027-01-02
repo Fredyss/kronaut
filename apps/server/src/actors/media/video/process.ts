@@ -8,6 +8,7 @@ import {
   convertVideo,
   type MediaStore,
   probeVideo,
+  type Staging,
   storageKey,
   VideoToolError,
   type VideoToolOptions,
@@ -18,7 +19,6 @@ import * as z from 'zod';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
 import { hasConverted } from '../same-file.ts';
-import type { Staging } from '../staging.ts';
 import { posterOf } from './poster.ts';
 import {
   finishMedia,
@@ -82,22 +82,14 @@ async function loadStaged(deps: MediaProcessDeps, job: MediaJob): Promise<Staged
 }
 
 async function joinParts(staging: Staging, key: string, source: string): Promise<Buffer> {
-  const sizes = await staging.parts(key);
-  const order = [...sizes.keys()].sort((x, y) => x - y);
-  if (order.some((part, index) => part !== index + 1)) {
-    throw new Error('the staged parts are not contiguous');
-  }
-  const dir = staging.directory(key);
   const hash = createHash('sha256');
-  async function* concatenated(): AsyncGenerator<Buffer> {
-    for (const part of order) {
-      for await (const chunk of createReadStream(join(dir, `${part}.part`))) {
-        hash.update(chunk as Buffer);
-        yield chunk as Buffer;
-      }
+  async function* hashed(): AsyncGenerator<Uint8Array> {
+    for await (const chunk of staging.joined(key)) {
+      hash.update(chunk);
+      yield chunk;
     }
   }
-  await pipeline(concatenated, createWriteStream(source, { mode: 0o640 }));
+  await pipeline(hashed, createWriteStream(source, { mode: 0o640 }));
   return hash.digest();
 }
 

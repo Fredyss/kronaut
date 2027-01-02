@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type MediaStore, storageKey } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runExport } from './run.ts';
@@ -40,7 +41,7 @@ beforeEach(async () => {
 async function exported(store: MediaStore = exports.store): Promise<ZipContent> {
   const ref = await exports.request(tenant);
   expect(await runExport({ ...exports.deps, store }, ref, { final: false })).toBe('ready');
-  return await readZip(exports.zipPath(ref));
+  return await readZip(exports.files, ref.id);
 }
 
 async function clearedVideo(picture: Buffer, hash = sha256(picture)) {
@@ -75,7 +76,7 @@ async function overwrite(table: 'media_assets' | 'brand_logos', id: string): Pro
     select storage_key from ${sql.table(table)} where id = ${id}`);
   if (row === undefined) throw new Error('no row');
   await exports.store.delete(row.storage_key);
-  await exports.store.putUnchecked(row.storage_key, Buffer.from('other bytes'));
+  await putBytes(exports.store, row.storage_key, Buffer.from('other bytes'));
 }
 
 async function marked(table: 'media_assets' | 'brand_logos'): Promise<string[]> {

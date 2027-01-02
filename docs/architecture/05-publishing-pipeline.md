@@ -398,6 +398,8 @@ The approval events are written in the transaction that opens or decides the req
 | deleting the files of published videos (`media_clearing`, see [Operations](11-operations.md)) | hourly |
 | look at the stored files (`media_check`, see [Operations](11-operations.md)) | daily |
 | count of the damaged files for the system page (`damaged_files`) | hourly |
+| encrypting the files from before and moving files to a new media key (`media_encrypt`, see [Operations](11-operations.md)) | daily, and at each start |
+| removing stored files that belong to nobody (`unowned_files`, see [Operations](11-operations.md)) | daily |
 | tenant-table retention purge (`notification_retention`, `attempt_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
 | erasing deleted posts (`post_retention`, see [Operations](11-operations.md)) | daily |
 | ended connections (`oauth_grant_sweep`): revokes `oauth` grants whose refresh family ran out and repeats cover left behind (see [When a connection ends](#when-a-connection-ends)) | daily |

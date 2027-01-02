@@ -191,6 +191,7 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_No_RoomInputs */
 /** @typedef {{}} Issue_Cover_Too_LargeInputs */
 /** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
 /** @typedef {{}} Issue_Cover_Too_SlowInputs */
@@ -1317,6 +1318,10 @@ export const issue_business_account_required = /** @type {(inputs: Issue_Busines
 
 export const issue_cover_after_the_end = /** @type {(inputs: Issue_Cover_After_The_EndInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Moment pre titulný obrázok je až za koncom videa. Vyberte iný.`)
+};
+
+export const issue_cover_no_room = /** @type {(inputs: Issue_Cover_No_RoomInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Disk servera je príliš plný, preto sa titulný obrázok z videa nedá vybrať. Nahrajte obrázok alebo to skúste neskôr.`)
 };
 
 export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeInputs) => LocalizedString} */ () => {

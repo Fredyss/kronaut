@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
 import { type Keyring, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
-import { createLocalStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import { sql } from 'kysely';
@@ -46,6 +44,7 @@ import { deliverWebhook } from './broker/webhooks/deliver.ts';
 import { WEBHOOK_EGRESS } from './broker/webhooks/egress.ts';
 import { changeUrl, createEndpoint, removeEndpoint, rotateSecret } from './broker/webhooks/save.ts';
 import type { NetworkDeps } from './broker-steps/network/deps.ts';
+import { openMediaFolderForBroker } from './infrastructure/media-keys/media-folder.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 
 // Over all runs. A run that finds no room waits for it before its first public step.
@@ -217,7 +216,7 @@ export async function startBroker(
     const providers = createProviderRegistry(manifests, runtimes);
     const publicBaseUrl = config.publicUrl.origin;
     const files = {
-      store: createLocalStore(join(config.dataDir, 'media')),
+      store: await openMediaFolderForBroker(db, config),
       room: createMediaRoom(MEDIA_ROOM_BYTES),
       mediaOrigin: config.mediaUrl.origin,
     };

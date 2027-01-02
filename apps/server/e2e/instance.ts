@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { testKeysIn } from '@kronaut/media/testing';
 import { pino } from 'pino';
 import { DEFAULT_SOURCE_URL, type ServerConfig } from '../src/base/config/config.ts';
 import type { StartedServer } from '../src/base/http/listen.ts';
@@ -47,17 +48,17 @@ async function installQueue(test: TestDatabase): Promise<void> {
 
 function config(
   test: TestDatabase,
-  port: number,
-  mediaPort: number,
-  dataDir: string,
+  ports: { readonly app: number; readonly media: number },
+  dirs: { readonly dataDir: string; readonly mediaKeysDir: string },
 ): ServerConfig {
+  const port = ports.app;
   return {
     role: 'api',
     port,
     databaseUrl: test.appUrl,
     publicUrl: new URL(`http://localhost:${port}/`),
-    mediaUrl: new URL(`http://127.0.0.1:${mediaPort}/`),
-    dataDir,
+    mediaUrl: new URL(`http://127.0.0.1:${ports.media}/`),
+    ...dirs,
     instanceId: randomUUID(),
     secret: randomBytes(32),
     access: null,
@@ -67,7 +68,7 @@ function config(
     smtp: null,
     instanceAdmins: [OWNER.email],
     sourceUrl: DEFAULT_SOURCE_URL,
-    brokerSocket: join(dataDir, 'broker.sock'),
+    brokerSocket: join(dirs.dataDir, 'broker.sock'),
   };
 }
 
@@ -78,7 +79,11 @@ async function boot(
   const logger = pino({ level: process.env.E2E_LOG === undefined ? 'silent' : 'info' });
   const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
   const mediaPort = await freePort();
-  const settings = config(test, await freePort(), mediaPort, dataDir);
+  const settings = config(
+    test,
+    { app: await freePort(), media: mediaPort },
+    { dataDir, mediaKeysDir: await testKeysIn(dataDir) },
+  );
   await installQueue(test);
   const seeded = await seed({
     test,
@@ -96,6 +101,7 @@ async function boot(
       publicUrl: settings.publicUrl,
       mediaUrl: settings.mediaUrl,
       dataDir,
+      mediaKeysDir: settings.mediaKeysDir,
     },
     { logger, env },
   );

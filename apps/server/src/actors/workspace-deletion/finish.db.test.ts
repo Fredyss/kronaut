@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { createStaging, type Staging } from '@kronaut/media';
+import { stagePart, TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finish } from '../../flow/workspace-deletion/finish.ts';
 import { readLog } from '../../infrastructure/deletion-log/read.ts';
 import { lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
-import { createStaging, type Staging } from '../media/staging.ts';
 import { runExport } from '../workspace-export/run.ts';
 import { fillTenantTables } from '../workspace-export/testing/fill.ts';
 import {
@@ -33,7 +34,7 @@ beforeAll(async () => {
   test = await startTestDatabase();
   exports = await startExports(test);
   staged = await mkdtemp(join(tmpdir(), 'kronaut-staging-'));
-  staging = createStaging(staged);
+  staging = createStaging(staged, TEST_SEALING);
 });
 
 afterAll(async () => {
@@ -146,7 +147,7 @@ async function putFiles({ workspaceId: id }: Tenant): Promise<StoredFiles> {
   await exports.query(sql`
     insert into media_assets (workspace_id, kind, state, storage_key, mime, bytes)
     values (${id}, 'video', 'uploading', ${upload}, 'video/mp4', 6)`);
-  await staging.place(await staging.receive(Buffer.from('a part')), upload, 1);
+  await stagePart(staging, { key: upload, part: 1 }, Buffer.from('a part'));
   return { master: asset?.key ?? '', rendition, logo, upload };
 }
 

@@ -193,6 +193,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_No_RoomInputs */
 /** @typedef {{}} Issue_Cover_Too_LargeInputs */
 /** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
 /** @typedef {{}} Issue_Cover_Too_SlowInputs */
@@ -3408,6 +3409,21 @@ export const issue_cover_after_the_end = /** @type {((inputs?: Issue_Cover_After
 	if (locale === "sk") return __sk.issue_cover_after_the_end(inputs)
 	if (locale === "cs") return __cs.issue_cover_after_the_end(inputs)
 	return __en.issue_cover_after_the_end(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The server's disk is too full to take the cover out of the video. Upload an image or try again later." |
+*
+* @param {Issue_Cover_No_RoomInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_no_room = /** @type {((inputs?: Issue_Cover_No_RoomInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_No_RoomInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_no_room(inputs)
+	if (locale === "cs") return __cs.issue_cover_no_room(inputs)
+	return __en.issue_cover_no_room(inputs)
 });
 /**
 * | output |

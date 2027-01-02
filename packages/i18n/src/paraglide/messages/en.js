@@ -191,6 +191,7 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_No_RoomInputs */
 /** @typedef {{}} Issue_Cover_Too_LargeInputs */
 /** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
 /** @typedef {{}} Issue_Cover_Too_SlowInputs */
@@ -1301,6 +1302,10 @@ export const issue_business_account_required = /** @type {(inputs: Issue_Busines
 
 export const issue_cover_after_the_end = /** @type {(inputs: Issue_Cover_After_The_EndInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The moment for the cover is after the end of the video. Choose another one.`)
+};
+
+export const issue_cover_no_room = /** @type {(inputs: Issue_Cover_No_RoomInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The server's disk is too full to take the cover out of the video. Upload an image or try again later.`)
 };
 
 export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeInputs) => LocalizedString} */ () => {

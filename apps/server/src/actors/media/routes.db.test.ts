@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { encodePublicId } from '@kronaut/core';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -415,8 +414,7 @@ describe('media.video_part body', () => {
         .where('id', '=', uuidOf({ id: mediaId }))
         .executeTakeFirstOrThrow(),
     );
-    const file = await readFile(join(fx.staging.directory(row.storage_key), '1.part'));
-    expect(new Uint8Array(file)).toEqual(part);
+    expect(new Uint8Array(await buffer(fx.staging.joined(row.storage_key)))).toEqual(part);
   });
 
   it('takes no Idempotency-Key and refuses any other content type or an empty body', async () => {

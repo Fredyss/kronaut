@@ -1,5 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { buffer } from 'node:stream/consumers';
 import { inflateRawSync } from 'node:zlib';
+
+import type { ExportFiles } from '../files.ts';
 
 const END = 0x06054b50;
 const END_BYTES = 22;
@@ -50,6 +52,8 @@ export function zipContent(zip: Buffer): ZipContent {
   };
 }
 
-export async function readZip(path: string): Promise<ZipContent> {
-  return zipContent(await readFile(path));
+export async function readZip(files: ExportFiles, exportId: string): Promise<ZipContent> {
+  const zip = await files.open(exportId);
+  if (zip === null) throw new Error('there is no zip');
+  return zipContent(await buffer(zip.stream()));
 }

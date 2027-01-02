@@ -1,9 +1,9 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
-import { type FileCheck, type MediaStore, readObject } from '@kronaut/media';
+import { type FileCheck, type MediaStore, type Renewal, readObject } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import type { RequestContext } from '../../base/http/request.ts';
-import { graceOver } from '../../base/workspaces/open.ts';
+import { graceOver, lockKept } from '../../base/workspaces/open.ts';
 import { lockStorageKeys } from './key-lock.ts';
 import { ORIGINAL_COLUMNS, ORIGINAL_STORED, originalOf } from './original.ts';
 
@@ -45,15 +45,17 @@ const TABLES = {
   logo: sql.table('brand_logos'),
 } as const;
 
+// Only a row that says something else, so a video's wait starts again only when its mark changes.
 function mark(
   { kind, workspaceId, key }: Pick<StoredFile, 'kind' | 'workspaceId' | 'key'>,
   good: boolean,
 ) {
   return sql`
     update ${TABLES[kind]}
-       set damaged_at = ${good ? null : sql`coalesce(damaged_at, now())`}
+       set damaged_at = ${good ? null : sql`now()`}
            ${kind === 'original' ? sql`, free_since = null` : sql``}
      where workspace_id = ${workspaceId} and storage_key = ${key}
+       and (damaged_at is not null) = ${good}
        and ${kind === 'original' ? ORIGINAL_STORED : sql`true`}`;
 }
 
@@ -66,22 +68,54 @@ async function markNamed(trx: TenantDb, file: StoredFile, good: boolean): Promis
   return numAffectedRows !== undefined && numAffectedRows > 0n;
 }
 
+// Whether nobody is given this good file, because it is plain and all the others are encrypted. Asks the database, so
+// not for the inside of a transaction.
+export async function isRefused(store: MediaStore, found: FileCheck): Promise<boolean> {
+  return found.state === 'good' && found.form === 'plain' && !(await store.allowsPlain());
+}
+
+interface SeenFile extends StoredFile {
+  // Good, and not under the newest key yet.
+  readonly behind: boolean;
+}
+
+// An upload may have put the file back meanwhile, so what goes into the row is read under the lock it takes. A file that
+// loses its mark is encrypted with the newest key first: the change-over doesn't come back to it (ADR-0124). Null for a
+// workspace whose files are being removed, because none may be written anew there.
+async function lookAgain(
+  { store }: StoredFilesDeps,
+  trx: TenantDb,
+  file: SeenFile,
+  signal?: AbortSignal,
+): Promise<{ readonly found: FileCheck | Renewal; readonly named: boolean } | null> {
+  const { workspaceId, key, sha256, behind } = file;
+  if (behind && !(await lockKept(trx, workspaceId))) return null;
+  await lockStorageKeys(trx, [key]);
+  const again = await store.check(key, sha256, signal);
+  const due = behind && again.state === 'good' && again.form !== 'newest';
+  const found = due ? await store.renew(key, sha256, { signal }) : again;
+  return { found, named: await markNamed(trx, file, found.state === 'good') };
+}
+
 // The one place that compares a stored file with its row and sets the mark. An upload that puts the file back, an undone
-// clearing and a new thumbnail empty it too. A video whose mark changes starts its wait to be cleared again.
+// clearing and a new thumbnail empty it too. A good file that is plain although nobody is given such a file any more is
+// encrypted here, so whoever asked can go on.
 export async function checkFile(
-  { db, store, logger }: StoredFilesDeps,
+  deps: StoredFilesDeps,
   file: StoredFile,
   signal?: AbortSignal,
 ): Promise<FileState> {
+  const { db, store, logger } = deps;
   const { workspaceId, kind, key, sha256 } = file;
   const seen = await store.check(key, sha256, signal);
-  if ((seen.state === 'good') !== file.marked) return seen.state;
-  // An upload may have put the file back meanwhile, so what goes into the row is read under the lock it takes.
-  const { found, named } = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-    await lockStorageKeys(trx, [key]);
-    const again = await store.check(key, sha256, signal);
-    return { found: again, named: await markNamed(trx, file, again.state === 'good') };
-  });
+  if ((seen.state === 'good') !== file.marked && !(await isRefused(store, seen))) return seen.state;
+  const behind = seen.state === 'good' && seen.form !== 'newest';
+  const again = await db.withTenant(workspaceId, SYSTEM, (trx) =>
+    lookAgain(deps, trx, { ...file, behind }, signal),
+  );
+  if (again === null) return seen.state;
+  const { found, named } = again;
+  if (found.state === 'left') return 'away';
   if (!named) return found.state;
   const about = { workspaceId, kind, key };
   if (found.state === 'good') logger.info(about, 'a damaged file is good again');
@@ -162,12 +196,15 @@ export async function readStored(
   { storage_key: key, sha256, bytes, marked }: StoredBytes,
 ): Promise<Uint8Array | null> {
   const file: StoredFile = { workspaceId, kind, key, sha256, marked };
-  const read = await readObject(deps.store, key, { sha256, bytes: Number(bytes) }).catch((err) => {
-    deps.logger.warn({ err, workspaceId, kind, key }, 'a stored file can’t be used');
-    return null;
-  });
-  if ((read === null) !== marked) await checkFile(deps, file);
-  return read;
+  const attempt = () =>
+    readObject(deps.store, key, { sha256, bytes: Number(bytes) }).catch((err) => {
+      deps.logger.warn({ err, workspaceId, kind, key }, 'a stored file can’t be used');
+      return null;
+    });
+  const read = await attempt();
+  if ((read === null) === marked) return read;
+  const state = await checkFile(deps, file);
+  return read === null && state === 'good' ? await attempt() : read;
 }
 
 // The originals whose file is still wrong. A mark is only a note, so each marked file is read again, and one without a
@@ -204,14 +241,18 @@ async function isGoodAgain(
   await lockStorageKeys(trx, [key]);
   const [file] = await markedOriginals(trx, { workspaceId, mediaIds: [id] });
   if (file === undefined) return true;
-  if ((await store.check(file.key, file.sha256)).state !== 'good') return false;
-  await mark({ workspaceId, kind: 'original', key: file.key }, true).execute(trx);
+  const found = await store.check(file.key, file.sha256);
+  if (found.state !== 'good') return false;
+  if (found.form === 'newest') {
+    await mark({ workspaceId, kind: 'original', key: file.key }, true).execute(trx);
+  }
   return true;
 }
 
-// The same answer for a request that only shows it, and here a good file loses its mark. The files are read outside a
-// transaction, so many people who look at one damaged file don't use up the connections to the database. Each good one
-// has a transaction of its own, so nobody waits for a row with another one in hand.
+// The same answer for a request that only shows it, and here a good file loses its mark, unless it isn't under the newest
+// key: then the daily job encrypts it. The files are read outside a transaction, so many people who look at one damaged
+// file don't use up the connections to the database. Each good one has a transaction of its own, so nobody waits for a
+// row with another one in hand.
 export async function damagedAmong(
   ctx: Pick<RequestContext, 'tenant'>,
   store: MediaStore,
@@ -222,9 +263,10 @@ export async function damagedAmong(
 ): Promise<ReadonlySet<string>> {
   const damaged = new Set<string>();
   for (const file of marked) {
-    const { state } = await store.check(file.key, file.sha256);
+    const found = await store.check(file.key, file.sha256);
     const good =
-      state === 'good' && (await ctx.tenant((trx) => isGoodAgain(trx, store, workspaceId, file)));
+      found.state === 'good' &&
+      (await ctx.tenant((trx) => isGoodAgain(trx, store, workspaceId, file)));
     if (!good) damaged.add(file.id);
   }
   return damaged;

@@ -7,6 +7,7 @@ import { type Actor, createDatabase, type Database, type TenantDb } from '@krona
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import type { Hono } from 'hono';
@@ -219,7 +220,7 @@ export async function startPosts(
   const operator = createDatabase({ connectionString: test.operatorUrl });
   await installJobQueue(test.ownerUrl, owner);
   keyring = createKeyring(new Map([[1, randomBytes(32)]]));
-  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`));
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`), TEST_SEALING);
   fake = fakeProvider();
   providers = createProviderRegistry(
     [

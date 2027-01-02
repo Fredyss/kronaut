@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { startTestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { collectMedia } from '../gc.ts';
@@ -48,7 +49,7 @@ function afterFirst(store: MediaStore, happens: () => void | Promise<void>): Med
 
 it('marks nothing and says so when none of the files is there', async () => {
   const image = await s.image(a);
-  const empty = createLocalStore(join(s.fx.root, 'empty'));
+  const empty = createLocalStore(join(s.fx.root, 'empty'), TEST_SEALING);
   await expect(s.look({ store: empty })).rejects.toThrow(EMPTY);
   expect(await marks([image])).toEqual([false]);
   expect(await s.query(sql`select 1 from media_checks`)).toEqual([]);

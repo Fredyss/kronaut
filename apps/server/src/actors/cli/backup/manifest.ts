@@ -7,12 +7,19 @@ export const LISTED_FORMAT = 2;
 export const MANIFEST_MAX_BYTES = 64 * 1024;
 
 const count = z.number().int().nonnegative();
+// The fingerprint of each version of the media key (ADR-0124), as instance_state keeps them.
+export const mediaKeysSchema = z.record(
+  z.string().regex(/^[1-9][0-9]{0,8}$/),
+  z.string().regex(/^[0-9a-f]{64}$/),
+);
 
 const manifestSchema = z.strictObject({
   format: z.literal([FULL_FORMAT, LISTED_FORMAT]),
   created_at: z.iso.datetime(),
   schema_version: z.number().int().positive(),
   kek_versions: z.array(z.number().int().min(1).max(32767)),
+  // A backup from before the files were encrypted has none.
+  media_keys: mediaKeysSchema.default({}),
   media: z.strictObject({ files: count, bytes: count, skipped: count }),
 });
 

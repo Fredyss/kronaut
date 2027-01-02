@@ -1,5 +1,11 @@
-import { type ByteRange, type MediaStore, verifyMediaRequest } from '@kronaut/media';
+import {
+  type ByteRange,
+  type MediaStore,
+  SealedFileError,
+  verifyMediaRequest,
+} from '@kronaut/media';
 import { Hono } from 'hono';
+import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { ListenLimits } from '../../base/http/limits.ts';
 import { SNIFF_HEAD_BYTES } from './sniff/sniff.ts';
@@ -7,8 +13,11 @@ import { detectServedMime } from './sniff/sniff-mp4.ts';
 
 export interface MediaServerDeps {
   readonly store: MediaStore;
+  // False while the folder can't be trusted (ADR-0124).
+  readonly ready: () => Promise<boolean>;
   readonly signingKey: Uint8Array;
   readonly clock: () => Temporal.Instant;
+  readonly logger: Pick<Logger, 'error'>;
 }
 
 export const MEDIA_LIMITS: ListenLimits = {
@@ -43,7 +52,12 @@ async function readHead(chunks: Chunks): Promise<Buffer[]> {
   return head;
 }
 
-function bodyStream(head: Buffer[], chunks: Chunks): ReadableStream<Uint8Array> {
+// A file that breaks off ends the answer before its Content-Length, so nobody takes it for the whole one.
+function bodyStream(
+  head: Buffer[],
+  chunks: Chunks,
+  brokenOff: (err: unknown) => void,
+): ReadableStream<Uint8Array> {
   const pending = [...head];
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -52,9 +66,14 @@ function bodyStream(head: Buffer[], chunks: Chunks): ReadableStream<Uint8Array> 
         controller.enqueue(buffered);
         return;
       }
-      const next = await chunks.next();
-      if (next.done === true) controller.close();
-      else controller.enqueue(toBuffer(next.value));
+      try {
+        const next = await chunks.next();
+        if (next.done === true) controller.close();
+        else controller.enqueue(toBuffer(next.value));
+      } catch (err) {
+        brokenOff(err);
+        throw err;
+      }
     },
     async cancel() {
       await chunks.return?.();
@@ -64,6 +83,13 @@ function bodyStream(head: Buffer[], chunks: Chunks): ReadableStream<Uint8Array> 
 
 function notFound(): Response {
   return new Response(null, { status: 404, headers: { 'X-Content-Type-Options': 'nosniff' } });
+}
+
+function notReady(): Response {
+  return new Response(null, {
+    status: 503,
+    headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' },
+  });
 }
 
 function parseRange(header: string | undefined, size: number): ByteRange | 'unsatisfiable' | null {
@@ -99,20 +125,18 @@ function lengthHeaders(range: ByteRange | null, size: number): Record<string, st
 }
 
 async function rangeResponse(
-  store: MediaStore,
-  key: string,
+  { store, key, brokenOff }: ServeRequest,
   range: ByteRange,
   headers: Record<string, string>,
 ): Promise<Response> {
   const slice = await store.open(key, range);
   if (slice === null) return notFound();
-  return new Response(bodyStream([], slice.stream[Symbol.asyncIterator]()), {
-    status: 206,
-    headers,
-  });
+  const body = bodyStream([], slice.stream[Symbol.asyncIterator](), brokenOff);
+  return new Response(body, { status: 206, headers });
 }
 
 interface ServeRequest {
+  readonly brokenOff: (err: unknown) => void;
   readonly store: MediaStore;
   readonly key: string;
   readonly opened: { readonly stream: NodeJS.ReadableStream; readonly size: number };
@@ -162,10 +186,10 @@ async function serveObject(request: ServeRequest): Promise<Response> {
     }
     if (range !== null) {
       await chunks.return?.();
-      return await rangeResponse(request.store, request.key, range, headers);
+      return await rangeResponse(request, range, headers);
     }
     streaming = true;
-    return new Response(bodyStream(head, chunks), { status: 200, headers });
+    return new Response(bodyStream(head, chunks, request.brokenOff), { status: 200, headers });
   } finally {
     if (!streaming) await chunks.return?.();
   }
@@ -185,19 +209,30 @@ export function createMediaServer(deps: MediaServerDeps): Hono {
     const nowSeconds = deps.clock().epochMilliseconds / 1000;
     const verified = verifyMediaRequest(deps.signingKey, url.pathname, url.search, nowSeconds);
     if (!verified.ok) return notFound();
+    if (!(await deps.ready())) return notReady();
     const exp = Number(url.searchParams.get('exp'));
 
-    const opened = await deps.store.open(verified.storageKey);
-    if (opened === null) return notFound();
-    return serveObject({
-      store: deps.store,
-      key: verified.storageKey,
-      opened,
-      method: c.req.method,
-      rangeHeader: c.req.header('range'),
-      downloadName: verified.downloadName,
-      maxAge: Math.min(Math.max(Math.floor(exp - nowSeconds), 0), MAX_CACHE_SECONDS),
-    });
+    const { store, logger } = deps;
+    const { storageKey: key, downloadName } = verified;
+    const brokenOff = (err: unknown) => logger.error({ err, key }, 'a media file broke off');
+    try {
+      const opened = await store.open(key);
+      if (opened === null) return notFound();
+      return await serveObject({
+        store,
+        key,
+        opened,
+        brokenOff,
+        method: c.req.method,
+        rangeHeader: c.req.header('range'),
+        downloadName,
+        maxAge: Math.min(Math.max(Math.floor(exp - nowSeconds), 0), MAX_CACHE_SECONDS),
+      });
+    } catch (err) {
+      logger.error({ err, key }, 'a media file could not be served');
+      if (err instanceof SealedFileError) return notFound();
+      throw err;
+    }
   });
 
   app.notFound(() => notFound());

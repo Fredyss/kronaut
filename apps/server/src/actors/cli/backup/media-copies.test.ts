@@ -14,11 +14,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { type StoredFiles, storedFilesIn } from '@kronaut/media';
 import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { copyMedia, hasCopy, opens, stageCopies } from './media-copies.ts';
+import { copyMedia, hasCopy, opens, sealOf, stageCopies } from './media-copies.ts';
 import { backupEncrypter } from './seal.ts';
 
 vi.mock('node:fs/promises', async (original) => {
@@ -204,7 +204,7 @@ describe('stageCopies', () => {
     const recipient = await identityToRecipient(identity);
     const encrypter = backupEncrypter(recipient);
     const staging = await stageCopies(dir, pino({ level: 'silent' }));
-    const store = createLocalStore(join(dir, 'media'));
+    const store = storedFilesIn(join(dir, 'media'));
     const key = 'ab'.repeat(32);
     await store.putUnchecked(key, Buffer.from('x'));
     const sealed = await copyMedia({ stagingDir: staging.dir, recipient, encrypter }, store, key);
@@ -237,16 +237,22 @@ describe('stageCopies', () => {
   });
 
   it('does not end the process when a stored file cannot be closed', async () => {
-    const late = (async function* () {
-      yield Buffer.from('x');
-    })();
-    const stream = Readable.from(late);
-    stream._destroy = (_error, done) => done(failure());
-    const store = { open: async () => ({ size: 1, stream }) } as unknown as MediaStore;
+    const streams: Readable[] = [];
+    const open = async () => {
+      const late = (async function* () {
+        yield Buffer.from('x');
+      })();
+      const stream = Readable.from(late);
+      stream._destroy = (_error, done) => done(failure());
+      streams.push(stream);
+      return { size: 1, stream };
+    };
+    const files = { open } as unknown as StoredFiles;
     const target = { stagingDir: join(dir, 'gone'), recipient: '', encrypter: new Encrypter() };
-    await expect(copyMedia(target, store, 'a')).rejects.toThrow('ENOENT');
+    await expect(copyMedia(target, files, 'a')).rejects.toThrow('ENOENT');
+    await sealOf(files, 'a');
     await new Promise((resolve) => setImmediate(resolve));
-    expect(stream.destroyed).toBe(true);
+    expect(streams.map(({ destroyed }) => destroyed)).toEqual([true, true]);
   });
 
   it('never takes a copy for missing that it cannot look at', async () => {

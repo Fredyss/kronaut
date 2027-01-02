@@ -8,6 +8,7 @@ import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, storageKey } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
@@ -117,6 +118,7 @@ function importDeps(dbname: string, overrides: Partial<ImportDeps> = {}): Import
   return {
     migrationUrl: withDb(test.ownerUrl, dbname),
     mediaDir: join(work, `media-${dbname}-${randomUUID()}`),
+    ...{ mediaKeysDir: join(work, 'no-keys'), lostMediaKeys: [] },
     keyring,
     pg,
     logger,
@@ -204,7 +206,7 @@ async function seed(): Promise<void> {
         values (${workspaceId}, ${randomUUID()}, 'choice', ${randomBytes(32)}, ${userId}, 'bluesky', ${appId},
                 'x', 'x', 'x', 1, 1, now() + interval '1 day')`,
   );
-  const store = createLocalStore(join(work, 'source-media'));
+  const store = createLocalStore(join(work, 'source-media'), TEST_SEALING);
   for (const [ext, size] of [
     ['jpg', 70_000],
     ['png', 1_234],
@@ -277,9 +279,9 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 104,
+      schema_version: 105,
       kek_versions: [1],
-      media: { files: 2, bytes: 71_234, skipped: 0 },
+      media: { files: 2, bytes: 71_378, skipped: 0 },
     });
     await expect(
       exportArchive(
@@ -331,7 +333,7 @@ describe('kronaut export / import', () => {
       await restoredOwner.destroy();
       await restoredApp.destroy();
     }
-    const store = createLocalStore(deps.mediaDir);
+    const store = createLocalStore(deps.mediaDir, TEST_SEALING);
     for (const [key, bytes] of media) {
       const opened = await store.open(key);
       const chunks: Buffer[] = [];

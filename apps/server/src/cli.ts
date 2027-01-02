@@ -8,6 +8,7 @@ import {
   releaseCommand,
   restoreCompleteCommand,
 } from './actors/cli/instance-command.ts';
+import { mediaCommand } from './actors/cli/media/command.ts';
 import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
 import { workspaceCommand } from './actors/cli/workspace-command.ts';
@@ -66,9 +67,11 @@ function usage(m: CliMessages): string {
     '  kronaut restore-complete',
     '  kronaut release',
     '  kronaut export --out <file>',
-    '  kronaut import <file> --identity <file> [--skip-damaged-media]',
+    '  kronaut import <file> --identity <file> [--skip-damaged-media] [--lost-media-key <version>]',
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
+    '  kronaut media forget-key <version> [--yes]',
+    '  kronaut media open <folder> --out <folder>',
     ...registrations().map(([provider, shape]) => registerUsageLine(m, provider, shape)),
     `${'  kronaut provider-app replace-secret <provider> [--client-id <client id>]'.padEnd(REGISTER_LINE_WIDTH)} (${m.usage_replace_secret_stdin({})})`,
     '  kronaut provider-app remove <provider> [--client-id <client id>]',
@@ -109,6 +112,9 @@ async function run(argv: readonly string[]): Promise<void> {
       return;
     case 'backup':
       await backupCommand(rest);
+      return;
+    case 'media':
+      await mediaCommand(rest);
       return;
     case 'provider-app':
       await providerAppCommand(rest);

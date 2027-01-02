@@ -1,17 +1,9 @@
-import { lstat, readdir } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import type { Readable } from 'node:stream';
-import { isStorageKey, type MediaStore } from '@kronaut/media';
+import { finished } from 'node:stream/promises';
+import type { StoredFiles } from '@kronaut/media';
 import type { Logger } from 'pino';
-import { isErrno } from './disk-names.ts';
 import { describeError } from './schedule.ts';
-
-const SHARD = /^[0-9a-f]{2}$/;
-
-export interface FileState {
-  readonly bytes: number;
-  readonly mtimeMs: number;
-}
 
 // It costs the whole backup, so the log says which file to repair.
 export function logUnreadable(logger: Logger, key: string): (error: unknown) => never {
@@ -24,11 +16,11 @@ export function logUnreadable(logger: Logger, key: string): (error: unknown) => 
 // Null for a file that is gone. On some network disks closing a file that was only read can fail. Without a listener
 // that would end the process when `use` fails before it reads, while an error of the reading itself reaches it.
 export async function readStored<T>(
-  store: MediaStore,
+  files: StoredFiles,
   key: string,
   use: (source: Readable, size: number) => Promise<T>,
 ): Promise<T | null> {
-  const opened = await store.open(key);
+  const opened = await files.open(key);
   if (opened === null) return null;
   const source = opened.stream as Readable;
   source.on('error', () => undefined);
@@ -39,35 +31,22 @@ export async function readStored<T>(
   }
 }
 
-async function readdirOrEmpty(path: string, logger: Logger) {
+export async function canBeRead(files: StoredFiles, key: string): Promise<boolean> {
+  return await readStored(files, key, (source) => finished(source.resume())).then(
+    () => true,
+    () => false,
+  );
+}
+
+export async function listMedia(files: StoredFiles, logger: Logger): Promise<string[]> {
   try {
-    return await readdir(path, { withFileTypes: true });
+    return await files.list();
   } catch (error) {
-    if (isErrno(error, 'ENOENT')) return [];
+    const { path } = error as NodeJS.ErrnoException;
     logger.error(
-      { dir: basename(path), error: describeError(error) },
+      { dir: path === undefined ? undefined : basename(path), error: describeError(error) },
       'cannot list the stored media files',
     );
-    throw error;
-  }
-}
-
-export async function listMedia(mediaDir: string, logger: Logger): Promise<string[]> {
-  const keys: string[] = [];
-  for (const shard of await readdirOrEmpty(mediaDir, logger)) {
-    if (!shard.isDirectory() || !SHARD.test(shard.name)) continue;
-    for (const entry of await readdirOrEmpty(join(mediaDir, shard.name), logger))
-      if (isStorageKey(entry.name) && entry.name.startsWith(shard.name)) keys.push(entry.name);
-  }
-  return keys.sort();
-}
-
-export async function mediaState(mediaDir: string, key: string): Promise<FileState | null> {
-  try {
-    const stats = await lstat(join(mediaDir, key.slice(0, 2), key));
-    return { bytes: stats.size, mtimeMs: stats.mtimeMs };
-  } catch (error) {
-    if (isErrno(error, 'ENOENT')) return null;
     throw error;
   }
 }
