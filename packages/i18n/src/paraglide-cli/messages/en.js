@@ -28,6 +28,12 @@
 /** @typedef {{}} Broker_Review_Server_AppsInputs */
 /** @typedef {{}} Broker_Review_ShortenersInputs */
 /** @typedef {{}} Broker_Review_WebhooksInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_DoneInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_PlanInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Channel_Id_InvalidInputs */
+/** @typedef {{}} Channel_ModeInputs */
+/** @typedef {{}} Channel_NoneInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Channel_Not_Of_MetaInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -36,6 +42,9 @@
 /** @typedef {{}} Deletions_BackInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
@@ -269,6 +278,30 @@ export const broker_review_webhooks = /** @type {(inputs: Broker_Review_Webhooks
 	return /** @type {LocalizedString} */ (`Webhooks, by the server they go to (Settings → Webhooks shows the whole address):`)
 };
 
+export const channel_delete_done = /** @type {(inputs: Channel_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the server now deletes what it holds from ${i?.provider} about channel ${i?.id}. \`kronaut deletions list\` no longer names the channel once that is done.`)
+};
+
+export const channel_delete_plan = /** @type {(inputs: Channel_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this would delete what Kronaut holds from ${i?.provider} about channel ${i?.id}: its tokens, name, numbers and links to posts. The channel is disconnected, the posts stay. It cannot be undone. Add --yes to do it.`)
+};
+
+export const channel_id_invalid = /** @type {(inputs: Channel_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the channel id must be a UUID or start with ${i?.prefix}`)
+};
+
+export const channel_mode = /** @type {(inputs: Channel_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`expected \`channel delete-data\``)
+};
+
+export const channel_none = /** @type {(inputs: Channel_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`this workspace has no channel with this id`)
+};
+
+export const channel_not_of_meta = /** @type {(inputs: Channel_Not_Of_MetaInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this empties a channel of Meta's networks again, and ${i?.provider} is not one of them`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`a workspace on this server already uses this client id for its own app`)
 };
@@ -299,6 +332,18 @@ export const deletions_back_deleted = /** @type {(inputs: Deletions_Back_Deleted
 
 export const deletions_back_requested = /** @type {(inputs: Deletions_Back_RequestedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.id}, deletion requested on ${i?.date}`)
+};
+
+export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) in ${i?.workspaceId}, deleted on ${i?.date}`)
+};
+
+export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`so long ago that the database may have forgotten it: check whether it was connected again since`)
+};
+
+export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Channels that are back, though Meta asked for their data to be deleted:`)
 };
 
 export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {

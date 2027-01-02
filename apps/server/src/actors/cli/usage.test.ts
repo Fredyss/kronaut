@@ -15,6 +15,7 @@ const EN_USAGE = `usage:
   kronaut user second-factor-missing
   kronaut workspace delete <workspace-id> [--yes]
   kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut channel delete-data <workspace-id> <channel-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut broker-review
   kronaut restore-complete
@@ -52,6 +53,7 @@ const SK_USAGE = `použitie:
   kronaut user second-factor-missing
   kronaut workspace delete <workspace-id> [--yes]
   kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut channel delete-data <workspace-id> <channel-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut broker-review
   kronaut restore-complete

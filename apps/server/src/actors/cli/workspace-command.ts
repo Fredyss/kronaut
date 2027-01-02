@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { decodePublicId, ID_PREFIXES, toDate } from '@kronaut/core';
+import { toDate } from '@kronaut/core';
 import type { Database } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import { OPERATOR_SOURCE } from '../../access/audit/write.ts';
@@ -9,21 +9,13 @@ import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { dataDir, locale, messages, stderrLogger, withDatabase } from './context.ts';
 import { type CliText, CommandError, UsageError } from './errors.ts';
 import { moment } from './format.ts';
-
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+import { rowIdOf } from './row-id.ts';
 
 const REFUSED = {
   export_running: (m) => m.workspace_export_running({}),
   no_owner: (m) => m.workspace_no_owner({}),
   too_late: (m) => m.workspace_undo_too_late({}),
 } satisfies Partial<Record<DeletionRefused['reason'], CliText>>;
-
-function workspaceIdOf(value: string): string {
-  const lowered = value.toLowerCase();
-  const id = UUID.test(lowered) ? lowered : decodePublicId('workspace', value);
-  if (id !== null) return id;
-  throw new UsageError((m) => m.workspace_id_invalid({ prefix: `${ID_PREFIXES.workspace}_` }));
-}
 
 interface Asked {
   readonly db: Database;
@@ -98,7 +90,7 @@ export async function workspaceCommand(args: readonly string[]): Promise<void> {
   if (id === undefined || extra.length > 0) {
     throw new UsageError((m) => m.wrong_argument_count({}));
   }
-  const workspaceId = workspaceIdOf(id);
+  const workspaceId = rowIdOf('workspace', id, (m, prefix) => m.workspace_id_invalid({ prefix }));
   const run = sub === 'delete' ? deleteWorkspace : undoDeletion;
   const text = await withDatabase('KRONAUT_DATABASE_URL', (db) =>
     run({ db, workspaceId, yes: values.yes === true }),

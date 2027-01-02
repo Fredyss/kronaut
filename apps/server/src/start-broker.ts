@@ -34,7 +34,7 @@ import { revoke } from './broker/channels/revoke.ts';
 import { disableApp, registerApp, replaceSecret } from './broker/channels/workspace-apps.ts';
 import { countClicks, ensureLinks } from './broker/links/links.ts';
 import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
-import { applyRequest } from './broker/meta/apply.ts';
+import { applyRequest, emptyChannel } from './broker/meta/apply.ts';
 import { signedRequestVerifier } from './broker/meta/verify.ts';
 import { createAlive } from './broker/publish/alive.ts';
 import { checkSend } from './broker/publish/check.ts';
@@ -111,6 +111,7 @@ function channelHandlers(deps: NetworkDeps): ChannelHandlers {
     'app.disable': (input) => disableApp(deps, input),
     'meta.verify': signedRequestVerifier(deps),
     'meta.apply': (input) => applyRequest(deps, input),
+    'meta.empty_channel': (input) => emptyChannel(deps, input),
   };
 }
 

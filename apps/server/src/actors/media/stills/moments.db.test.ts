@@ -11,6 +11,8 @@ import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { doc } from '../../../flow/posts/testing.ts';
+import { holdOriginals } from '../../../records/original-availability/original.ts';
+import { lockStorageKeys } from '../key-lock.ts';
 import { addVideo, makeClip } from '../testing/clip.ts';
 import { asUser, type MediaDb, startMediaDb, uuidOf } from '../testing/db.ts';
 import { createStills } from './stills.ts';
@@ -65,9 +67,10 @@ async function saveMoments(moments: readonly { videoId: string; atMs: number }[]
   const taken = await stills.take(ctx, media.a.workspaceId, moments);
   return () =>
     tenant(async (trx) => {
+      const held = await taken.hold(trx);
       const ids: string[] = [];
       for (const moment of moments) {
-        const saved = await taken.save(trx, moment);
+        const saved = await held.save(moment);
         if ('id' in saved) ids.push(saved.id);
       }
       return ids;
@@ -108,7 +111,10 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
     const stills = createStills({ db: media.db, store: media.store, allMs: 0 });
     const moments = [0, 1000].map((atMs) => ({ videoId: clip, atMs }));
     const taken = await stills.take(ctx, workspaceId, moments);
-    const saved = await tenant((trx) => Promise.all(moments.map((one) => taken.save(trx, one))));
+    const saved = await tenant(async (trx) => {
+      const held = await taken.hold(trx);
+      return await Promise.all(moments.map((one) => held.save(one)));
+    });
     expect(saved).toEqual([{ code: 'moment_too_slow' }, { code: 'moment_too_slow' }]);
   });
 
@@ -125,7 +131,7 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
     const stills = createStills({ db: media.db, store: media.store, tools });
     const moment = { videoId: clip, atMs: 0 };
     const taken = await stills.take(ctx, workspaceId, [moment]);
-    expect(await tenant((trx) => taken.save(trx, moment))).toEqual({
+    expect(await tenant(async (trx) => (await taken.hold(trx)).save(moment))).toEqual({
       code: 'moment_unreadable',
     });
     expect(error).toHaveBeenCalledOnce();
@@ -140,9 +146,10 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       const taken = await stills.take(ctx, media.a.workspaceId, order);
       return () =>
         tenant(async (trx) => {
+          const held = await taken.hold(trx);
           const saved = [];
           for (const moment of order) {
-            saved.push(await taken.save(trx, moment));
+            saved.push(await held.save(moment));
             await setTimeout(200);
           }
           return saved;
@@ -163,8 +170,9 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
     const taken = await stills.take(ctx, media.a.workspaceId, moments);
     const saved = await labelDuring(uuidOf({ id: first }), () =>
       tenant(async (trx) => {
+        const held = await taken.hold(trx);
         const pictures = [];
-        for (const moment of moments) pictures.push(await taken.save(trx, moment));
+        for (const moment of moments) pictures.push(await held.save(moment));
         return pictures;
       }),
     );
@@ -188,7 +196,8 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       const both = times.toSorted().map((atMs) => ({ videoId: outside, atMs }));
       const there = await stills.take(ctx, workspaceId, both);
       await tenant(async (trx) => {
-        for (const moment of both) await there.save(trx, moment);
+        const held = await there.hold(trx);
+        for (const moment of both) await held.save(moment);
       });
       const moments = times.map((atMs, index) => ({ videoId: index === 0 ? one : other, atMs }));
       const taken = await stills.take(ctx, workspaceId, moments);
@@ -196,13 +205,14 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       const saved = await tenant(async (trx) => {
         const [first, second] = moments;
         if (first === undefined || second === undefined) throw new Error('two moments');
-        const before = await taken.save(trx, first);
+        const held = await taken.hold(trx);
+        const before = await held.save(first);
         label = tenant((labelling) =>
           sql`update media_assets set ai_generated = true where id = ${outside}`.execute(labelling),
         );
         label.catch(() => undefined);
         await waiting(trx, 1);
-        return [before, await taken.save(trx, second)];
+        return [before, await held.save(second)];
       });
       await label;
       const ids = saved.map((picture) => ('id' in picture ? picture.id : ''));
@@ -285,6 +295,64 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       await sql`select 1 from media_assets where id = ${still} for update`.execute(trx);
     });
     expect((await saving)?.status).toBe(201);
+  });
+
+  function draftOf(videoId: string, atMs: number) {
+    const items = [{ doc: doc('Main'), media: [{ mediaId: videoId, cover: { atMs } }] }];
+    return media.call(media.a, 'POST', 'posts', { body: { items }, key: randomUUID() });
+  }
+
+  it('waits for an upload of the same picture before it holds any medium', async () => {
+    const [older, clip] = [await addVideo(media, file), await addVideo(media, file)];
+    const [picture = ''] = await (
+      await saveMoments([{ videoId: uuidOf({ id: older }), atMs: 1100 }])
+    )();
+    const ids = [uuidOf({ id: clip }), picture];
+    const { tenant } = context();
+    let saving: Promise<Response> | undefined;
+    await tenant(async (trx) => {
+      const { storage_key } = await trx
+        .selectFrom('media_assets')
+        .select('storage_key')
+        .where('id', '=', picture)
+        .executeTakeFirstOrThrow();
+      await lockStorageKeys(trx, [storage_key]);
+      saving = draftOf(clip, 1100);
+      await waiting(trx, 1);
+      const rows = trx.selectFrom('media_assets').select('id').where('id', 'in', ids);
+      expect(await rows.forUpdate().noWait().execute()).toHaveLength(2);
+    });
+    expect((await saving)?.status).toBe(201);
+  });
+
+  it('is not queued behind a delete of the same picture that waits for another draft', async () => {
+    const [older, clip] = [await addVideo(media, file), await addVideo(media, file)];
+    const [picture = ''] = await (
+      await saveMoments([{ videoId: uuidOf({ id: older }), atMs: 1300 }])
+    )();
+    const { ctx, tenant } = context();
+    const row = sql`select 1 from media_assets where id = ${picture}`;
+    const labelled = Promise.withResolvers<void>();
+    const over = Promise.withResolvers<void>();
+    let deleting: Promise<unknown> = Promise.resolve();
+    const outcome = await tenant(async (trx) => {
+      await holdOriginals(trx, media.a.workspaceId, [picture]);
+      const label = ctx.tenant(async (other) => {
+        await sql`${row} for no key update`.execute(other);
+        labelled.resolve();
+        await over.promise;
+      });
+      await labelled.promise;
+      deleting = ctx.tenant((other) => sql`${row} for update`.execute(other));
+      await waiting(trx, 1);
+      const saving = draftOf(clip, 1300).then(({ status }) => status);
+      await waiting(trx, 2);
+      over.resolve();
+      await label;
+      return await Promise.race([saving, setTimeout(5_000, 'waited')]);
+    });
+    await deleting;
+    expect(outcome).toBe(201);
   });
 
   it.each(['POST', 'PATCH'] as const)(

@@ -1,12 +1,7 @@
 import { decodePublicId } from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import {
-  holdOriginals,
-  ORIGINAL_COLUMNS,
-  originalOf,
-} from '../../../records/original-availability/original.ts';
-import type { Moment, Resolving } from '../deps.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
+import type { Moment, Resolving, ResolvingItems } from '../deps.ts';
 
 // atMs has no use beside mediaId, so a cover that was read from a post can be sent back as it is.
 export const CoverInput = z
@@ -46,44 +41,23 @@ export function momentsIn({ items = [], variants = [] }: DraftContent): Moment[]
   );
 }
 
-// A saved moment holds its picture, and an AI label being set on any video of the draft may be waiting for that
-// picture. So the draft holds all its media first.
-export async function holdMedia({ trx, workspaceId }: Resolving, content: DraftContent) {
-  if (momentsIn(content).length === 0) return;
-  const { items = [], variants = [] } = content;
-  const all = [...items, ...variants.flatMap((variant) => variant.items)];
-  const ids = all.flatMap(({ media = [] }) =>
-    media.flatMap(({ mediaId, cover }) => {
-      const image = cover != null && 'mediaId' in cover ? [cover.mediaId] : [];
-      return [mediaId, ...image].flatMap((id) => decodePublicId('media', id) ?? []);
-    }),
-  );
-  await holdOriginals(trx, workspaceId, ids);
-}
-
 export function takesMoments({ body }: { readonly body: DraftContent }): boolean {
   return momentsIn(body).length > 0;
 }
 
-async function libraryImage(trx: TenantDb, workspaceId: string, mediaId: string) {
+async function libraryImage({ trx, workspaceId, originals }: ResolvingItems, mediaId: string) {
   const id = decodePublicId('media', mediaId);
-  const row =
-    id === null
-      ? undefined
-      : await trx
-          .selectFrom('media_assets')
-          .select(['id', 'kind', ...ORIGINAL_COLUMNS])
-          .where('workspace_id', '=', workspaceId)
-          .where('id', '=', id)
-          .where('deleted_at', 'is', null)
-          // Waits out a concurrent library delete, which holds FOR UPDATE until it commits.
-          .forKeyShare()
-          .executeTakeFirst();
-  if (row === undefined) return { code: 'not_found' };
-  if (row.kind !== 'image') return { code: 'not_an_image' };
-  const original = originalOf(row);
+  const original = id === null ? undefined : originals.get(id);
+  if (id === null || original === undefined) return { code: 'not_found' };
+  const { kind } = await trx
+    .selectFrom('media_assets')
+    .select('kind')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', '=', id)
+    .executeTakeFirstOrThrow();
+  if (kind !== 'image') return { code: 'not_an_image' };
   if (original === null) return { code: 'not_ready' };
-  return original === 'stored' ? { id: row.id } : { code: 'media_cleared' };
+  return original === 'stored' ? { id } : { code: 'media_cleared' };
 }
 
 function loadCovered({ trx, workspaceId }: Resolving, id: string) {
@@ -97,21 +71,21 @@ function loadCovered({ trx, workspaceId }: Resolving, id: string) {
 
 type Covered = Awaited<ReturnType<typeof loadCovered>>;
 
-async function pictureOf({ trx, stills }: Resolving, video: Covered, atMs: number) {
+async function pictureOf({ held }: ResolvingItems, video: Covered, atMs: number) {
   if (originalOf(video) === 'cleared') return { code: 'media_cleared' };
   if (video.duration_ms === null || atMs > video.duration_ms) return { code: 'after_the_end' };
-  if (stills === undefined) return { code: 'moment_not_supported_here' };
-  return await stills.save(trx, { videoId: video.id, atMs });
+  if (held === undefined) return { code: 'moment_not_supported_here' };
+  return await held.save({ videoId: video.id, atMs });
 }
 
 export async function resolveCover(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   cover: CoverBody,
   videoId: string,
   path: string,
 ): Promise<string | null> {
   if (cover == null) return null;
-  const { trx, workspaceId, details } = resolving;
+  const { details } = resolving;
   const video = await loadCovered(resolving, videoId);
   if (video.kind !== 'video') {
     details.push({ path, code: 'cover_needs_video' });
@@ -119,7 +93,7 @@ export async function resolveCover(
   }
   const found =
     'mediaId' in cover
-      ? { at: 'mediaId', ...(await libraryImage(trx, workspaceId, cover.mediaId)) }
+      ? { at: 'mediaId', ...(await libraryImage(resolving, cover.mediaId)) }
       : { at: 'atMs', ...(await pictureOf(resolving, video, cover.atMs)) };
   if ('id' in found) return found.id;
   details.push({ path: `${path}.${found.at}`, code: found.code });

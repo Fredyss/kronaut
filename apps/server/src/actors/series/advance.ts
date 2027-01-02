@@ -10,7 +10,6 @@ import { type StepOutcome, stepSeries } from './step.ts';
 import { auditSeriesSystem, type SeriesRow, seriesRows } from './store.ts';
 
 const TASK = 'series_advance';
-const BATCH = 20;
 const SYSTEM: Actor = { kind: 'system' };
 
 export type AdvanceDeps = JobDeps;
@@ -23,16 +22,16 @@ interface Run {
   readonly counts: Counts;
 }
 
-function lockActive(trx: TenantDb, workspaceId: string, after: string | null) {
+function lockNext(trx: TenantDb, workspaceId: string, after: string | null) {
   return seriesRows(trx, workspaceId)
     .where('state', '=', 'active')
     .where(sql<boolean>`not ${ownerWaits('post_series')}`)
     .$if(after !== null, (qb) => qb.where('id', '>', after as string))
     .orderBy('id')
-    .limit(BATCH)
+    .limit(1)
     .forUpdate()
     .skipLocked()
-    .execute();
+    .executeTakeFirst();
 }
 
 type PauseReason = 'owner_lost' | 'advance_failed';
@@ -68,7 +67,7 @@ async function pause(trx: TenantDb, workspaceId: string, row: SeriesRow, err: un
   return true;
 }
 
-// One series that cannot advance must not roll back, and so block, the rest of its batch.
+// The savepoint undoes only the step. The series' row stays locked, so nobody changes it before it is paused.
 async function advanceIsolated(
   trx: TenantDb,
   workspaceId: string,
@@ -96,20 +95,21 @@ async function advanceIsolated(
   }
 }
 
+// One series in each transaction. An occurrence takes its videos in the order of their ids, but a second one in the
+// same transaction could take a lower id after a higher one, and then it and a person's request would wait for each other.
 async function advanceWorkspace(run: Run, workspaceId: string): Promise<void> {
   let after: string | null = null;
-  for (;;) {
-    const cursor = after;
-    const rows = await run.deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
-      if (!(await lockOpen(trx, workspaceId))) return [];
-      const active = await lockActive(trx, workspaceId, cursor);
-      for (const row of active) await advanceIsolated(trx, workspaceId, row, run);
-      return active;
+  do {
+    const cursor: string | null = after;
+    after = await run.deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      if (!(await lockOpen(trx, workspaceId))) return null;
+      const row = await lockNext(trx, workspaceId, cursor);
+      if (row === undefined) return null;
+      await advanceIsolated(trx, workspaceId, row, run);
+      run.counts.checked++;
+      return row.id;
     });
-    run.counts.checked += rows.length;
-    after = rows.at(-1)?.id ?? null;
-    if (rows.length < BATCH) return;
-  }
+  } while (after !== null);
 }
 
 export async function advanceSeries(deps: AdvanceDeps): Promise<string> {

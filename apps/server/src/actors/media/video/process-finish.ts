@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
 import { lockStorageKeys } from '../key-lock.ts';
+import { holdPicturesOf } from '../labelled.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
@@ -69,6 +70,7 @@ async function recordersOf(
   };
 }
 
+// After the upload, and in a lock that lets posts use the video: a draft with both can hold it and wait for the upload.
 async function keepDuplicate(
   trx: TenantDb,
   job: MediaJob,
@@ -81,7 +83,7 @@ async function keepDuplicate(
     .where('workspace_id', '=', job.workspaceId)
     .where('storage_key', '=', key)
     .where('id', '<>', job.id)
-    .forUpdate()
+    .forNoKeyUpdate()
     .executeTakeFirst();
   if (existing === undefined) return false;
   const after = {
@@ -91,6 +93,7 @@ async function keepDuplicate(
   const recorders = await recordersOf(trx, job, incoming);
   const target = { workspaceId: job.workspaceId, mediaId: existing.id };
   await recordReupload(trx, recorders, target, { before: existing, after });
+  if (incoming.ai_generated) await holdPicturesOf(trx, job.workspaceId, existing.id);
   await trx
     .updateTable('media_assets')
     .set({

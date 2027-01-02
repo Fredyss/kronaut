@@ -375,7 +375,8 @@ describe('media copies', () => {
     const { copies } = await night(0);
     const notes = join(backupDir, 'media-copies', only(copies).name.slice(0, 2), 'notes.txt');
     await writeFile(notes, 'mine');
-    await writeFile(join(backupDir, 'media-copies', '00'), 'no folder, and the first in the list');
+    // Two characters like the folders of copies, but never one of them: their names come from random bytes.
+    await writeFile(join(backupDir, 'media-copies', '--'), 'no folder, and the first in the list');
     expect(
       await removeCopiesExcept(
         backupDir,
@@ -385,7 +386,7 @@ describe('media copies', () => {
       ),
     ).toBe(1);
     expect((await allCopies()).sort()).toEqual(
-      ['00', `${only(copies, OTHER).name}.age`, 'notes.txt'].sort(),
+      ['--', `${only(copies, OTHER).name}.age`, 'notes.txt'].sort(),
     );
     expect(
       await removeCopiesExcept(join(work, randomUUID()), new Set(), async () => {}, silent),

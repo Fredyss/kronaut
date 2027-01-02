@@ -49,6 +49,15 @@ export function advisoryLock(key: string) {
     sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(trx);
 }
 
+export function isQueueFree(db: Database, accountId: string): Promise<boolean> {
+  return db.withActor(SYSTEM, async (trx) => {
+    const { rows } = await sql<{ free: boolean }>`
+      select pg_try_advisory_xact_lock(hashtextextended(${`queue:${accountId}`}, 0)) as free
+    `.execute(trx);
+    return rows[0]?.free === true;
+  });
+}
+
 export async function whileHeld<T = Response>(
   db: Database,
   hold: (trx: TenantDb) => Promise<unknown>,

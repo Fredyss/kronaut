@@ -217,6 +217,18 @@ const FOREIGN: Cases = {
       ownAnswer: { changed: 1 },
     },
   ],
+  'meta.empty_channel': [
+    {
+      what: 'a channel of another workspace',
+      asks: ({ me, other }) =>
+        byBoth(me, other, (who) => ({
+          ...channelOf(who, other.channels.facebook),
+          requestId: randomUUID(),
+        })),
+      answer: { changed: 0 },
+      ownAnswer: { changed: 1 },
+    },
+  ],
   'analytics.post': [
     {
       what: 'a channel and a post of another workspace',

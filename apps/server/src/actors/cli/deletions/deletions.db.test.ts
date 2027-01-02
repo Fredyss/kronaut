@@ -8,13 +8,13 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { DeletionKind } from '../../infrastructure/deletion-log/lines.ts';
-import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
-import { readLog } from '../../infrastructure/deletion-log/read.ts';
-import { registerDeletionLog } from '../../infrastructure/deletion-log/register.ts';
-import { type ExportsDb, startExports, type Tenant } from '../workspace-export/testing/setup.ts';
+import type { DeletionKind } from '../../../infrastructure/deletion-log/lines.ts';
+import { type DeletionLog, deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
+import { readLog } from '../../../infrastructure/deletion-log/read.ts';
+import { registerDeletionLog } from '../../../infrastructure/deletion-log/register.ts';
+import { type ExportsDb, startExports, type Tenant } from '../../workspace-export/testing/setup.ts';
 
-const CLI_PATH = join(import.meta.dirname, '..', '..', 'cli.ts');
+const CLI_PATH = join(import.meta.dirname, '..', '..', '..', 'cli.ts');
 const LOG_IS_NEW = 'does not go back to the first deletion';
 
 let test: TestDatabase;

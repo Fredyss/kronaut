@@ -155,7 +155,7 @@ export async function insertAccount(
   });
 }
 
-async function insertMedia(state: 'ready' | 'processing'): Promise<string> {
+export async function insertMedia(state: 'ready' | 'processing'): Promise<string> {
   return await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, async (trx) => {
     const { id } = await trx
       .insertInto('media_assets')
