@@ -1,7 +1,11 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { DATA_DELETED, DATA_DELETION_REQUESTED } from '../../../access/channels/retention-rules.ts';
+import {
+  DATA_DELETED,
+  DATA_DELETION_REQUESTED,
+  RECONNECTED,
+} from '../../../access/channels/retention-rules.ts';
 import type { LoggedWipe } from '../../../infrastructure/deletion-log/read.ts';
 
 export interface ChannelBack {
@@ -9,7 +13,8 @@ export interface ChannelBack {
   readonly id: string;
   readonly provider: string;
   readonly at: Temporal.Instant;
-  readonly recent: boolean;
+  readonly old: boolean;
+  readonly reconnected: boolean;
 }
 
 // The audit log tells whether the database knows of a deletion, and is kept this long.
@@ -22,7 +27,21 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
   const rows = await db.withTenant(workspaceId, { kind: 'cli' }, (trx) =>
     trx
       .selectFrom('social_accounts as a')
-      .select(['a.id', 'a.provider'])
+      .select((eb) => [
+        'a.id',
+        'a.provider',
+        eb
+          .exists(
+            eb
+              .selectFrom('audit_events as e')
+              .select('e.id')
+              .where('e.workspace_id', '=', workspaceId)
+              .whereRef('e.resource_id', '=', 'a.id')
+              .where('e.action', '=', RECONNECTED)
+              .where('e.occurred_at', '>=', sql<Date>`${deletedAt}::timestamptz`),
+          )
+          .as('reconnected'),
+      ])
       .where('a.workspace_id', '=', workspaceId)
       .where('a.id', 'in', channelIds)
       .where((eb) =>
@@ -55,8 +74,15 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
       .execute(),
   );
   const oldest = Temporal.Now.instant().subtract({ hours: AUDIT_DAYS * 24 });
-  const recent = Temporal.Instant.compare(at, oldest) >= 0;
-  return rows.map((row) => ({ ...row, workspaceId, at, recent }));
+  const old = Temporal.Instant.compare(at, oldest) < 0;
+  return rows.map(({ id, provider, reconnected }) => ({
+    workspaceId,
+    id,
+    provider,
+    at,
+    old,
+    reconnected: Boolean(reconnected),
+  }));
 }
 
 // Each channel once, with its latest deletion.

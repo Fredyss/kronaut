@@ -138,6 +138,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Share_Not_FoundInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
 /** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_PasswordInputs */
 /** @typedef {{}} Calendar_Share_Ready_TitleInputs */
 /** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
@@ -2240,6 +2241,21 @@ export const calendar_share_once = /** @type {((inputs?: Calendar_Share_OnceInpu
 	if (locale === "sk") return __sk.calendar_share_once(inputs)
 	if (locale === "cs") return __cs.calendar_share_once(inputs)
 	return __en.calendar_share_once(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Making a link that lets someone approve needs your password." |
+*
+* @param {Calendar_Share_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_password = /** @type {((inputs?: Calendar_Share_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_password(inputs)
+	if (locale === "cs") return __cs.calendar_share_password(inputs)
+	return __en.calendar_share_password(inputs)
 });
 /**
 * | output |

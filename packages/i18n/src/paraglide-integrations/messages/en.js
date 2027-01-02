@@ -180,6 +180,7 @@
 /** @typedef {{}} Integrations_Standing_ExplanationInputs */
 /** @typedef {{}} Integrations_Standing_GrantInputs */
 /** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PasswordInputs */
 /** @typedef {{}} Integrations_Standing_PolicyInputs */
 /** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
@@ -1005,6 +1006,10 @@ export const integrations_standing_granted = /** @type {(inputs: Integrations_St
 	return /** @type {LocalizedString} */ (`Standing approval granted.`)
 };
 
+export const integrations_standing_password = /** @type {(inputs: Integrations_Standing_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Granting a standing approval needs your password.`)
+};
+
 export const integrations_standing_policy = /** @type {(inputs: Integrations_Standing_PolicyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This channel's approval policy asks for more than one approval, so a standing approval can't cover it.`)
 };
@@ -1257,8 +1262,8 @@ export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Web
 
 export const integrations_webhooks_rotate_body = /** @type {(inputs: Integrations_Webhooks_Rotate_BodyInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.`);
-	return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If an older secret still works from an earlier rotation, it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.`);
+	return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If an older secret still works from an earlier rotation, it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.`)
 };
 
 export const integrations_webhooks_rotate_confirm = /** @type {(inputs: Integrations_Webhooks_Rotate_ConfirmInputs) => LocalizedString} */ () => {

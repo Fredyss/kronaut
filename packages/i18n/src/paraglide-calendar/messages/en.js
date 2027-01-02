@@ -136,6 +136,7 @@
 /** @typedef {{}} Calendar_Share_Not_FoundInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
 /** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_PasswordInputs */
 /** @typedef {{}} Calendar_Share_Ready_TitleInputs */
 /** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
@@ -743,6 +744,10 @@ export const calendar_share_not_invited = /** @type {(inputs: Calendar_Share_Not
 
 export const calendar_share_once = /** @type {(inputs: Calendar_Share_OnceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This link is shown only now. You can revoke it under Settings, Review links.`)
+};
+
+export const calendar_share_password = /** @type {(inputs: Calendar_Share_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Making a link that lets someone approve needs your password.`)
 };
 
 export const calendar_share_ready_title = /** @type {(inputs: Calendar_Share_Ready_TitleInputs) => LocalizedString} */ () => {

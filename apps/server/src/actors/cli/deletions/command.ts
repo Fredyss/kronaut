@@ -74,15 +74,22 @@ function reviewerLine({
   return noted(line, notes.length === 0 ? null : notes.join(', '));
 }
 
+function channelNote(old: boolean, reconnected: boolean): string | null {
+  if (reconnected && old) return messages.deletions_channel_reconnected_old({});
+  if (reconnected) return messages.deletions_channel_reconnected({});
+  return old ? messages.deletions_channel_old({}) : null;
+}
+
 function channelLine({
   id,
   provider,
   workspaceId,
   at,
-  recent,
+  old,
+  reconnected,
 }: DeletionsReview['channels'][number]): string {
   const line = messages.deletions_channel({ id, provider, workspaceId, date: moment(locale, at) });
-  return noted(line, recent ? null : messages.deletions_channel_old({}));
+  return noted(line, channelNote(old, reconnected));
 }
 
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.
@@ -95,8 +102,8 @@ function commands({ closed, back, channels }: DeletionsReview): string[] {
       command(`kronaut workspace undo-deletion ${id}`, undo === 'undone'),
     ),
     ...back.map(({ id, confirmed }) => command(`kronaut workspace delete ${id}`, confirmed)),
-    ...channels.map(({ workspaceId, id, recent }) =>
-      command(`kronaut channel delete-data ${workspaceId} ${id}`, recent),
+    ...channels.map(({ workspaceId, id, old, reconnected }) =>
+      command(`kronaut channel delete-data ${workspaceId} ${id}`, !old && !reconnected),
     ),
   ];
 }

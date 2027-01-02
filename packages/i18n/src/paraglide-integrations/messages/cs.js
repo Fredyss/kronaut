@@ -180,6 +180,7 @@
 /** @typedef {{}} Integrations_Standing_ExplanationInputs */
 /** @typedef {{}} Integrations_Standing_GrantInputs */
 /** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PasswordInputs */
 /** @typedef {{}} Integrations_Standing_PolicyInputs */
 /** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
@@ -1013,6 +1014,10 @@ export const integrations_standing_granted = /** @type {(inputs: Integrations_St
 	return /** @type {LocalizedString} */ (`Trvalé schválení je uděleno.`)
 };
 
+export const integrations_standing_password = /** @type {(inputs: Integrations_Standing_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K udělení trvalého schválení je potřeba zadat heslo.`)
+};
+
 export const integrations_standing_policy = /** @type {(inputs: Integrations_Standing_PolicyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pravidla schvalování tohoto kanálu vyžadují více než jedno schválení, proto ho trvalé schválení nemůže pokrýt.`)
 };
@@ -1267,10 +1272,10 @@ export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Web
 
 export const integrations_webhooks_rotate_body = /** @type {(inputs: Integrations_Webhooks_Rotate_BodyInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodinu ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`);
-	return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodin ponesou doručení podpisy obou klíčů, takže je váš server bude přijímat i během přechodu.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodinu ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodiny ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`);
+	return /** @type {LocalizedString} */ (`Dostanete nový klíč. Ještě ${i?.count} hodin ponesou doručení podpisy nového i dosavadního klíče, takže je váš server bude přijímat i během přechodu. Pokud z předchozí výměny ještě platí starší klíč, přestane platit hned. Server, který ho ještě používá, bude doručení odmítat, dokud mu nezadáte nový klíč.`)
 };
 
 export const integrations_webhooks_rotate_confirm = /** @type {(inputs: Integrations_Webhooks_Rotate_ConfirmInputs) => LocalizedString} */ () => {

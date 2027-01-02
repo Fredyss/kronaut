@@ -7,7 +7,7 @@ import {
   PreviewResult,
   type ValidationResult,
 } from './results.ts';
-import { maybeUntrusted, untrusted } from './untrusted.ts';
+import { maybeUntrusted, untrusted, untrustedDoc } from './untrusted.ts';
 
 const Destination = PostStatusResult.shape.destinations.element;
 
@@ -33,18 +33,34 @@ export function madeImage(body: unknown) {
 }
 
 const Option = z.looseObject({ value: z.string(), label: z.string() });
+const Signature = z.object({
+  id: z.string(),
+  name: z.string(),
+  doc: z.record(z.string(), z.unknown()),
+});
 const Channel = z.looseObject({
+  handle: z.string().nullable(),
   displayName: z.string(),
+  profileUrl: z.string().nullable(),
+  signature: Signature.nullable(),
   settingOptions: z.record(z.string(), z.array(Option)),
 });
 const Channels = z.looseObject({ items: z.array(Channel) });
+
+function signatureOf({ id, name, doc }: z.output<typeof Signature>) {
+  return { id, name: untrusted('post', name), text: untrustedDoc(doc) };
+}
 
 export function channelList(body: unknown) {
   const { items } = Channels.parse(body);
   return {
     items: items.map((channel) => ({
       ...channel,
+      handle: maybeUntrusted('provider', channel.handle),
       displayName: untrusted('provider', channel.displayName),
+      profileUrl:
+        channel.profileUrl === null ? null : (URL.parse(channel.profileUrl)?.href ?? null),
+      signature: channel.signature === null ? null : signatureOf(channel.signature),
       settingOptions: Object.fromEntries(
         Object.entries(channel.settingOptions).map(([name, options]) => [
           name,

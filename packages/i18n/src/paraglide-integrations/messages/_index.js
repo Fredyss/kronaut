@@ -182,6 +182,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Standing_ExplanationInputs */
 /** @typedef {{}} Integrations_Standing_GrantInputs */
 /** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PasswordInputs */
 /** @typedef {{}} Integrations_Standing_PolicyInputs */
 /** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
@@ -2997,6 +2998,21 @@ export const integrations_standing_granted = /** @type {((inputs?: Integrations_
 /**
 * | output |
 * | --- |
+* | "Granting a standing approval needs your password." |
+*
+* @param {Integrations_Standing_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_password = /** @type {((inputs?: Integrations_Standing_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_password(inputs)
+	if (locale === "cs") return __cs.integrations_standing_password(inputs)
+	return __en.integrations_standing_password(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "This channel's approval policy asks for more than one approval, so a standing approval can't cover it." |
 *
 * @param {Integrations_Standing_PolicyInputs} inputs
@@ -3928,8 +3944,8 @@ export const integrations_webhooks_rotate = /** @type {((inputs?: Integrations_W
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "You get a new secret. For the next {count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over." |
-* | * | "You get a new secret. For the next {count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over." |
+* | "one" | "You get a new secret. For the next {count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while y..." |
+* | * | "You get a new secret. For the next {count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while ..." |
 *
 * @param {Integrations_Webhooks_Rotate_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -39,8 +39,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "You get a new secret. For the next {count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.",
-        "countPlural=*": "You get a new secret. For the next {count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over."
+        "countPlural=one": "You get a new secret. For the next {count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If an older secret still works from an earlier rotation, it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.",
+        "countPlural=*": "You get a new secret. For the next {count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If an older secret still works from an earlier rotation, it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there."
       }
     }
   ],
@@ -252,6 +252,7 @@
   "integrations_api_keys_revoked": "API key revoked",
   "integrations_standing_grant": "Grant standing approval",
   "integrations_standing_submit": "Grant",
+  "integrations_standing_password": "Granting a standing approval needs your password.",
   "integrations_standing_explanation": "Posts this key writes for this channel, scheduled before the end date, go out without an approval of each one, up to the daily cap. Revoke it to stop them.",
   "integrations_standing_channel": "Channel",
   "integrations_standing_choose": "Choose a channel",

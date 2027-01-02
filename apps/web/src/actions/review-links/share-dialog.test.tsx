@@ -280,6 +280,7 @@ describe('share for review', () => {
     fillEmail();
     fireEvent.click(within(dialog()).getByLabelText('They can approve or reject'));
     submit();
+    await screen.findByText('Making a link that lets someone approve needs your password.');
     const password = await screen.findByLabelText('Password');
     fireEvent.change(password, { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
