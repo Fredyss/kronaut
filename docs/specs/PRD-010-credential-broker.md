@@ -74,7 +74,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 - **Socket:** `/run/kronaut-broker/broker.sock` on a volume that only `app` and `broker` mount. One connection carries one action: one line of JSON in, one line out, at most 1 MiB each, both checked against the action's Zod schema. It is no HTTP server, so no route can appear on it.
 - **Unknown action or unknown field:** refused, nothing done.
 - **Media:** the broker mounts `/data` read-only for uploads. Networks that fetch media by link get links the app signed and passed along, since the signing key comes from `KRONAUT_SECRET`, which the broker doesn't have. A link must have exactly the origin of `KRONAUT_MEDIA_URL`, and its path must name the storage key of that media item.
-- **Uploads match the content:** the broker opens files only through the store in `packages/media`. Each read checks the size, loads the file into memory once, checks the SHA-256 from the frozen content on those bytes and hands exactly those bytes to the provider. No file is read again without the same check. One that differs ends the run as `snapshot_invalid`.
+- **Uploads match the content:** the broker opens files only through the store in `packages/media`. Each read checks the size, loads the file into memory once, checks the SHA-256 from the frozen content on those bytes and hands exactly those bytes to the provider. No file is read again without the same check. One that differs or can't be read ends the run as `no_file`, before the public step.
 - **Never inside a transaction:** the app doesn't call the broker while it holds a database transaction, because the broker may need the same rows. The client throws when it is called inside `withTenant` or `withActor`.
 - **Jobs stay in the app.** The broker has no queue and no cron. The app's sweeps find work and name it by id.
 - **Audit and events:** when the broker changes a row, it writes the audit entry, notification and webhook event of that change in the same transaction, as the app does today. The app passes who asked.
@@ -196,7 +196,7 @@ In tenant tables the role gets `SELECT` where an action reads, and writes only w
 One attempt:
 
 1. The worker calls `ping`. Without an answer it claims nothing and tries again in a minute; no attempt is counted.
-2. It claims as today and calls `publish.run` with the destination, the attempt and the signed media links.
+2. It claims as today and calls `publish.run` with the destination, the attempt and the signed media links. When an earlier try may have given the network the files already, it calls first without links, and once more with them, in the same attempt, if the broker answers `no_file`.
 3. The broker makes a random `run_id` for the call, and refuses it when a run for this destination is alive. It loads channel, app and frozen content. A hash that doesn't match the destination's ends the run as `snapshot_invalid`, as today.
 4. On the first run it makes the short links that are still missing, for at most 10 seconds, falling back to the long link as today. Then it stores each part's final text, settings and media list in the send record. Later runs of the same content use them. The claim no longer writes `destination_items.rendered_text`; whatever shows the sent text reads the record.
 5. It runs the provider's steps. Before each `public` step it takes the [write-ahead transaction](#the-write-ahead-transaction).

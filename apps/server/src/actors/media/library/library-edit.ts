@@ -2,10 +2,10 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { usedByPost } from '../../../records/original-availability/use.ts';
 import { ALT_TEXT_MAX } from '../dto.ts';
 import { MediaError } from '../errors.ts';
-import { lockStorageKeys } from '../key-lock.ts';
 import { type AssetTarget, auditMedia } from '../media-audit.ts';
 
 function assetOf(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {

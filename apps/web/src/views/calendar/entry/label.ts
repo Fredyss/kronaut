@@ -1,6 +1,6 @@
-import { m } from '../../../base/locale/i18n.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { m as calendarText } from '../../../i18n/calendar.ts';
+import { goneNote } from '../../../records/media/original.ts';
 import type { Entry, EntryDestination } from './entries.ts';
 import type { Channels, DestinationState } from './state.ts';
 
@@ -33,8 +33,8 @@ export function closeNote({ close }: Entry, channels: Channels, locale: string):
   return calendarText.calendar_close_to({ channels: namesOf(close, channels, locale) });
 }
 
-export function clearedNote({ post }: Pick<Entry, 'post'>): string | null {
-  return post.thumbnail?.original === 'cleared' ? m.video_cleared() : null;
+export function goneNoteOf({ post }: Pick<Entry, 'post'>): string | null {
+  return goneNote(post.thumbnail?.original);
 }
 
 interface LabelParts {
@@ -70,7 +70,7 @@ export function entryLabel({ entry, states, channels, time, text, locale }: Labe
   const notes = [
     customizedNote(entry, channels, locale),
     closeNote(entry, channels, locale),
-    clearedNote(entry),
+    goneNoteOf(entry),
   ];
   const noted = notes.reduce<string>(
     (said, note) => (note === null ? said : calendarText.calendar_chip_note({ label: said, note })),

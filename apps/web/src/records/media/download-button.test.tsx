@@ -11,6 +11,8 @@ import { DownloadButton } from './download-button.tsx';
 
 const FILE = 'https://media.example.test/media/abc?exp=1&sig=x';
 
+const REFRESH = [[{ queryKey: ['media', 'ws_1'] }], [{ queryKey: ['posts', 'ws_1'] }]];
+
 const frames = () => [...document.querySelectorAll('iframe')].map(({ src }) => src);
 
 beforeEach(() => vi.stubGlobal('fetch', async () => new Response()));
@@ -24,7 +26,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show(answer: () => Response, original: 'stored' | 'cleared' | null = 'stored') {
+type Original = 'stored' | 'cleared' | 'damaged' | null;
+
+function show(answer: () => Response, original: Original = 'stored') {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -62,6 +66,22 @@ describe('the download button', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('reads the media and the posts again when a file that counted as damaged can be downloaded', async () => {
+    const { refreshed } = show(() => Response.json({ url: FILE }), 'damaged');
+    fireEvent.click(button());
+    await waitFor(() => expect(frames()).toEqual([FILE]));
+    expect(refreshed.mock.calls).toEqual(REFRESH);
+  });
+
+  it('says that a file is still damaged', async () => {
+    const error = { code: 'media_damaged', message: '' };
+    const { refreshed } = show(() => Response.json({ error }, { status: 409 }), 'damaged');
+    fireEvent.click(button());
+    await screen.findByText('The stored file is damaged or missing. Upload it again to use it.');
+    expect(refreshed.mock.calls).toEqual(REFRESH);
+    expect(frames()).toEqual([]);
+  });
+
   it('says when the file could not be downloaded, and changes nothing', async () => {
     const { refreshed } = show(() => Response.json({ url: FILE }));
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
@@ -85,12 +105,12 @@ describe('the download button', () => {
     await waitFor(() => expect(button()).toHaveProperty('disabled', false));
   });
 
-  it('says that the file was deleted meanwhile, and reads the media again', async () => {
+  it('says that the file was deleted meanwhile, and reads the media and the posts again', async () => {
     const error = { code: 'media_cleared', message: '' };
     const { refreshed } = show(() => Response.json({ error }, { status: 409 }));
     fireEvent.click(button());
     await screen.findByText('The file was deleted after publishing. Upload it again to use it.');
-    expect(refreshed).toHaveBeenCalledWith({ queryKey: ['media', 'ws_1'] });
+    expect(refreshed.mock.calls).toEqual(REFRESH);
     expect(frames()).toEqual([]);
   });
 

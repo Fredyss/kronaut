@@ -3,6 +3,7 @@ import type {
   CoverLimits,
   ImageLimits,
   MediaLimits,
+  PostTypeSpec,
   TextCounting,
   VideoLimits,
 } from '@kronaut/core';
@@ -110,6 +111,10 @@ function coverRules(cover: CoverLimits | undefined) {
   if (cover === undefined) return null;
   const { mimes, maxBytes, shows } = cover;
   return { mimes: [...mimes], maxBytes, shows: shows.map((part) => ({ ...part })) };
+}
+
+export function takesCover(postType: PostTypeSpec | undefined): boolean {
+  return postType?.media.video?.cover !== undefined;
 }
 
 interface CoverTarget {

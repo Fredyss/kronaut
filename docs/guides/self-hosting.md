@@ -449,7 +449,7 @@ An owner can take a copy of one workspace: **Settings → Workspace data → Mak
 The zip holds:
 
 ```text
-manifest.json              format, version, workspace id, time, rows per file, media that were missing or cleared
+manifest.json              format, version, workspace id, time, rows per file, media and logos that were missing or damaged, cleared videos
 data/<table>.json          one JSON array per table, one row per line
 media/<media id>.<ext>     each media file as Kronaut stores it, not the file you uploaded
 thumbnails/<media id>.webp the thumbnail of a video whose file was deleted after publishing

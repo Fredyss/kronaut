@@ -52,6 +52,15 @@ describe('the brand style page', () => {
     });
   });
 
+  it('asks for the logo again when its stored file is damaged', async () => {
+    const detail = { path: 'body.look.logos', code: 'logo_damaged' };
+    mountStyle({
+      answers: { 'POST /brand-images/preview': () => refusal(422, 'unprocessable', detail) },
+    });
+    const note = 'The stored file of a logo is damaged or missing. Upload the logo again.';
+    expect(await screen.findByText(note)).toBeDefined();
+  });
+
   it('names the colours text can’t be read on, until a colour changes', async () => {
     mountStyle();
     const note = /so images don't use them as a background: Accent\./;

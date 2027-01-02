@@ -17,12 +17,15 @@ export interface VideoSlot {
   readonly setAlt: (altText: string) => void;
   readonly retry: () => void;
   readonly cover: CoverState;
+  // In any version that is saved with this one.
+  readonly hasMoment: boolean;
 }
 
 interface MediaTarget {
   readonly channelId: string | null;
   readonly images: ImagesState;
   readonly video: PickedVideo | null;
+  readonly hasMoment: (videoId: string) => boolean;
   readonly videos: VideosState;
   readonly setVideo: (id: string | null) => void;
   readonly editVideo: (patch: Partial<Pick<PickedVideo, 'altText' | 'cover'>>) => void;
@@ -46,6 +49,7 @@ function slotFor(target: MediaTarget, cover: CoverState): VideoSlot | null {
     setAlt: (value) => editVideo({ altText: value }),
     retry: () => videos.retry(id),
     cover,
+    hasMoment: target.hasMoment(id),
   };
 }
 
@@ -56,7 +60,7 @@ export function useMedia(target: MediaTarget) {
     cover: video?.cover ?? null,
     setCover: (next: Cover | null) => editVideo({ cover: next }),
     patchFile,
-    maxSize: images.maxSize,
+    images,
   });
   const { locale } = useLocale();
   const [problems, setProblems] = useState<readonly string[]>([]);
@@ -90,7 +94,12 @@ export function useMedia(target: MediaTarget) {
       setProblems([composeText.compose_media_exclusive()]);
     else setProblems(images.pick(stills));
   };
-  return { images, problems, maxVideoSize, pick, video: slotFor(target, cover) };
+  const replaceImage = (id: string, by: string, file: File): boolean => {
+    const found = images.replace(id, by, file);
+    setProblems(found);
+    return found.length === 0;
+  };
+  return { images, problems, maxVideoSize, pick, replaceImage, video: slotFor(target, cover) };
 }
 
 export type MediaState = ReturnType<typeof useMedia>;

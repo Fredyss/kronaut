@@ -5,6 +5,7 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import { VideoCover } from '../../../base/ui/video-cover.tsx';
 import { m } from '../../../i18n/post.ts';
 import { DownloadButton } from '../../../records/media/download-button.tsx';
+import { goneNote } from '../../../records/media/original.ts';
 import { PostCard } from './card.tsx';
 import { MediaFacts } from './media.tsx';
 import { itemLabel, Parts } from './parts.tsx';
@@ -33,11 +34,15 @@ function MainCover({ workspaceId, version, assets }: MainCoverProps) {
   const cover = version.items[0]?.media.find((media) => media.cover)?.cover;
   if (!cover) return null;
   const asset = assets.get(cover.mediaId);
-  const url = asset?.previewUrl ?? null;
+  const picture = {
+    kind: 'image',
+    url: asset?.previewUrl ?? null,
+    note: goneNote(asset?.original),
+  } as const;
   const network = version.provider === null ? null : providerUi(version.provider).name();
   return (
     <div className="flex flex-col items-start gap-2">
-      <VideoCover picture={{ kind: 'image', url }} use={version.cover} network={network} />
+      <VideoCover picture={picture} use={version.cover} network={network} />
       {asset === undefined ? null : (
         <DownloadButton
           workspaceId={workspaceId}

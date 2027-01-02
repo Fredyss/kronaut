@@ -7,6 +7,7 @@ import { m } from '../../../base/locale/i18n.ts';
 import { m as postText } from '../../../i18n/post.ts';
 import { BrandFilter } from '../../../records/brands/brand-filter.tsx';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { goneNote } from '../../../records/media/original.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
 import { QueueThumb } from './thumb.tsx';
 import type { Queue } from './use-queue.ts';
@@ -64,6 +65,7 @@ function QueueItem({ item, current, channels, due }: ItemProps) {
   }, [current]);
   const names = channelNames(item, channels);
   const { when, zone } = due(item);
+  const missing = goneNote(item.thumbnail?.original);
   return (
     <li ref={ref} className="shrink-0">
       <Link
@@ -85,8 +87,12 @@ function QueueItem({ item, current, channels, due }: ItemProps) {
             {names === '' ? null : <span className="truncate">{names}</span>}
             <span className="shrink-0">{when}</span>
           </span>
-          {zone === null ? null : (
-            <span className="block truncate text-[13px] text-muted-foreground">{zone}</span>
+          {[zone, missing].map((line) =>
+            line === null ? null : (
+              <span key={line} className="block truncate text-[13px] text-muted-foreground">
+                {line}
+              </span>
+            ),
           )}
         </span>
       </Link>

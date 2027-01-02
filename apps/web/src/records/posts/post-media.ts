@@ -27,16 +27,23 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
   }
 }
 
-export function postMediaQuery(client: Client, workspaceId: string, post: WithMedia) {
-  const ids = mediaIds(post);
+const damaged = ({ original }: MediaAsset) => original === 'damaged';
+
+// A note about a damaged file isn't kept: the server can take it away at any time, for example with a preflight or a
+// publish.
+export function mediaQuery(client: Client, workspaceId: string, ids: readonly string[]) {
   return queryOptions({
     queryKey: ['media', workspaceId, 'previews', ...ids],
     queryFn: async () => {
       const assets = await Promise.all(ids.map((id) => assetOf(client, workspaceId, id)));
       return assets.filter((asset) => asset !== null);
     },
-    staleTime: 30 * 60_000,
+    staleTime: ({ state }) => (state.data?.some(damaged) === true ? 0 : 30 * 60_000),
   });
+}
+
+export function postMediaQuery(client: Client, workspaceId: string, post: WithMedia) {
+  return mediaQuery(client, workspaceId, mediaIds(post));
 }
 
 export function refreshPostMedia(queryClient: QueryClient) {

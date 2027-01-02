@@ -33,8 +33,10 @@ export async function loadThumbnails(
   return new Map(
     covers.flatMap(({ postId, mediaId }) => {
       const asset = found.get(mediaId);
-      if (asset === undefined || asset.previewUrl === null) return [];
+      if (asset === undefined) return [];
       const { kind, previewUrl: url, durationMs, original } = asset;
+      // Without a picture there is still something to say about a file that is gone.
+      if (url === null && (original === null || original === 'stored')) return [];
       return [[postId, { kind, url, durationMs, original }] as const];
     }),
   );

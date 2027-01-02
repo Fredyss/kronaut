@@ -61,7 +61,7 @@ export function PublishedActions({ workspaceId, post, role }: PublishedProps) {
           {m.post_action_stats()}
         </Link>
       ) : null}
-      {canDuplicate(role) ? (
+      {canDuplicate(role) && post.destinations.length > 0 ? (
         <Button
           type="button"
           variant="outline"
@@ -72,7 +72,7 @@ export function PublishedActions({ workspaceId, post, role }: PublishedProps) {
           {m.post_action_duplicate()}
         </Button>
       ) : null}
-      {canDelete(role, post.destinations) ? (
+      {isSettled(post) && canDelete(role, post.destinations) ? (
         <Button type="button" variant="outline" size="sm" onClick={() => setDeleting(true)}>
           {m.post_action_delete()}
         </Button>

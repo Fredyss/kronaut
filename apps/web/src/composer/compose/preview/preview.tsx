@@ -23,6 +23,7 @@ export interface PreviewTarget {
   readonly images: readonly PreviewImage[];
   readonly video: string | null;
   readonly poster?: string | null;
+  readonly videoNote?: string | null;
   readonly cover?: { readonly picture: VideoCoverPicture; readonly use: VideoCoverUse } | null;
   readonly publishType: string;
   readonly replies?: readonly PreviewReply[];
@@ -75,6 +76,7 @@ export default function Previews({
         images={target.images}
         video={target.video}
         poster={posterOf(target)}
+        videoNote={target.videoNote ?? null}
         aspect={aspectOf(target)}
       />
     );

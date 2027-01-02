@@ -43,6 +43,17 @@ export class MarkedImageError extends Error {
   }
 }
 
+// The post would hold one file twice, which the composer can't open again.
+export class RepeatedImageError extends Error {
+  readonly first: number;
+
+  constructor(first: number) {
+    super('two images of one version are the same file');
+    this.name = 'RepeatedImageError';
+    this.first = first;
+  }
+}
+
 export class PastTimeError extends Error {
   constructor() {
     super('the chosen time passed while saving');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Channel } from '../../../../records/channels/queries.ts';
 import { docText, isBlank } from '../../../../records/posts/doc.ts';
-import { type Content, type Contents, type Cover, effective } from '../contents.ts';
+import { type Content, type Contents, type Cover, effective, replaceMedia } from '../contents.ts';
 import { itemDocs, type PostTypeRules, takesItem } from '../items.ts';
 
 function coverKey(cover: Cover | null | undefined) {
@@ -39,19 +39,23 @@ export function isBehind(contents: Contents, { channelId, seen, postTypes }: Cop
 }
 
 export function useSeenBases(contents: Contents) {
-  const [start] = useState(contents.base);
-  const [seen, setSeen] = useState<ReadonlyMap<string, Content>>(new Map());
+  const [seen, setSeen] = useState<Contents>({ base: contents.base, customized: new Map() });
   return {
     see: (channelId: string) =>
       setSeen((current) =>
-        current.get(channelId) === contents.base
+        current.customized.get(channelId) === contents.base
           ? current
-          : new Map(current).set(channelId, contents.base),
+          : {
+              ...current,
+              customized: new Map(current.customized).set(channelId, contents.base),
+            },
       ),
+    // A file added again takes its place in every version, so no copy falls behind by it.
+    replace: (id: string, by: string) => setSeen((current) => replaceMedia(current, id, by)),
     behind: (channel: Channel) =>
       isBehind(contents, {
         channelId: channel.id,
-        seen: seen.get(channel.id) ?? start,
+        seen: effective(seen, channel.id),
         postTypes: channel.postTypes,
       }),
   };

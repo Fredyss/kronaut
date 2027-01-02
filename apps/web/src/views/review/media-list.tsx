@@ -1,11 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { m } from '../../base/locale/i18n.ts';
 import { VideoCover } from '../../base/ui/video-cover.tsx';
 import { m as reviewText } from '../../i18n/review.ts';
+import { goneNote } from '../../records/media/original.ts';
 import { type ReviewMedia, refreshPosts } from './reviewer-queries.ts';
 
-function Cleared({ poster, alt }: { readonly poster: string | null; readonly alt: string }) {
+interface GoneProps {
+  readonly poster: string | null;
+  readonly alt: string;
+  readonly note: string;
+}
+
+function Gone({ poster, alt, note }: GoneProps) {
   return (
     <figure className="flex flex-col gap-1">
       {poster === null ? null : (
@@ -17,13 +23,15 @@ function Cleared({ poster, alt }: { readonly poster: string | null; readonly alt
           className="max-h-80 w-auto self-start rounded-md object-contain"
         />
       )}
-      <figcaption className="text-muted-foreground text-sm">{m.video_cleared()}</figcaption>
+      <figcaption className="text-muted-foreground text-sm">{note}</figcaption>
     </figure>
   );
 }
 
 function Shown({ media }: { readonly media: ReviewMedia }) {
   const alt = media.altText ?? '';
+  const note = goneNote(media.original);
+  if (note !== null) return <Gone poster={media.previewUrl} alt={alt} note={note} />;
   if (media.kind === 'image') {
     if (media.previewUrl === null) {
       return (
@@ -42,7 +50,6 @@ function Shown({ media }: { readonly media: ReviewMedia }) {
       />
     );
   }
-  if (media.original === 'cleared') return <Cleared poster={media.previewUrl} alt={alt} />;
   if (media.playUrl === null) {
     return <p className="text-muted-foreground text-sm">{reviewText.review_video_unavailable()}</p>;
   }
@@ -129,7 +136,11 @@ export function MediaList({ media, network }: MediaListProps) {
           {item.cover ? (
             <div className="mt-3">
               <VideoCover
-                picture={{ kind: 'image', url: item.cover.previewUrl }}
+                picture={{
+                  kind: 'image',
+                  url: item.cover.previewUrl,
+                  note: goneNote(item.cover.original),
+                }}
                 use={item.cover.use}
                 network={network}
               />

@@ -8,6 +8,8 @@ export interface PickedImage {
   readonly thumb: string | null;
   readonly altText: string;
   readonly aiGenerated: boolean;
+  readonly damaged: boolean;
+  readonly replaced?: boolean;
 }
 
 export interface LaterPart {
@@ -93,6 +95,16 @@ export function editContent(
   return { ...contents, customized: new Map(contents.customized).set(key, edit(current)) };
 }
 
+function editEach(contents: Contents, edit: (content: Content) => Content): Contents {
+  const customized = new Map<string, Content>();
+  for (const [key, content] of contents.customized) customized.set(key, edit(content));
+  return { base: edit(contents.base), customized };
+}
+
+export function allContents({ base, customized }: Contents): Content[] {
+  return [base, ...customized.values()];
+}
+
 function editCover(
   video: PickedVideo | null,
   edit: (image: PickedImage) => PickedImage,
@@ -105,14 +117,11 @@ export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,
 ): Contents {
-  const apply = (content: Content): Content => ({
+  return editEach(contents, (content) => ({
     ...content,
     images: content.images.map(edit),
     video: editCover(content.video, edit),
-  });
-  const customized = new Map<string, Content>();
-  for (const [key, content] of contents.customized) customized.set(key, apply(content));
-  return { base: apply(contents.base), customized };
+  }));
 }
 
 // A moment belongs to the file it was picked from; an image fits any video.
@@ -120,28 +129,11 @@ function withFile({ altText, cover }: PickedVideo, id: string): PickedVideo {
   return { id, altText, cover: cover?.kind === 'image' ? cover : null };
 }
 
-export function replaceVideo(contents: Contents, id: string, by: string): Contents {
-  const apply = (content: Content): Content =>
-    content.video?.id === id ? { ...content, video: withFile(content.video, by) } : content;
-  const customized = new Map<string, Content>();
-  for (const [key, content] of contents.customized) customized.set(key, apply(content));
-  return { base: apply(contents.base), customized };
-}
-
-export interface FirstUse<T> {
-  readonly image: T;
-  readonly content: number;
-  readonly index: number;
-}
-
-export function distinctImages<T extends { readonly id: string }>(
-  lists: readonly (readonly T[])[],
-): FirstUse<T>[] {
-  const seen = new Map<string, FirstUse<T>>();
-  for (const [content, images] of lists.entries()) {
-    for (const [index, image] of images.entries()) {
-      if (!seen.has(image.id)) seen.set(image.id, { image, content, index });
-    }
-  }
-  return [...seen.values()];
+export function replaceMedia(contents: Contents, id: string, by: string): Contents {
+  const swap = (image: PickedImage) => (image.id === id ? { ...image, id: by } : image);
+  return editEach(contents, (content) => ({
+    ...content,
+    images: content.images.map(swap),
+    video: content.video?.id === id ? withFile(content.video, by) : editCover(content.video, swap),
+  }));
 }

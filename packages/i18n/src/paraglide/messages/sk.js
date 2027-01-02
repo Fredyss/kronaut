@@ -165,6 +165,7 @@
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
 /** @typedef {{}} Error_Media_ClearedInputs */
+/** @typedef {{}} Error_Media_DamagedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -175,6 +176,7 @@
 /** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
+/** @typedef {{}} File_DamagedInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -209,6 +211,9 @@
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
+/** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -328,14 +333,12 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -374,6 +377,7 @@
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
 /** @typedef {{}} Reason_Late_Window_ExceededInputs */
+/** @typedef {{}} Reason_Media_DamagedInputs */
 /** @typedef {{}} Reason_Media_Processing_TimeoutInputs */
 /** @typedef {{}} Reason_Permanent_ErrorInputs */
 /** @typedef {{}} Reason_Policy_DeniedInputs */
@@ -1201,6 +1205,10 @@ export const error_media_cleared = /** @type {(inputs: Error_Media_ClearedInputs
 	return /** @type {LocalizedString} */ (`Súbor bol po uverejnení vymazaný. Ak ho chcete použiť, nahrajte ho znova.`)
 };
 
+export const error_media_damaged = /** @type {(inputs: Error_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor je poškodený alebo chýba. Ak ho chcete použiť, nahrajte ho znova.`)
+};
+
 export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Už sa to nedá zmeniť.`)
 };
@@ -1239,6 +1247,10 @@ export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => Loc
 
 export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pridajte si druhý krok prihlásenia`)
+};
+
+export const file_damaged = /** @type {(inputs: File_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor je poškodený alebo chýba`)
 };
 
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
@@ -1379,6 +1391,18 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 
 export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.`)
+};
+
+export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.`)
+};
+
+export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_PartInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Časti, ktoré sú už uverejnené, sa znova neodošlú.`)
+};
+
+export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať, do kópie pridajte obrázok alebo video znova a kópiu uložte. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
@@ -1877,6 +1901,10 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.count} obrázkov`)
 };
 
+export const post_media_damaged = /** @type {(inputs: Post_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.`)
+};
+
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nový príspevok`)
 };
@@ -1895,26 +1923,6 @@ export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) 
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Termín: ${i?.when}`)
-};
-
-export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
-	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač odmietol kľúč API.`);
-	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač ho odmietol.`);
-	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač dostal priveľa požiadaviek.`);
-	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač nebol dostupný.`);
-	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač neodpovedal včas.`);
-	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: adresa skracovača nie je povolená.`);
-	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač už má pod týmto označením iný odkaz.`);
-	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: odpovedi skracovača sa nedalo porozumieť.`);
-	return /** @type {LocalizedString} */ (`Odkaz sa neskrátil.`)
-};
-
-export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skráti sa pri uverejnení`)
-};
-
-export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skrátené odkazy`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
@@ -2067,6 +2075,10 @@ export const reason_interrupted_after_send = /** @type {(inputs: Reason_Interrup
 
 export const reason_late_window_exceeded = /** @type {(inputs: Reason_Late_Window_ExceededInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Na odoslanie už bolo neskoro.`)
+};
+
+export const reason_media_damaged = /** @type {(inputs: Reason_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba.`)
 };
 
 export const reason_media_processing_timeout = /** @type {(inputs: Reason_Media_Processing_TimeoutInputs) => LocalizedString} */ () => {

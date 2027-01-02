@@ -255,6 +255,40 @@ describe('content addressing', () => {
   });
 });
 
+describe('checking a file', () => {
+  const data = Buffer.alloc(200 * 1024, 0x42);
+  const path = () => join(root, KEY.slice(0, 2), KEY);
+
+  beforeEach(() => put(KEY, data));
+
+  it('finds a whole file good', async () => {
+    expect(await store.check(KEY, sha256(data))).toEqual({ state: 'good' });
+  });
+
+  it('finds one with a changed byte or a missing end damaged', async () => {
+    const changed = Buffer.from(data);
+    changed[changed.byteLength - 1] = 0;
+    await writeFile(path(), changed);
+    expect(await store.check(KEY, sha256(data))).toEqual({ state: 'damaged' });
+
+    await writeFile(path(), data.subarray(1));
+    expect(await store.check(KEY, sha256(data))).toEqual({ state: 'damaged' });
+  });
+
+  it('calls one that is missing or cannot be read away', async () => {
+    await store.delete(KEY);
+    expect(await store.check(KEY, sha256(data))).toMatchObject({ state: 'away' });
+
+    await mkdir(path());
+    expect(await store.check(KEY, sha256(data))).toMatchObject({ state: 'away' });
+  });
+
+  it('stops when it is told to', async () => {
+    const stop = AbortSignal.abort(new Error('stopping'));
+    await expect(store.check(KEY, sha256(data), stop)).rejects.toThrow('stopping');
+  });
+});
+
 describe('invalid keys', () => {
   const invalid = [
     '',

@@ -1,30 +1,22 @@
 import type { Channel } from '../../records/channels/queries.ts';
+import { usable } from '../../records/media/original.ts';
 import { toDoc } from '../../records/posts/doc.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
-import { choiceFor } from './content/choice.ts';
+import type { Content, Contents, Cover, PickedImage } from './content/contents.ts';
 import {
-  type Content,
-  type Contents,
-  type Cover,
-  effective,
-  type PickedImage,
-} from './content/contents.ts';
-import { isPlainDoc } from './content/plain-doc.ts';
-import type { VideoEntry, VideoRegistry } from './media/use-video.ts';
+  type ChannelRefusal,
+  type ContentRefusal,
+  channelProblem,
+  contentProblem,
+  isKnown,
+  type KnownAsset,
+  repeatsChannel,
+} from './content/problem.ts';
+import { readyVideo, type VideoEntry, type VideoRegistry } from './media/use-video.ts';
 import { upcoming, type WhenStart } from './when/when.ts';
 
-export type Refusal =
-  | 'channel_unavailable'
-  | 'channel_twice'
-  | 'reply_media'
-  | 'mixed_media'
-  | 'many_videos'
-  | 'repeated_media'
-  | 'media_unavailable'
-  | 'item_order'
-  | 'publish_type'
-  | 'rich_content';
+export type Refusal = ContentRefusal | ChannelRefusal;
 
 export interface OpenedForm {
   readonly contents: Contents;
@@ -45,37 +37,6 @@ export type FromPost =
 type Item = Post['items'][number];
 type Media = Item['media'][number];
 type Assets = ReadonlyMap<string, MediaAsset>;
-type FileFacts = Pick<MediaAsset, 'bytes' | 'mime' | 'kind' | 'state'>;
-type Known = { readonly bytes: number; readonly mime: string };
-type KnownAsset = Omit<MediaAsset, 'playUrl'> & Known;
-
-function isKnown<T extends FileFacts>(asset: T | undefined): asset is T & Known {
-  if (asset === undefined || asset.bytes === null || asset.mime === null) return false;
-  return asset.kind === 'image' || asset.state === 'ready';
-}
-
-function itemsProblem([first, ...rest]: readonly Item[]): Refusal | null {
-  if (first?.role !== 'main') return 'item_order';
-  if (![first, ...rest].every((item) => isPlainDoc(item.doc))) return 'rich_content';
-  const last = rest.length - 1;
-  const misplaced = rest.some(
-    (item, index) => item.role === 'main' || (item.role === 'comment' && index !== last),
-  );
-  if (misplaced) return 'item_order';
-  return rest.some((item) => item.media.length > 0) ? 'reply_media' : null;
-}
-
-function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
-  const ids = media.map((entry) => entry.mediaId);
-  if (new Set(ids).size !== ids.length) return 'repeated_media';
-  const found = ids.map((id) => assets.get(id));
-  if (!found.every(isKnown)) return 'media_unavailable';
-  const covers = media.flatMap(({ cover }) => (cover ? [assets.get(cover.mediaId)] : []));
-  if (!covers.every(isKnown)) return 'media_unavailable';
-  const videos = found.filter((asset) => asset.kind === 'video').length;
-  if (videos > 1) return 'many_videos';
-  return videos === 1 && found.length > 1 ? 'mixed_media' : null;
-}
 
 function toImage(
   { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
@@ -88,11 +49,12 @@ function toImage(
     thumb: asset.previewUrl,
     altText: altText ?? '',
     aiGenerated: asset.aiGenerated,
+    damaged: asset.original === 'damaged',
   };
 }
 
 export function libraryImage(asset: Omit<MediaAsset, 'playUrl'>): PickedImage | null {
-  if (asset.kind !== 'image' || asset.original !== 'stored' || !isKnown(asset)) return null;
+  if (asset.kind !== 'image' || !usable(asset.original) || !isKnown(asset)) return null;
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 
@@ -108,7 +70,7 @@ function toLaterPart({ doc, delayMinutes }: Item) {
 
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
   const [main] = items;
-  const problem = itemsProblem(items) ?? mediaProblem(main?.media ?? [], assets);
+  const problem = contentProblem(items, assets);
   if (problem !== null || main === undefined) return problem ?? 'item_order';
   const known = main.media.flatMap((media) => {
     const asset = assets.get(media.mediaId);
@@ -155,20 +117,11 @@ function sentDestinations({ destinations }: Post) {
 function destinationProblem(
   post: Post,
   channels: readonly Channel[],
-  contents: Contents,
+  assets: Assets,
 ): Refusal | null {
-  const accounts = post.destinations.map((destination) => destination.accountId);
-  if (new Set(accounts).size !== accounts.length) return 'channel_twice';
-  for (const { accountId, publishType } of sentDestinations(post)) {
-    const channel = channels.find((candidate) => candidate.id === accountId);
-    if (channel === undefined) return 'channel_unavailable';
-    const { images, video } = effective(contents, accountId);
-    const media = { images: images.map((image) => image.facts), video: video !== null };
-    const choice = choiceFor(channel, media);
-    if (choice.kind !== 'ok') return 'channel_unavailable';
-    if (choice.publishType !== publishType) return 'publish_type';
-  }
-  return null;
+  if (repeatsChannel(post)) return 'channel_twice';
+  const problems = sentDestinations(post).map((d) => channelProblem(post, d, channels, assets));
+  return problems.find((problem) => problem !== null) ?? null;
 }
 
 function toVideos(assets: Assets, contents: Contents): VideoRegistry {
@@ -176,14 +129,12 @@ function toVideos(assets: Assets, contents: Contents): VideoRegistry {
   for (const { video } of [contents.base, ...contents.customized.values()]) {
     const asset = video === null ? undefined : assets.get(video.id);
     if (asset === undefined) continue;
-    const { previewUrl: poster, ...facts } = asset;
     entries.set(asset.id, {
       file: null,
       url: null,
-      poster,
       aiGenerated: asset.aiGenerated,
       aiFailed: false,
-      phase: { kind: 'ready', asset: facts },
+      ...readyVideo(asset),
       replaces: null,
     });
   }
@@ -207,7 +158,7 @@ function startWhen(post: Post): WhenStart {
 export function fromPost(post: Post, assets: Assets, channels: readonly Channel[]): FromPost {
   const contents = toContents(post, assets);
   if (typeof contents === 'string') return { ok: false, reason: contents };
-  const problem = destinationProblem(post, channels, contents);
+  const problem = destinationProblem(post, channels, assets);
   if (problem !== null) return { ok: false, reason: problem };
   const accounts = post.destinations.map((destination) => destination.accountId);
   const sent = new Set(sentDestinations(post).map((destination) => destination.accountId));

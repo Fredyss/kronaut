@@ -3,13 +3,12 @@ import { type Doc, textToParagraphs } from '../../../records/posts/doc.ts';
 import {
   type Contents,
   customize,
-  distinctImages,
   EMPTY_CONTENTS,
   editContent,
   editImages,
   effective,
   type PickedImage,
-  replaceVideo,
+  replaceMedia,
   reset,
 } from './contents.ts';
 
@@ -19,7 +18,7 @@ function doc(text: string): Doc {
 
 function image(id: string, altText = ''): PickedImage {
   const file = new File([id], `${id}.jpg`, { type: 'image/jpeg' });
-  return { id, file, facts: file, thumb: null, altText, aiGenerated: false };
+  return { id, file, facts: file, thumb: null, altText, aiGenerated: false, damaged: false };
 }
 
 const BASE: Contents = {
@@ -86,7 +85,7 @@ describe('contents', () => {
       'acct_ig',
       (content) => ({ ...content, video: { id: 'v1', altText: '', cover: moment } }),
     );
-    const next = replaceVideo(contents, 'v1', 'v2');
+    const next = replaceMedia(contents, 'v1', 'v2');
     expect(next.base.video).toEqual({ id: 'v2', altText: 'A cat', cover });
     expect(effective(next, 'acct_ig').video).toEqual({ id: 'v2', altText: '', cover: null });
   });
@@ -114,19 +113,5 @@ describe('contents', () => {
     );
     expect(next.base.images[0]?.thumb).toBe('data:image/jpeg;base64,AA==');
     expect(effective(next, 'acct_bsky').images[0]?.thumb).toBe('data:image/jpeg;base64,AA==');
-  });
-
-  it('collects distinct images across contents', () => {
-    const next = editContent(customize(BASE, 'acct_bsky'), 'acct_bsky', (c) => ({
-      ...c,
-      images: [...c.images, image('b')],
-    }));
-    const lists = [next.base.images, effective(next, 'acct_bsky').images];
-    expect(
-      distinctImages(lists).map(({ image: { id }, content, index }) => [id, content, index]),
-    ).toEqual([
-      ['a', 0, 0],
-      ['b', 1, 1],
-    ]);
   });
 });

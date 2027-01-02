@@ -17,6 +17,7 @@ import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { refuseHeld } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
+import { damagedOfPost } from './content.ts';
 import { authorizeSchedule } from './permission.ts';
 import { type KeptResend, RESEND_RULE, ResendField, refuseKeyAcknowledgement } from './resend.ts';
 import {
@@ -139,6 +140,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           workspaceId,
           locked,
           permission,
+          damaged: await damagedOfPost(trx, deps.store, { workspaceId, postId }),
           via: ctx.via,
           requestId: ctx.requestId,
           rescheduled: true,

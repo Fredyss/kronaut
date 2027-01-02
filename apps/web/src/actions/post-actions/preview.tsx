@@ -7,8 +7,9 @@ import { m } from '../../base/locale/i18n.ts';
 import { videoCoverUse } from '../../base/ui/video-cover.tsx';
 import type { PreviewTarget } from '../../composer/compose/preview/preview.tsx';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
+import { goneNote } from '../../records/media/original.ts';
 import { toDoc } from '../../records/posts/doc.ts';
-import { postMediaQuery } from '../../records/posts/post-media.ts';
+import { type MediaAsset, postMediaQuery } from '../../records/posts/post-media.ts';
 import { shownSignature } from '../../records/posts/post-signature.ts';
 import { type Post, postQuery } from '../../records/posts/queries.ts';
 
@@ -24,13 +25,21 @@ function mainItem(post: Post, variant: number | null): Item | undefined {
 interface Thumb {
   readonly url: string | null;
   readonly video: boolean;
+  readonly original: MediaAsset['original'];
 }
 
 function useThumbs(workspaceId: string, post: Post): ReadonlyMap<string, Thumb> {
   const client = useApiClient();
   const assets = useQuery(postMediaQuery(client, workspaceId, post)).data ?? [];
   return new Map(
-    assets.map((asset) => [asset.id, { url: asset.previewUrl, video: asset.kind === 'video' }]),
+    assets.map((asset) => [
+      asset.id,
+      {
+        url: asset.previewUrl,
+        video: asset.kind === 'video',
+        original: asset.original,
+      },
+    ]),
   );
 }
 
@@ -42,8 +51,9 @@ function coverOf(
 ): NonNullable<PreviewTarget['cover']> | null {
   if (!cover) return null;
   const postType = channel.postTypes.find(({ id }) => id === destination.publishType);
+  const picture = thumbs.get(cover.mediaId);
   return {
-    picture: { kind: 'image', url: thumbs.get(cover.mediaId)?.url ?? null },
+    picture: { kind: 'image', url: picture?.url ?? null, note: goneNote(picture?.original) },
     use: videoCoverUse(postType, destination.deliveryMode === 'reminder'),
   };
 }
@@ -65,15 +75,17 @@ function targetsOf(
         id: media.mediaId,
         thumb: thumbs.get(media.mediaId)?.url ?? null,
         altText: media.altText ?? '',
+        damaged: thumbs.get(media.mediaId)?.original === 'damaged',
       }));
-    const poster = video === undefined ? null : (thumbs.get(video.mediaId)?.url ?? null);
+    const clip = video === undefined ? undefined : thumbs.get(video.mediaId);
     return [
       {
         channel,
         doc: appendSignature(toDoc(item.doc), shownSignature(destination, channel)),
         images,
         video: null,
-        poster,
+        poster: clip?.url ?? null,
+        videoNote: goneNote(clip?.original),
         cover: video === undefined ? null : coverOf(video, destination, channel, thumbs),
         publishType: destination.publishType,
       },

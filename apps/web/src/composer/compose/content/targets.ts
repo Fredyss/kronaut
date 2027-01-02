@@ -2,6 +2,7 @@ import { appendSignature, toPlainText } from '@kronaut/compose/text';
 import { minutesText } from '../../../base/locale/minutes.ts';
 import { videoCoverUse } from '../../../base/ui/video-cover.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
+import { goneNote } from '../../../records/media/original.ts';
 import { type CoverChannels, pictureOf } from '../media/cover/cover-field.tsx';
 import type { PreviewTarget } from '../preview/preview.tsx';
 import type { PreviewReply } from '../preview/replies.tsx';
@@ -13,6 +14,10 @@ import type { ContentsState } from './use-contents.ts';
 function videoOf(state: ContentsState, channelId: string) {
   const { video } = effective(state.contents, channelId);
   return video === null ? undefined : state.videos.get(video.id);
+}
+
+function noteOf(entry: ReturnType<typeof videoOf>): string | null {
+  return entry?.phase.kind === 'ready' ? goneNote(entry.phase.asset.original) : null;
 }
 
 export function limitTargets(state: ContentsState): LimitTarget[] {
@@ -74,7 +79,11 @@ export function previewTargets(state: ContentsState, locale: string): PreviewTar
       .filter(({ item }) => postType !== undefined && takesItem(postType, item))
       .map((entry) => toReply(entry, locale));
     return [
-      { channel, doc, images, video, poster, cover, publishType: choice.publishType, replies },
+      {
+        ...{ channel, doc, images, video, poster, cover, replies },
+        videoNote: noteOf(entry),
+        publishType: choice.publishType,
+      },
     ];
   });
 }

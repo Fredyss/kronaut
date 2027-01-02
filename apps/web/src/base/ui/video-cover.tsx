@@ -26,7 +26,7 @@ export function videoCoverUse(postType: CoverRules | undefined, byHand: boolean)
 }
 
 export type VideoCoverPicture =
-  | { readonly kind: 'image'; readonly url: string | null }
+  | { readonly kind: 'image'; readonly url: string | null; readonly note?: string | null }
   | { readonly kind: 'moment'; readonly atMs: number; readonly source: string };
 
 interface PictureProps {
@@ -44,7 +44,7 @@ export function VideoCoverImage({ picture, label, className }: PictureProps) {
   if (src === null || src === gone) {
     return (
       <p className={cn('grid place-items-center p-1 text-center text-muted-foreground', className)}>
-        {m.cover_unavailable()}
+        {(isMoment ? null : picture.note) ?? m.cover_unavailable()}
       </p>
     );
   }

@@ -25,6 +25,7 @@ import {
 import { announce } from '../../../steps/approvals/locked.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
+import { type DamagedMedia, damagedOfPost } from './content.ts';
 import type { Frozen } from './freeze.ts';
 import { RepeatInput } from './repeat.ts';
 import { ScheduleCommon } from './schedule.ts';
@@ -77,6 +78,7 @@ export interface RequestOpening {
   readonly schedule: { readonly scheduleLocal: string; readonly scheduleTz: string } | undefined;
   readonly note: string | undefined;
   readonly acknowledgedCodes?: readonly string[] | undefined;
+  readonly damaged: DamagedMedia;
 }
 
 type Requester = AuditSource & Pick<RequestContext, 'now'>;
@@ -154,6 +156,7 @@ export async function openApprovalRequest(
     workspaceId,
     locked,
     body: { acknowledgedCodes: opening.acknowledgedCodes },
+    damaged: opening.damaged,
     reason: 'submit' as const,
   };
   const frozen = await freezeTargets(trx, scope, version, targets);
@@ -197,6 +200,7 @@ export function approvalRequestRoutes(deps: PostRouteDeps): BoundRoute[] {
           schedule: body.schedule,
           note: body.note,
           acknowledgedCodes: body.acknowledgedCodes,
+          damaged: await damagedOfPost(trx, deps.store, { workspaceId, postId }),
         });
         if (body.repeat !== undefined && body.schedule !== undefined) {
           await startSeries(trx, ctx, {

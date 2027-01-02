@@ -7,6 +7,7 @@ export type MediaErrorCode = Extract<
   | 'forbidden'
   | 'invalid_request'
   | 'media_cleared'
+  | 'media_damaged'
   | 'media_in_use'
   | 'not_found'
   | 'payload_too_large'

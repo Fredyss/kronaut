@@ -11,6 +11,7 @@ import {
   isStalePick,
   MarkedImageError,
   PastTimeError,
+  RepeatedImageError,
   type SubmitError,
   type SubmitStep,
   type SubmitTarget,
@@ -23,15 +24,29 @@ function variantIndex(path: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+const MOMENT_PATH = /\.cover\.atMs$/;
+const FILE_GONE: ReadonlySet<string> = new Set(['media_cleared', 'media_damaged']);
+
+function detailMessage({ path, code }: { readonly path: string; readonly code: string }): string {
+  if (isStalePick({ path, code })) return composeText.compose_issue_group_changed();
+  // A moment needs the file even for a draft, so adding the video again isn't the only way out.
+  if (MOMENT_PATH.test(path) && FILE_GONE.has(code)) return composeText.compose_issue_moment_gone();
+  return issueMessage(code);
+}
+
 type ChannelName = (target: SubmitTarget | undefined) => string | null;
 
-function uploadLine({ image }: SubmitError, channel: string | null): string {
+function uploadLine({ image, cause }: SubmitError, channel: string | null): string {
   if (image?.cover === true) {
     return channel === null
       ? composeText.compose_error_cover_upload()
       : composeText.compose_error_cover_upload_channel({ channel });
   }
   const position = (image?.index ?? 0) + 1;
+  if (cause instanceof RepeatedImageError) {
+    const message = composeText.compose_error_image_twice({ position, first: cause.first + 1 });
+    return channel === null ? message : m.compose_issue_on_channel({ channel, message });
+  }
   return channel === null
     ? composeText.compose_error_upload({ position })
     : composeText.compose_error_upload_channel({ position, channel });
@@ -86,14 +101,15 @@ function postChanged(error: SubmitError, code: string | null): boolean {
 
 // What the headline leaves out: why an upload failed, and that the tags can't be saved before the next sign-in.
 function reasonOf(error: SubmitError): string | null {
-  if (tagHeadline(error.step) !== null && isUnauthenticated(error.cause)) {
+  const { cause } = error;
+  if (tagHeadline(error.step) !== null && isUnauthenticated(cause))
     return m.login_session_expired();
-  }
-  if (error.step !== 'upload' || error.cause instanceof MarkedImageError) return null;
-  const status = errorStatus(error.cause);
+  if (error.step !== 'upload') return null;
+  if (cause instanceof MarkedImageError || cause instanceof RepeatedImageError) return null;
+  const status = errorStatus(cause);
   if (status === 415) return issueMessage('mime_unsupported');
   if (status === 413) return issueMessage('file_too_large');
-  return causeMessage(error.cause);
+  return causeMessage(cause);
 }
 
 export function Failure({
@@ -138,9 +154,7 @@ export function Failure({
         <ul className="list-disc pl-5">
           {details.map((detail) => {
             const channel = channelName(detail.path);
-            const message = isStalePick(detail)
-              ? composeText.compose_issue_group_changed()
-              : issueMessage(detail.code);
+            const message = detailMessage(detail);
             return (
               <li key={`${detail.path}|${detail.code}`}>
                 {channel === null ? message : m.compose_issue_on_channel({ channel, message })}

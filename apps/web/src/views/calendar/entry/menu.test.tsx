@@ -81,7 +81,7 @@ describe('the post menu while the page scrolls', () => {
 });
 
 describe('the post menu of a video', () => {
-  const published = (original: 'stored' | 'cleared') =>
+  const published = (original: 'stored' | 'cleared' | 'damaged') =>
     ({
       id: 'post_1',
       thumbnail: { kind: 'video', original },
@@ -91,16 +91,19 @@ describe('the post menu of a video', () => {
       ],
     }) as unknown as PostSummary;
 
-  it('leads to the network once the file was deleted after publishing', async () => {
-    await openMenu(published('cleared'));
-    const links = screen.getAllByRole('menuitem', { name: /^View on/ });
-    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['View on Instagram', 'https://www.instagram.com/reel/1/'],
-    ]);
-    links[0]?.addEventListener('click', (event) => event.preventDefault());
-    fireEvent.click(links[0] as HTMLElement);
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
+  it.each(['cleared', 'damaged'] as const)(
+    'leads to the network once it is %s',
+    async (original) => {
+      await openMenu(published(original));
+      const links = screen.getAllByRole('menuitem', { name: /^View on/ });
+      expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['View on Instagram', 'https://www.instagram.com/reel/1/'],
+      ]);
+      links[0]?.addEventListener('click', (event) => event.preventDefault());
+      fireEvent.click(links[0] as HTMLElement);
+      expect(screen.queryByRole('menu')).toBeNull();
+    },
+  );
 
   it('has no such link while the file is there', async () => {
     await openMenu(published('stored'));

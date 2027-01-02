@@ -34,6 +34,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Cover_AiInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
+/** @typedef {{}} Compose_Cover_DamagedInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
 /** @typedef {{}} Compose_Cover_LibraryInputs */
 /** @typedef {{}} Compose_Cover_Library_EmptyInputs */
@@ -47,6 +48,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Cover_Moment_WaitInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
 /** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{}} Compose_Cover_ReplacedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
 /** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
@@ -70,6 +72,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -81,13 +84,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
 /** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
+/** @typedef {{}} Compose_Image_ReplacedInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Images_HintInputs */
@@ -97,6 +103,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_InsertInputs */
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
+/** @typedef {{}} Compose_Issue_Moment_GoneInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
@@ -158,6 +165,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_Cleared_MomentInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
+/** @typedef {{}} Compose_Video_Damaged_MomentInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -693,6 +703,21 @@ export const compose_cover_chosen = /** @type {((inputs?: Compose_Cover_ChosenIn
 /**
 * | output |
 * | --- |
+* | "The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, add the image again, choose ano..." |
+*
+* @param {Compose_Cover_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_damaged = /** @type {((inputs?: Compose_Cover_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_damaged(inputs)
+	if (locale === "cs") return __cs.compose_cover_damaged(inputs)
+	return __en.compose_cover_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The picture people see before they play the video. Without one, the network picks it." |
 *
 * @param {Compose_Cover_HintInputs} inputs
@@ -884,6 +909,21 @@ export const compose_cover_remove = /** @type {((inputs?: Compose_Cover_RemoveIn
 	if (locale === "sk") return __sk.compose_cover_remove(inputs)
 	if (locale === "cs") return __cs.compose_cover_remove(inputs)
 	return __en.compose_cover_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, add the image again." |
+*
+* @param {Compose_Cover_ReplacedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_replaced = /** @type {((inputs?: Compose_Cover_ReplacedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_ReplacedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_replaced(inputs)
+	if (locale === "cs") return __cs.compose_cover_replaced(inputs)
+	return __en.compose_cover_replaced(inputs)
 });
 /**
 * | output |
@@ -1233,6 +1273,21 @@ export const compose_error_fix = /** @type {((inputs?: Compose_Error_FixInputs, 
 /**
 * | output |
 * | --- |
+* | "Image {position} is the same file as image {first}. Remove one of them or add another file." |
+*
+* @param {Compose_Error_Image_TwiceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_image_twice = /** @type {((inputs: Compose_Error_Image_TwiceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Image_TwiceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_image_twice(inputs)
+	if (locale === "cs") return __cs.compose_error_image_twice(inputs)
+	return __en.compose_error_image_twice(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Pick at least one channel." |
 *
 * @param {Compose_Error_No_ChannelInputs} inputs
@@ -1398,6 +1453,21 @@ export const compose_groups = /** @type {((inputs?: Compose_GroupsInputs, option
 /**
 * | output |
 * | --- |
+* | "Add the image again" |
+*
+* @param {Compose_Image_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_again = /** @type {((inputs?: Compose_Image_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_again(inputs)
+	if (locale === "cs") return __cs.compose_image_again(inputs)
+	return __en.compose_image_again(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "AI-generated" |
 *
 * @param {Compose_Image_AiInputs} inputs
@@ -1424,6 +1494,21 @@ export const compose_image_bad_type = /** @type {((inputs: Compose_Image_Bad_Typ
 	if (locale === "sk") return __sk.compose_image_bad_type(inputs)
 	if (locale === "cs") return __cs.compose_image_bad_type(inputs)
 	return __en.compose_image_bad_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this image is damaged or missing. You can save the draft as it is. To publish it, add the image again. The same file puts it back in every..." |
+*
+* @param {Compose_Image_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_damaged = /** @type {((inputs?: Compose_Image_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_damaged(inputs)
+	if (locale === "cs") return __cs.compose_image_damaged(inputs)
+	return __en.compose_image_damaged(inputs)
 });
 /**
 * | output |
@@ -1499,6 +1584,21 @@ export const compose_image_position = /** @type {((inputs: Compose_Image_Positio
 	if (locale === "sk") return __sk.compose_image_position(inputs)
 	if (locale === "cs") return __cs.compose_image_position(inputs)
 	return __en.compose_image_position(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This file takes the place of the damaged one in the whole post. If it's the wrong file or it can't be uploaded, add the image again." |
+*
+* @param {Compose_Image_ReplacedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_replaced = /** @type {((inputs?: Compose_Image_ReplacedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_ReplacedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_replaced(inputs)
+	if (locale === "cs") return __cs.compose_image_replaced(inputs)
+	return __en.compose_image_replaced(inputs)
 });
 /**
 * | output |
@@ -1636,6 +1736,21 @@ export const compose_issue_group_changed = /** @type {((inputs?: Compose_Issue_G
 	if (locale === "sk") return __sk.compose_issue_group_changed(inputs)
 	if (locale === "cs") return __cs.compose_issue_group_changed(inputs)
 	return __en.compose_issue_group_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image, or add the video again an..." |
+*
+* @param {Compose_Issue_Moment_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_issue_moment_gone = /** @type {((inputs?: Compose_Issue_Moment_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Issue_Moment_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_issue_moment_gone(inputs)
+	if (locale === "cs") return __cs.compose_issue_moment_gone(inputs)
+	return __en.compose_issue_moment_gone(inputs)
 });
 /**
 * | output |
@@ -2552,6 +2667,51 @@ export const compose_video_cleared = /** @type {((inputs?: Compose_Video_Cleared
 	if (locale === "sk") return __sk.compose_video_cleared(inputs)
 	if (locale === "cs") return __cs.compose_video_cleared(inputs)
 	return __en.compose_video_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file of this video was deleted after publishing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from ev..." |
+*
+* @param {Compose_Video_Cleared_MomentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_cleared_moment = /** @type {((inputs?: Compose_Video_Cleared_MomentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Cleared_MomentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_cleared_moment(inputs)
+	if (locale === "cs") return __cs.compose_video_cleared_moment(inputs)
+	return __en.compose_video_cleared_moment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this video is damaged or missing. You can save the draft as it is. To publish it, add the video again." |
+*
+* @param {Compose_Video_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_damaged = /** @type {((inputs?: Compose_Video_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_damaged(inputs)
+	if (locale === "cs") return __cs.compose_video_damaged(inputs)
+	return __en.compose_video_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this video is damaged or missing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from ev..." |
+*
+* @param {Compose_Video_Damaged_MomentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_damaged_moment = /** @type {((inputs?: Compose_Video_Damaged_MomentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Damaged_MomentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_damaged_moment(inputs)
+	if (locale === "cs") return __cs.compose_video_damaged_moment(inputs)
+	return __en.compose_video_damaged_moment(inputs)
 });
 /**
 * | output |

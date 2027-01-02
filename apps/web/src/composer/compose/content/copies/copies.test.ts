@@ -13,6 +13,7 @@ const IMAGE = {
   thumb: null,
   altText: '',
   aiGenerated: false,
+  damaged: false,
 };
 const SHARED: Content = {
   doc: doc('Shared'),

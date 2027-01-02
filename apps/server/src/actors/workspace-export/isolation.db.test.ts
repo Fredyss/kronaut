@@ -11,6 +11,7 @@ import {
   addMediaFile,
   type ExportsDb,
   putFile,
+  sha256,
   startExports,
   type Tenant,
 } from './testing/setup.ts';
@@ -35,10 +36,14 @@ let b: Side;
 
 async function side(label: string): Promise<Side> {
   const tenant = await exports.tenant(label);
-  const rows = await fillTenantTables(exports.owner, { label, workspaceId: tenant.workspaceId });
+  const logo = Buffer.from(`${label} logo ${randomBytes(48).toString('hex')}`);
+  const rows = await fillTenantTables(exports.owner, {
+    label,
+    workspaceId: tenant.workspaceId,
+    given: { brand_logos: { sha256: sha256(logo) } },
+  });
   const file = Buffer.from(`${label} file ${randomBytes(48).toString('hex')}`);
   const mediaId = await addMediaFile(exports, tenant.workspaceId, file);
-  const logo = Buffer.from(`${label} logo ${randomBytes(48).toString('hex')}`);
   await putFile(exports, String(rows.get('brand_logos')?.storage_key), logo);
   return { tenant, rows, file, mediaId, logo };
 }

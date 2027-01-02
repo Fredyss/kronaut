@@ -47,7 +47,7 @@ export function EntryCard({ wide = false, ...props }: CardProps) {
   const { entry, formats, channels } = props;
   const { post, at } = entry;
   const { thumbnail } = post;
-  const pictured = thumbnail != null;
+  const pictured = thumbnail?.url != null;
   const column = !wide;
   return (
     <EntryFrame

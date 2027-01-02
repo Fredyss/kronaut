@@ -12,7 +12,7 @@ import {
   nextState,
   type SendView,
 } from './next-state.ts';
-import type { Plan } from './plan.ts';
+import { MAX_ATTEMPTS, type Plan } from './plan.ts';
 
 const NOW = Temporal.Instant.from('2026-11-02T09:00:00Z');
 const HASH = Buffer.alloc(32, 1);
@@ -21,6 +21,7 @@ const SEND = '01900000-0000-7000-8000-00000000000a';
 const ATTEMPT = '01900000-0000-7000-8000-00000000000b';
 const EARLIER = '01900000-0000-7000-8000-00000000000c';
 const NOT_STARTED: Answered = { kind: 'not_started' };
+const NO_FILE = { code: 'media_damaged', message: null };
 const PENDING: Answered = { kind: 'pending', pollAfterMs: 1000 };
 
 const target: SendTarget = {
@@ -196,6 +197,22 @@ describe('what an answer adds while nothing went out', () => {
       { state: 'failed', errorCode: 'snapshot_invalid' },
     ],
     [
+      'a file has other bytes',
+      { kind: 'file', state: 'damaged' },
+      { state: 'failed', reason: 'media_damaged', outcome: 'retry_not_sent', lastError: NO_FILE },
+    ],
+    [
+      'a file is away',
+      { kind: 'file', state: 'away' },
+      { state: 'retry_wait', reason: 'transient_error', errorCode: 'media_damaged' },
+    ],
+    [
+      'a file is still away at the last attempt',
+      { kind: 'file', state: 'away' },
+      { state: 'failed', reason: 'media_damaged', outcome: 'retry_not_sent', lastError: NO_FILE },
+      { attemptCount: MAX_ATTEMPTS },
+    ],
+    [
       'the network still works on it',
       { kind: 'pending', pollAfterMs: 5000 },
       { state: 'retry_wait', reason: 'provider_processing' },
@@ -245,6 +262,8 @@ describe('an answer never outweighs the record (PUB-01)', () => {
     { kind: 'invalid', code: 'snapshot_invalid' },
     { kind: 'refused', reason: 'canceled' },
     { kind: 'refused', reason: 'running' },
+    { kind: 'file', state: 'damaged' },
+    { kind: 'file', state: 'away' },
   ];
 
   it('checks a send whose result is unknown, whatever was answered', () => {

@@ -4,9 +4,12 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
+import { detailCodes } from '../../base/api/errors.ts';
 import { sendKeyed, useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
+import { m } from '../../base/locale/i18n.ts';
+import { knownIssue } from '../../composer/compose/issues.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
-import { SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
+import { editableBy, SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
 import { BUSY } from '../../records/posts/poll-delay.ts';
 import {
   type Post,
@@ -172,7 +175,12 @@ function reschedule(
   );
 }
 
-function moveError(error: unknown): string {
+// Beside a channel that is live or has failed, a scheduled one can be moved, but the post has no "Edit".
+function moveIssue(code: string | undefined, editable: boolean): string | null {
+  return code === 'media_damaged' && !editable ? m.post_media_damaged() : knownIssue(code);
+}
+
+function moveError(error: unknown, editable: boolean): string {
   switch (postRefusal(error)) {
     case 'in_past':
       return calendarText.calendar_move_in_past();
@@ -187,11 +195,11 @@ function moveError(error: unknown): string {
     case 'conflict':
       return calendarText.calendar_move_unavailable();
     default:
-      return calendarText.calendar_move_failed();
+      return moveIssue(detailCodes(error)[0], editable) ?? calendarText.calendar_move_failed();
   }
 }
 
-export function useMove(workspaceId: string) {
+export function useMove(workspaceId: string, role: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -229,7 +237,7 @@ export function useMove(workspaceId: string) {
         }
       } catch (error) {
         for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
-        toast(moveError(error), 'destructive');
+        toast(moveError(error, editableBy(role, post)), 'destructive');
       } finally {
         setPending((current) => {
           const next = new Set(current);
@@ -240,7 +248,7 @@ export function useMove(workspaceId: string) {
         options.onSettled?.(result);
       }
     },
-    [client, keyFor, queryClient, workspaceId],
+    [client, keyFor, queryClient, role, workspaceId],
   );
 
   const undo = useCallback(

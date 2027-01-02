@@ -5,18 +5,21 @@ import { m } from '../../../../base/locale/i18n.ts';
 import { VideoCoverImage, type VideoCoverPicture } from '../../../../base/ui/video-cover.tsx';
 import { m as composeText } from '../../../../i18n/compose.ts';
 import type { Channel } from '../../../../records/channels/queries.ts';
-import type { Cover } from '../../content/contents.ts';
+import type { Cover, PickedImage } from '../../content/contents.ts';
+import { AgainButton } from '../again-button.tsx';
 import { IMAGE_TYPES } from '../media.ts';
 import { AiField } from '../media-fields.tsx';
 import type { VideoSlot } from '../use-media.ts';
-import { isCleared } from '../use-video.ts';
+import { goneFile } from '../use-video.ts';
 import { LibraryPicker } from './library-picker.tsx';
 import { MomentPicker } from './moment-picker.tsx';
 
 export type CoverChannels = Readonly<Record<'kronaut' | 'person' | 'nobody', readonly Channel[]>>;
 
 export function pictureOf(cover: Cover): VideoCoverPicture {
-  return cover.kind === 'moment' ? cover : { kind: 'image', url: cover.image.thumb };
+  if (cover.kind === 'moment') return cover;
+  const { thumb, damaged } = cover.image;
+  return { kind: 'image', url: thumb, note: damaged ? m.file_damaged() : null };
 }
 
 function ChannelNotes({ channels }: { readonly channels: CoverChannels }) {
@@ -40,6 +43,26 @@ function ChannelNotes({ channels }: { readonly channels: CoverChannels }) {
         <li key={note}>{note}</li>
       ))}
     </ul>
+  );
+}
+
+interface PutBackProps {
+  readonly image: PickedImage;
+  readonly disabled: boolean;
+  onReplace(file: File): void;
+}
+
+function PutBack({ image, disabled, onReplace }: PutBackProps) {
+  if (!image.damaged && image.replaced !== true) return null;
+  return (
+    <div className="flex flex-col items-start gap-2 text-sm">
+      {image.damaged ? (
+        <p>{composeText.compose_cover_damaged()}</p>
+      ) : (
+        <p role="status">{composeText.compose_cover_replaced()}</p>
+      )}
+      <AgainButton disabled={disabled} onReplace={onReplace} />
+    </div>
   );
 }
 
@@ -145,7 +168,7 @@ function OpenPanel({ panel, workspaceId, video, onClose }: OpenPanelProps) {
 export function CoverField({ workspaceId, video, channels, disabled }: CoverFieldProps) {
   const titleId = useId();
   const [panel, setPanel] = useState<Panel>(null);
-  const { cover, problem, pickFile, setAi, remove } = video.cover;
+  const { cover, problem, pickFile, putBack, setAi, remove } = video.cover;
   const openers: Openers = {
     moment: useRef<HTMLButtonElement>(null),
     library: useRef<HTMLButtonElement>(null),
@@ -167,6 +190,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
         ) : null}
         <ChannelNotes channels={channels} />
       </div>
+      {image === null ? null : <PutBack image={image} disabled={disabled} onReplace={putBack} />}
       {cover === null ? null : (
         <VideoCoverImage
           picture={pictureOf(cover)}
@@ -187,7 +211,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
         <Choices
           panel={panel}
           disabled={disabled}
-          moments={!isCleared(video.entry)}
+          moments={goneFile(video.entry) === null}
           openers={openers}
           onPanel={setPanel}
           onFile={(file) => {

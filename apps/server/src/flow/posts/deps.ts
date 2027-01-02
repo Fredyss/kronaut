@@ -1,4 +1,5 @@
 import type { TenantDb } from '@kronaut/db';
+import type { MediaStore } from '@kronaut/media';
 import type { IssueDetail } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
@@ -6,6 +7,7 @@ import type { OriginalState } from '../../records/original-availability/original
 
 export interface PostRouteDeps {
   readonly providers: ProviderRegistry;
+  readonly store: MediaStore;
 }
 
 export interface Moment {
@@ -13,7 +15,7 @@ export interface Moment {
   readonly atMs: number;
 }
 
-export type StillProblem = 'moment_unreadable' | 'moment_too_slow';
+export type StillProblem = 'moment_unreadable' | 'moment_too_slow' | 'media_damaged';
 
 export type SavedStill = { readonly id: string } | { readonly code: StillProblem };
 

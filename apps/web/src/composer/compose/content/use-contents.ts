@@ -4,9 +4,11 @@ import type { Doc } from '../../../records/posts/doc.ts';
 import type { OpenedForm } from '../from-post.ts';
 import { type FilePatch, useImages } from '../media/use-images.ts';
 import { useMedia } from '../media/use-media.ts';
+import { useReadAgain } from '../media/use-read-again.ts';
 import { useVideos, type VideosState } from '../media/use-video.ts';
 import { choiceFor, type MediaFacts } from './choice.ts';
 import {
+  allContents,
   type Content,
   type ContentKey,
   type Contents,
@@ -16,7 +18,7 @@ import {
   editImages,
   effective,
   type PickedImage,
-  replaceVideo,
+  replaceMedia,
   reset,
   startingWith,
 } from './contents.ts';
@@ -26,23 +28,37 @@ import { useSettings } from './use-settings.ts';
 import { useSignatures } from './use-signatures.ts';
 
 function videoIds(contents: Contents): string[] {
-  const all: Content[] = [contents.base, ...contents.customized.values()];
+  const all = allContents(contents);
   return [...new Set(all.flatMap((content) => (content.video === null ? [] : [content.video.id])))];
+}
+
+function savedOf({ base, customized }: Contents, channels: readonly Channel[]): Content[] {
+  return [base, ...channels.flatMap(({ id }) => customized.get(id) ?? [])];
 }
 
 type Edit = (change: (content: Content) => Content) => void;
 
 interface Shown {
-  readonly channelId: string | null;
+  readonly target: ContentKey;
   readonly content: Content;
+  readonly saved: readonly Content[];
+}
+
+interface ContentsChange {
+  readonly edit: Edit;
+  readonly setContents: Dispatch<SetStateAction<Contents>>;
+  readonly copies: Pick<ReturnType<typeof useSeenBases>, 'replace'>;
 }
 
 function useContentMedia(
-  { channelId, content }: Shown,
-  edit: Edit,
-  setContents: Dispatch<SetStateAction<Contents>>,
+  { target, content, saved }: Shown,
+  { edit, setContents, copies }: ContentsChange,
   videos: VideosState,
 ) {
+  const replace = (id: string, by: string) => {
+    copies.replace(id, by);
+    setContents((current) => replaceMedia(current, id, by));
+  };
   const patchFile = (id: string, patch: FilePatch) =>
     setContents((current) =>
       editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
@@ -51,17 +67,20 @@ function useContentMedia(
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
     patchFile,
+    replace,
   });
   return useMedia({
-    channelId,
+    channelId: target,
     images,
     video: content.video,
+    hasMoment: (id) =>
+      saved.some(({ video }) => video?.id === id && video.cover?.kind === 'moment'),
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
     editVideo: (patch) =>
       edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, ...patch } })),
     patchFile,
-    replaceVideo: (id, by) => setContents((current) => replaceVideo(current, id, by)),
+    replaceVideo: replace,
   });
 }
 
@@ -85,10 +104,9 @@ export function useContents(
     return { images: content.images.map((image) => image.facts), video: content.video !== null };
   };
   const choiceOf = (channel: Channel) => choiceFor(channel, mediaFor(channel.id));
+  const fits = (channel: Channel) => choiceOf(channel).kind === 'ok';
   const tabs = list.filter(
-    (channel) =>
-      selected.has(channel.id) &&
-      (choiceOf(channel).kind === 'ok' || contents.customized.has(channel.id)),
+    (channel) => selected.has(channel.id) && (fits(channel) || contents.customized.has(channel.id)),
   );
   const signatures = useSignatures(seed);
   const settings = useSettings(seed);
@@ -104,7 +122,8 @@ export function useContents(
     setContents((current) => editContent(current, target, change));
   };
 
-  const media = useContentMedia({ channelId: target, content }, edit, setContents, videos);
+  const saved = savedOf(contents, tabs.filter(fits));
+  const media = useContentMedia({ target, content, saved }, { edit, setContents, copies }, videos);
   const scope = list.filter((channel) =>
     target === null ? selected.has(channel.id) : channel.id === target,
   );
@@ -131,6 +150,7 @@ export function useContents(
     },
     reset: (channelId: string) => setContents((current) => reset(current, channelId)),
     media,
+    readAgain: useReadAgain(workspaceId, { contents, setContents, videos }),
     behind: tabs.filter(copies.behind),
     items: itemsState(content, edit, support),
     videos: videos.entries,
@@ -139,7 +159,7 @@ export function useContents(
     byHand: (channel: Channel) => channel.manualOnly || seed?.byHand.has(channel.id) === true,
     unusable: list
       .filter(({ id }) => selected.has(id) && keeps(id))
-      .filter((channel) => choiceOf(channel).kind !== 'ok')
+      .filter((channel) => !fits(channel))
       .map(({ id }) => id),
   };
 }

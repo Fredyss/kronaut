@@ -10,9 +10,13 @@ import { unprocessable } from '../../../base/http/issues.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { createTurns } from '../../../base/http/turns.ts';
 import type { Moment, SavedStill, StillProblem, Stills } from '../../../flow/posts/deps.ts';
+import {
+  lockStorageKeys,
+  removeIfUnreferenced,
+} from '../../../records/original-availability/key-lock.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
+import { checkOriginals, MARKED } from '../../../records/original-availability/stored-files.ts';
 import { drawnImage, ingestImage, type PreparedImage } from '../ingest.ts';
-import { lockStorageKeys, removeIfUnreferenced } from '../key-lock.ts';
 import { recorderOf } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 
@@ -30,6 +34,7 @@ interface Video {
   readonly storage_key: string;
   readonly original_name: string | null;
   readonly duration_ms: number | null;
+  readonly marked: boolean;
 }
 
 async function readyVideos(
@@ -39,7 +44,7 @@ async function readyVideos(
 ): Promise<Map<string, Video>> {
   const rows = await trx
     .selectFrom('media_assets')
-    .select(['id', 'storage_key', 'original_name', 'duration_ms', ...ORIGINAL_COLUMNS])
+    .select(['id', 'storage_key', 'original_name', 'duration_ms', ...ORIGINAL_COLUMNS, MARKED])
     .where('workspace_id', '=', workspaceId)
     .where(
       'id',
@@ -90,23 +95,42 @@ export interface StillsDeps {
   readonly allMs?: number;
 }
 
+// Reads a video once, however many moments of it are asked for.
+function damagedVideos({ db, store }: StillsDeps, { logger }: RequestContext, workspaceId: string) {
+  const states = new Map<string, Promise<boolean>>();
+  return ({ id }: Video): Promise<boolean> => {
+    const media = { workspaceId, mediaIds: [id] };
+    const state =
+      states.get(id) ??
+      checkOriginals({ db, store, logger }, media).then((found) => found !== 'good');
+    states.set(id, state);
+    return state;
+  };
+}
+
 interface Taking {
   readonly asked: ReadonlyMap<string, Moment>;
   readonly videos: ReadonlyMap<string, Video>;
   readonly deadline: number;
   readonly pictures: Map<string, Taken>;
+  readonly isDamaged: (video: Video) => Promise<boolean>;
 }
 
 async function takeAll(
   deps: StillsDeps,
   ctx: RequestContext,
-  { asked, videos, deadline, pictures }: Taking,
+  { asked, videos, deadline, pictures, isDamaged }: Taking,
 ) {
   for (const [key, { videoId, atMs }] of asked) {
     const video = videos.get(videoId);
     // The draft's own checks name what is wrong with the video or the time.
     if (video?.duration_ms == null || atMs > video.duration_ms) continue;
-    pictures.set(key, await pictureOf(deps, ctx, { video, atMs, deadline }));
+    const taken =
+      video.marked && (await isDamaged(video))
+        ? 'media_damaged'
+        : await pictureOf(deps, ctx, { video, atMs, deadline });
+    const damaged = taken === 'moment_unreadable' && (await isDamaged(video));
+    pictures.set(key, damaged ? 'media_damaged' : taken);
   }
 }
 
@@ -193,7 +217,8 @@ export function createStills(deps: StillsDeps): Stills {
         await taking(workspaceId, async () => {
           const deadline = performance.now() + (deps.allMs ?? ALL_PICTURES_MS);
           const videos = await ctx.tenant((trx) => readyVideos(trx, workspaceId, moments), 'read');
-          await takeAll(deps, ctx, { asked, videos, deadline, pictures });
+          const isDamaged = damagedVideos(deps, ctx, workspaceId);
+          await takeAll(deps, ctx, { asked, videos, deadline, pictures, isDamaged });
         });
       }
       const keys = [...pictures.values()].flatMap((picture) =>

@@ -1,9 +1,12 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { decodePublicId, encodePublicId, type PostTypeSpec } from '@kronaut/core';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import type { Hono } from 'hono';
@@ -95,6 +98,7 @@ export let owner: Database;
 export let db: Database;
 export let app: Hono;
 export let broker: BrokerClient;
+export let store: MediaStore;
 export let brokerDb: Database;
 export let workspaceId: string;
 export let ownerId: string;
@@ -151,17 +155,17 @@ export async function insertAccount(
 }
 
 export async function insertMedia(state: 'ready' | 'processing'): Promise<string> {
+  const ready = state === 'ready';
+  const bytes = randomBytes(10);
+  const sha256 = createHash('sha256').update(bytes).digest();
+  const key = randomBytes(32).toString('hex');
+  if (ready) await store.put(key, bytes, sha256);
   return await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, async (trx) => {
     const { id } = await trx
       .insertInto('media_assets')
       .values({
-        workspace_id: workspaceId,
-        kind: 'image',
-        state,
-        storage_key: randomBytes(32).toString('hex'),
-        sha256: state === 'ready' ? randomBytes(32) : null,
-        mime: state === 'ready' ? 'image/png' : null,
-        bytes: state === 'ready' ? '10' : null,
+        ...{ workspace_id: workspaceId, kind: 'image', state, storage_key: key },
+        ...(ready ? { sha256, mime: 'image/png', bytes: String(bytes.byteLength) } : {}),
       })
       .returning('id')
       .executeTakeFirstOrThrow();
@@ -215,6 +219,7 @@ export async function startPosts(
   const operator = createDatabase({ connectionString: test.operatorUrl });
   await installJobQueue(test.ownerUrl, owner);
   keyring = createKeyring(new Map([[1, randomBytes(32)]]));
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`));
   fake = fakeProvider();
   providers = createProviderRegistry(
     [
@@ -239,6 +244,7 @@ export async function startPosts(
     brokerDb,
     keyring,
     providers,
+    store,
     logger,
     clock,
     cronTasks: cronTasks(true),
@@ -338,6 +344,7 @@ export function publishing(overrides: Partial<PublishDeps> = {}): PublishDeps {
     broker,
     providers,
     media: { signedUrl: () => Promise.reject(new Error('no media in these tests')) },
+    store,
     logger: pino({ level: 'silent' }),
     workerId: 'posts-test',
     ...overrides,

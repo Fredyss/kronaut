@@ -897,7 +897,7 @@ export const approvalsWithdraw = <ThrowOnError extends boolean = true>(options: 
 /**
  * Make a brand image
  *
- * Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.
+ * Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. A photo or logo whose stored file is missing or damaged is 422 photo_damaged or logo_damaged. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.
  */
 export const brandImagesMake = <ThrowOnError extends boolean = true>(options: Options<BrandImagesMakeData, ThrowOnError>): RequestResult<BrandImagesMakeResponses, BrandImagesMakeErrors, ThrowOnError> => (options.client ?? client).post<BrandImagesMakeResponses, BrandImagesMakeErrors, ThrowOnError>({
     security: [{
@@ -1861,7 +1861,7 @@ export const mediaVideoComplete = <ThrowOnError extends boolean = true>(options:
 /**
  * Get a download link for a media asset
  *
- * A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, and with 409 `conflict` until the upload is converted.
+ * A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, with 409 `media_damaged` while it is missing or damaged, and with 409 `conflict` until the upload is converted.
  */
 export const mediaDownload = <ThrowOnError extends boolean = true>(options: Options<MediaDownloadData, ThrowOnError>): RequestResult<MediaDownloadResponses, MediaDownloadErrors, ThrowOnError> => (options.client ?? client).get<MediaDownloadResponses, MediaDownloadErrors, ThrowOnError>({
     security: [{
@@ -2047,7 +2047,7 @@ export const postsImportCheck = <ThrowOnError extends boolean = true>(options: O
 /**
  * List posts
  *
- * Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a destination that is live or not canceled on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.
+ * Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a destination that is live or not canceled on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes, and is null when there is no picture because the file is damaged or missing.
  */
 export const postsList = <ThrowOnError extends boolean = true>(options: Options<PostsListData, ThrowOnError>): RequestResult<PostsListResponses, PostsListErrors, ThrowOnError> => (options.client ?? client).get<PostsListResponses, PostsListErrors, ThrowOnError>({
     security: [{
@@ -2338,7 +2338,7 @@ export const evergreenGet = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Add a post to the evergreen pool
  *
- * Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing.
+ * Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing, and with `media_damaged` while a file of the post is missing or damaged.
  */
 export const evergreenMark = <ThrowOnError extends boolean = true>(options: Options<EvergreenMarkData, ThrowOnError>): RequestResult<EvergreenMarkResponses, EvergreenMarkErrors, ThrowOnError> => (options.client ?? client).put<EvergreenMarkResponses, EvergreenMarkErrors, ThrowOnError>({
     security: [{
@@ -2368,7 +2368,7 @@ export const analyticsPostMetrics = <ThrowOnError extends boolean = true>(option
 /**
  * Check a post's draft destinations without freezing them
  *
- * Runs the preflight that requesting approval and scheduling run, on every draft destination, and writes nothing. issues has the paths and codes of a 422 preflight_failed; empty means the draft passes. Each destination shows its text as it would be sent, with the channel's signature and before links are shortened. When a destination's provider is unavailable or its settings are invalid, only those issues come back and destinations is empty. 409 when the post has no draft destination.
+ * Runs the preflight that requesting approval and scheduling run, on every draft destination, and changes nothing in the post. issues has the paths and codes of a 422 preflight_failed; empty means the draft passes. Each destination shows its text as it would be sent, with the channel's signature and before links are shortened. When a destination's provider is unavailable or its settings are invalid, only those issues come back and destinations is empty. 409 when the post has no draft destination.
  */
 export const postsPreflight = <ThrowOnError extends boolean = true>(options: Options<PostsPreflightData, ThrowOnError>): RequestResult<PostsPreflightResponses, PostsPreflightErrors, ThrowOnError> => (options.client ?? client).get<PostsPreflightResponses, PostsPreflightErrors, ThrowOnError>({
     security: [{

@@ -27,6 +27,7 @@ Kronaut encodes each image anew, which removes its metadata, and lowers the qual
 - **Cover of a video:** the picture people see before they play it. Choose a moment of the video, upload an image or take one from the library. Instagram shows it; the other networks get the video without it, and the composer names them. Instagram takes a JPEG up to 8 MB and shows its middle part, tall for the Reels tab and square for the feed; the preview shows both. If you publish the post by hand, set the cover in the network too. The cover is approved with the text, so changing it needs a new approval.
 - **AI label:** mark media made with AI. Kronaut passes the mark to the networks that have such a label. When an agent uploads or labels a file, only the label stays: nobody can remove it.
 - **Download:** each image and video has a **Download** button on the post's page and in the media library. You get the file as Kronaut publishes it. If you upload that file again, Kronaut recognizes it and doesn't store it twice.
+- **Damaged file:** before Kronaut publishes a file, it checks that it is still the one it stored. A damaged or missing file is never published: the post ends as failed and says why. Add the same file again, and it is back in every post that uses it.
 
 ## Threads and first comments
 

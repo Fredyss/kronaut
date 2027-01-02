@@ -1,13 +1,14 @@
 import { defineRoute } from '@kronaut/contract';
+import type { Database } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import * as z from 'zod';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { createTurns } from '../../../base/http/turns.ts';
 import { MediaAssetSchema } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { ImageBody, NoteSchema, PreviewBody, PreviewSchema } from './dto.ts';
-import { gather } from './gather.ts';
+import { type Asked, gather, requestOf } from './gather.ts';
 import { readNote } from './note.ts';
 import { draw } from './problems.ts';
 import { saveImage } from './save.ts';
@@ -32,7 +33,7 @@ const imageMakeRoute = defineRoute({
   idempotency: true,
   summary: 'Make a brand image',
   description:
-    "Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.",
+    "Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. A photo or logo whose stored file is missing or damaged is 422 photo_damaged or logo_damaged. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.",
   tags: ['brand-images'],
 });
 
@@ -66,17 +67,24 @@ const imageNoteRoute = defineRoute({
   tags: ['brand-images'],
 });
 
-export function brandImageRoutes({ store }: { readonly store: MediaStore }): BoundRoute[] {
+export interface BrandImageDeps {
+  readonly db: Database;
+  readonly store: MediaStore;
+}
+
+export function brandImageRoutes({ db, store }: BrandImageDeps): BoundRoute[] {
+  const prepare = async (ctx: RequestContext, asked: Asked) => {
+    const gathered = await ctx.tenant((trx) => gather(trx, asked), 'read');
+    const request = await requestOf({ db, store, logger: ctx.logger }, gathered);
+    return { gathered, request };
+  };
   return [
     bindRoute(imageMakeRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('media:write', { workspaceId });
       const made = await making(workspaceId, async () => {
-        const gathered = await ctx.tenant(
-          (trx) => gather(trx, store, { workspaceId, content: body }),
-          'read',
-        );
-        const image = await draw(gathered.request);
+        const { gathered, request } = await prepare(ctx, { workspaceId, content: body });
+        const image = await draw(request);
         const input = { workspaceId, store, gathered, basedOn: body.basedOn };
         return await ctx.tenant((trx) => saveImage(trx, ctx, input, image));
       });
@@ -87,11 +95,8 @@ export function brandImageRoutes({ store }: { readonly store: MediaStore }): Bou
       ctx.authorize('media:write', { workspaceId });
       const { look, ...content } = body;
       const { bytes, width, height } = await previewing(workspaceId, async () => {
-        const gathered = await ctx.tenant(
-          (trx) => gather(trx, store, { workspaceId, content, look }),
-          'read',
-        );
-        return await draw({ ...gathered.request, sketch: true });
+        const { request } = await prepare(ctx, { workspaceId, content, look });
+        return await draw({ ...request, sketch: true });
       });
       return { body: { dataBase64: Buffer.from(bytes).toString('base64'), width, height } };
     }),

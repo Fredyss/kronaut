@@ -54,6 +54,7 @@ const PICTURE = {
   createdAt: '2026-10-24T08:00:00.000Z',
 };
 
+const DAMAGED_NOTE = /^The stored file of this cover is damaged or missing\./;
 const MOMENT_PATH = 'body.items.0.media.0.cover.atMs';
 
 type Answers = (call: Call) => Response | undefined;
@@ -187,6 +188,40 @@ describe('the cover of a video in the composer', () => {
     expect(await publishedCover(page)).toEqual([{ mediaId: PICTURE_ID }]);
   });
 
+  const DAMAGED = { ...PICTURE, original: 'damaged', previewUrl: null };
+
+  it('can be an image from the library whose file is damaged, and is put back with it', async () => {
+    const page = await compose((call) =>
+      call.method === 'GET' && call.path === MEDIA
+        ? Response.json({ items: [DAMAGED], nextCursor: null })
+        : undefined,
+    );
+    fireEvent.click(field().getByRole('button', { name: 'Choose from the library' }));
+    const name = 'The harbour, File damaged or missing';
+    fireEvent.click(await field().findByRole('button', { name }));
+    expect(field().getByText(DAMAGED_NOTE)).toBeDefined();
+    expect(field().getByText('File damaged or missing')).toBeDefined();
+    upload('harbour.jpg', 'image/jpeg');
+    expect(field().queryByText(DAMAGED_NOTE)).toBeNull();
+    expect(await publishedCover(page)).toEqual([{ mediaId: 'media_up' }]);
+  });
+
+  it('says that its file is damaged once the server found it', async () => {
+    await compose((call) => {
+      if (call.path === `${MEDIA}/${PICTURE_ID}`) return Response.json(DAMAGED);
+      if (!call.path.endsWith('/schedule')) return undefined;
+      const path = 'destinations.0.items.0.media.0.cover';
+      const details = [{ path, code: 'media_damaged' }];
+      const error = { code: 'preflight_failed', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    });
+    fireEvent.click(field().getByRole('button', { name: 'Choose from the library' }));
+    fireEvent.click(await field().findByRole('button', { name: 'The harbour' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    expect(await field().findByText(DAMAGED_NOTE)).toBeDefined();
+    expect(screen.getByText(/The stored file of an image or video is damaged/)).toBeDefined();
+  });
+
   it('can be removed again', async () => {
     const page = await compose();
     upload('harbour.jpg', 'image/jpeg');
@@ -285,6 +320,67 @@ describe('the cover of a video in the composer', () => {
       expect(after.map(({ body }) => JSON.stringify(body).includes('atMs'))).toEqual([false]);
     },
   );
+
+  const goneOnMoment = (original: string) => {
+    let gone = false;
+    return (call: Call): Response | undefined => {
+      if (call.path === `${MEDIA}/${VIDEO_ID}` && gone) {
+        return Response.json({ ...VIDEO, original });
+      }
+      if (!JSON.stringify(call.body ?? null).includes('atMs')) return undefined;
+      gone = true;
+      const details = [{ path: MOMENT_PATH, code: `media_${original}` }];
+      const error = { code: 'unprocessable', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    };
+  };
+
+  it.each([
+    ['damaged', /^The stored file of this video is damaged or missing/],
+    ['cleared', /^The file of this video was deleted after publishing/],
+  ])('stops the draft while it is a moment of a video that is %s', async (original, note) => {
+    const page = await compose(goneOnMoment(original));
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect((await screen.findByText(note)).textContent).toContain('remove that cover');
+    expect(screen.getByText(/^The cover can't be taken out of the video/)).toBeDefined();
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    expect(screen.getByText(note).textContent).toContain('You can save the draft as it is.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+  });
+
+  it("is named beside the video while a channel's own version still has the moment", async () => {
+    await compose(goneOnMoment('damaged'));
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Ada on Instagram/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customize for Ada on Instagram' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const note = await screen.findByText(/^The stored file of this video is damaged/);
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    expect(note.textContent).toContain('remove that cover from every version');
+  });
+
+  it('is no matter in the version of a channel that the post no longer goes to', async () => {
+    const page = await compose(goneOnMoment('damaged'));
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Ada on Instagram/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customize for Ada on Instagram' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const text = /^The stored file of this video is damaged/;
+    expect((await screen.findByText(text)).textContent).toContain('remove that cover');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ada on Instagram/ }));
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    expect(screen.getByText(text).textContent).toContain('You can save the draft as it is.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+  });
 
   it('sends the first draft again when it may be saved, even if there was no turn since', async () => {
     const answers = [

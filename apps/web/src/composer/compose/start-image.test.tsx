@@ -57,6 +57,32 @@ describe('a new post from a library image', () => {
     );
   });
 
+  it('has an image whose file is damaged, with the note and a way to add it again', async () => {
+    mount(answer({ ...ASSET, original: 'damaged', previewUrl: null }), URL_WITH_IMAGE);
+    await screen.findByText(/^The stored file of this image is damaged or missing\./);
+    expect(screen.getByRole('button', { name: 'Add the image again' })).toBeDefined();
+    expect(screen.getByDisplayValue('A lamp')).toBeDefined();
+  });
+
+  it('gets the note when the server refuses the new post because of the file', async () => {
+    let original = 'stored';
+    mount((call, count) => {
+      if (call.path !== `${POSTS}/post_1/schedule`)
+        return answer({ ...ASSET, original })(call, count);
+      original = 'damaged';
+      const details = [{ path: 'destinations.0.items.0.media.0', code: 'media_damaged' }];
+      const error = { code: 'preflight_failed', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    }, URL_WITH_IMAGE);
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Instagram/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish now' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish now' }));
+    await screen.findByText(/^The stored file of this image is damaged or missing\./);
+    expect(screen.getByDisplayValue('A lamp')).toBeDefined();
+    expect(screen.getByLabelText('Text')).toMatchObject({ value: 'Hello' });
+  });
+
   it('can be left at once, and asks once something was written', async () => {
     const { router } = mount(answer(ASSET), URL_WITH_IMAGE);
     const text = await screen.findByLabelText('Text');

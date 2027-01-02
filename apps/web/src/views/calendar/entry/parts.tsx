@@ -6,10 +6,11 @@ import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { TagDots } from '../../../content/tags/picker.tsx';
 import { m as calendarText } from '../../../i18n/calendar.ts';
+import { gone } from '../../../records/media/original.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
-import { CloseIcon, CustomizedIcon, VideoGoneIcon } from '../icons.tsx';
+import { CloseIcon, CustomizedIcon, ImageGoneIcon, VideoGoneIcon } from '../icons.tsx';
 import type { Entry } from './entries.ts';
-import { clearedNote, closeNote, customizedNote } from './label.ts';
+import { closeNote, customizedNote, goneNoteOf } from './label.ts';
 import type { Channels, DestinationState, EntryState, Tone } from './state.ts';
 
 // The month view has room for the mark alone, so each tone has a shape as well as a colour.
@@ -84,9 +85,9 @@ interface PhotoProps {
 
 export function Photo({ thumbnail, locale, className, plain = false }: PhotoProps) {
   const [broken, setBroken] = useState<string | null>(null);
-  if (thumbnail === null || thumbnail === undefined || thumbnail.url === broken) return null;
+  if (thumbnail?.url == null || thumbnail.url === broken) return null;
   const { url, kind, durationMs, original } = thumbnail;
-  const plays = kind === 'video' && original !== 'cleared';
+  const plays = kind === 'video' && gone(original) === null;
   return (
     <span className={cn('relative block overflow-hidden bg-muted', className)}>
       <img
@@ -131,6 +132,22 @@ export function Networks({ states, max = states.length }: NetworksProps) {
   );
 }
 
+interface GoneNoteProps {
+  readonly post: Entry['post'];
+  readonly plain?: boolean;
+}
+
+export function GoneNote({ post, plain = false }: GoneNoteProps) {
+  const missing = goneNoteOf({ post });
+  if (missing === null) return null;
+  return (
+    <span title={missing} className="flex items-center gap-1 text-xs">
+      {post.thumbnail?.kind === 'image' ? <ImageGoneIcon /> : <VideoGoneIcon />}
+      {plain ? null : missing}
+    </span>
+  );
+}
+
 interface NotesProps {
   readonly entry: Entry;
   readonly channels: Channels;
@@ -141,7 +158,6 @@ interface NotesProps {
 export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
   const customized = customizedNote(entry, channels, locale);
   const close = closeNote(entry, channels, locale);
-  const cleared = clearedNote(entry);
   return (
     <>
       {close === null ? null : (
@@ -156,18 +172,13 @@ export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
           {plain ? null : calendarText.calendar_customized()}
         </span>
       )}
-      {cleared === null ? null : (
-        <span title={cleared} className="flex items-center gap-1 text-xs">
-          <VideoGoneIcon />
-          {plain ? null : cleared}
-        </span>
-      )}
+      <GoneNote post={entry.post} plain={plain} />
     </>
   );
 }
 
 export function Extras({ post }: { readonly post: Entry['post'] }) {
-  const pictured = post.mediaCount === 1 && post.thumbnail != null;
+  const pictured = post.mediaCount === 1 && post.thumbnail?.url != null;
   return (
     <>
       <TagDots tags={post.tags} />

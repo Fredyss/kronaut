@@ -25,6 +25,7 @@ import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, type ProgressReset } from '../draft/progress.ts';
 import { checkKeptConsent, scheduleConsent, settleConsent } from './consent.ts';
+import type { DamagedMedia } from './content.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { keepsPlannedTime, liveOf } from './live-rest.ts';
 import { granted, type OnDenied } from './permission.ts';
@@ -78,6 +79,7 @@ export interface ScheduleRun extends Pick<AuditSource, 'via' | 'requestId'> {
   readonly workspaceId: string;
   readonly locked: CurrentPost;
   readonly permission: Standing;
+  readonly damaged: DamagedMedia;
   readonly rescheduled?: boolean;
   readonly onDenied?: OnDenied;
   readonly body: ScheduleBody;

@@ -32,6 +32,7 @@
 /** @typedef {{}} Compose_Cover_AiInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
+/** @typedef {{}} Compose_Cover_DamagedInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
 /** @typedef {{}} Compose_Cover_LibraryInputs */
 /** @typedef {{}} Compose_Cover_Library_EmptyInputs */
@@ -45,6 +46,7 @@
 /** @typedef {{}} Compose_Cover_Moment_WaitInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
 /** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{}} Compose_Cover_ReplacedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
 /** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
@@ -68,6 +70,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -79,13 +82,16 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
 /** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
+/** @typedef {{}} Compose_Image_ReplacedInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Images_HintInputs */
@@ -95,6 +101,7 @@
 /** @typedef {{}} Compose_InsertInputs */
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
+/** @typedef {{}} Compose_Issue_Moment_GoneInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
@@ -156,6 +163,9 @@
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_Cleared_MomentInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
+/** @typedef {{}} Compose_Video_Damaged_MomentInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -327,6 +337,10 @@ export const compose_cover_chosen = /** @type {(inputs: Compose_Cover_ChosenInpu
 	return /** @type {LocalizedString} */ (`Chosen cover`)
 };
 
+export const compose_cover_damaged = /** @type {(inputs: Compose_Cover_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, add the image again, choose another cover or remove it.`)
+};
+
 export const compose_cover_hint = /** @type {(inputs: Compose_Cover_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The picture people see before they play the video. Without one, the network picks it.`)
 };
@@ -377,6 +391,10 @@ export const compose_cover_not_on = /** @type {(inputs: Compose_Cover_Not_OnInpu
 
 export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Remove the cover`)
+};
+
+export const compose_cover_replaced = /** @type {(inputs: Compose_Cover_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, add the image again.`)
 };
 
 export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
@@ -471,6 +489,10 @@ export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) =>
 	return /** @type {LocalizedString} */ (`The post can't go out yet. Fix the following and try again:`)
 };
 
+export const compose_error_image_twice = /** @type {(inputs: Compose_Error_Image_TwiceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Image ${i?.position} is the same file as image ${i?.first}. Remove one of them or add another file.`)
+};
+
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pick at least one channel.`)
 };
@@ -515,12 +537,20 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Add a group`)
 };
 
+export const compose_image_again = /** @type {(inputs: Compose_Image_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add the image again`)
+};
+
 export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`AI-generated`)
 };
 
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: only JPEG, PNG and WebP images can be added.`)
+};
+
+export const compose_image_damaged = /** @type {(inputs: Compose_Image_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this image is damaged or missing. You can save the draft as it is. To publish it, add the image again. The same file puts it back in every post that uses it. Another file is added as a new image, to this post only.`)
 };
 
 export const compose_image_details = /** @type {(inputs: Compose_Image_DetailsInputs) => LocalizedString} */ (i) => {
@@ -541,6 +571,10 @@ export const compose_image_no_alt = /** @type {(inputs: Compose_Image_No_AltInpu
 
 export const compose_image_position = /** @type {(inputs: Compose_Image_PositionInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Image ${i?.position}`)
+};
+
+export const compose_image_replaced = /** @type {(inputs: Compose_Image_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This file takes the place of the damaged one in the whole post. If it's the wrong file or it can't be uploaded, add the image again.`)
 };
 
 export const compose_image_too_big = /** @type {(inputs: Compose_Image_Too_BigInputs) => LocalizedString} */ (i) => {
@@ -581,6 +615,10 @@ export const compose_insert_saved_text = /** @type {(inputs: Compose_Insert_Save
 
 export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Group_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The group you picked this channel through has changed, so the channel now counts as picked by hand.`)
+};
+
+export const compose_issue_moment_gone = /** @type {(inputs: Compose_Issue_Moment_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image, or add the video again and then choose the moment again.`)
 };
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
@@ -827,6 +865,18 @@ export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_Type
 
 export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing. You can save the draft as it is. To publish it, add the video again.`)
+};
+
+export const compose_video_cleared_moment = /** @type {(inputs: Compose_Video_Cleared_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from every version of the post, or use an image. To publish the draft, add the video again. After that you can choose a moment again.`)
+};
+
+export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this video is damaged or missing. You can save the draft as it is. To publish it, add the video again.`)
+};
+
+export const compose_video_damaged_moment = /** @type {(inputs: Compose_Video_Damaged_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this video is damaged or missing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from every version of the post, or use an image. To publish the draft, add the video again. After that you can choose a moment again.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

@@ -8,6 +8,7 @@ import { HttpError } from '../../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { checkBeforeFreeze } from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
 import { openApprovalRequest } from '../schedule/approval-request.ts';
+import { LEFT_TO_PUBLISH } from '../schedule/content.ts';
 import { authorizeSchedule } from '../schedule/permission.ts';
 import { scheduleLocked } from '../schedule/schedule.ts';
 import { type OwnerActing, OwnerLost } from './owner.ts';
@@ -48,7 +49,10 @@ async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const permission = await authorizeSchedule(trx, acting, scope, ownerLost);
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = bodyOf(at, locked.version);
-  const run = { ...env, ...WORKER, locked, permission, body, onDenied: ownerLost };
+  const run = {
+    ...{ ...env, ...WORKER, locked, permission, body },
+    ...{ damaged: LEFT_TO_PUBLISH, onDenied: ownerLost },
+  };
   await scheduleLocked(trx, run, rows);
   return 'scheduled' as const;
 }
@@ -64,6 +68,7 @@ export async function requestAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt
     locked,
     schedule: 'mode' in at ? undefined : at,
     note: undefined,
+    damaged: LEFT_TO_PUBLISH,
   });
   return 'requested' as const;
 }

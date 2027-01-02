@@ -48,6 +48,7 @@
   "error_destination_live": "Už je to uverejnené alebo sa to práve uverejňuje, preto sa to nedá zmeniť.",
   "error_in_use": "Ešte sa to používa, preto sa to nedá odstrániť.",
   "error_media_cleared": "Súbor bol po uverejnení vymazaný. Ak ho chcete použiť, nahrajte ho znova.",
+  "error_media_damaged": "Uložený súbor je poškodený alebo chýba. Ak ho chcete použiť, nahrajte ho znova.",
   "error_limit_reached": "Dosiahli ste limit. Pred pridaním ďalšej položky jednu odstráňte.",
   "error_try_again": "Neprešlo to. Skúste to znova.",
   "error_too_large": "Je to príliš veľké.",
@@ -258,6 +259,9 @@
   "issue_provider_unavailable": "Táto sieť nie je na tomto serveri momentálne dostupná.",
   "issue_not_ready": "Obrázok sa ešte spracúva. Skúste to o chvíľu.",
   "issue_media_cleared": "Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.",
+  "issue_media_damaged": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.",
+  "issue_media_damaged_sent": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať, do kópie pridajte obrázok alebo video znova a kópiu uložte. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.",
+  "issue_media_damaged_part": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Časti, ktoré sú už uverejnené, sa znova neodošlú.",
   "issue_unknown_post_type": "Tento typ príspevku sieť nepozná.",
   "issue_too_large": "Príspevok je príliš veľký.",
   "issue_generic": "Niečo sa pokazilo. Viac prezradia technické podrobnosti.",
@@ -288,6 +292,7 @@
   "post_view": "Zobraziť príspevok",
   "post_view_on": "Zobraziť na sieti {network}",
   "video_cleared": "Video bolo po uverejnení vymazané",
+  "file_damaged": "Súbor je poškodený alebo chýba",
   "media_download": "Stiahnuť",
   "media_download_failed": "Súbor sa nepodarilo stiahnuť. Skúste to znova.",
   "media_download_slow": "Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.",
@@ -331,6 +336,7 @@
   "reason_verify_window_elapsed": "Overovanie trvalo príliš dlho. Príspevok už možno je uverejnený.",
   "reason_permanent_error": "Sieť príspevok odmietla.",
   "reason_attempts_exhausted": "Nevyšlo to ani po niekoľkých pokusoch.",
+  "reason_media_damaged": "Uložený súbor obrázka alebo videa je poškodený alebo chýba.",
   "reason_late_window_exceeded": "Na odoslanie už bolo neskoro.",
   "reason_media_processing_timeout": "Sieť spracúvala obrázky príliš dlho.",
   "reason_rate_limit_beyond_deadline": "Obmedzenie siete trvalo dlhšie, než sa dalo čakať.",
@@ -506,6 +512,7 @@
       }
     }
   ],
+  "post_media_damaged": "Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.",
   "analytics_title": "Štatistiky",
   "analytics_metric": [
     {
@@ -613,25 +620,6 @@
   "issue_business_account_required": "Pinterest dovoľuje Kronautu uverejňovať len za firemné účty. Prepnite tento účet na Pintereste na firemný a potom ho znova pripojte.",
   "issue_board_gone": "Táto nástenka na Pintereste už neexistuje alebo na ňu Kronaut nemôže uverejňovať. Znova pripojte kanál, aby sa obnovil zoznam násteniek, a vyberte inú nástenku.",
   "issue_credits_depleted": "Vašej aplikácii X došli kredity API, takže Kronaut nemôže uverejňovať na žiadny kanál X. Dokúpte kredity v konzole pre vývojárov X a potom príspevok odošlite znova.",
-  "post_short_links_title": "Skrátené odkazy",
-  "post_short_link_pending": "Skráti sa pri uverejnení",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Odkaz sa neskrátil: skracovač odmietol kľúč API.",
-        "kind=refused": "Odkaz sa neskrátil: skracovač ho odmietol.",
-        "kind=rate_limited": "Odkaz sa neskrátil: skracovač dostal priveľa požiadaviek.",
-        "kind=unavailable": "Odkaz sa neskrátil: skracovač nebol dostupný.",
-        "kind=timed_out": "Odkaz sa neskrátil: skracovač neodpovedal včas.",
-        "kind=url_blocked": "Odkaz sa neskrátil: adresa skracovača nie je povolená.",
-        "kind=conflict": "Odkaz sa neskrátil: skracovač už má pod týmto označením iný odkaz.",
-        "kind=invalid_response": "Odkaz sa neskrátil: odpovedi skracovača sa nedalo porozumieť.",
-        "kind=*": "Odkaz sa neskrátil."
-      }
-    }
-  ],
   "brand_filter": "Filtrovať podľa značky",
   "brand_filter_all": "Všetky značky",
   "brand_filter_gone": "Vybraná značka",

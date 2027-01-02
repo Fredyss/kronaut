@@ -32,6 +32,7 @@
 /** @typedef {{}} Compose_Cover_AiInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
+/** @typedef {{}} Compose_Cover_DamagedInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
 /** @typedef {{}} Compose_Cover_LibraryInputs */
 /** @typedef {{}} Compose_Cover_Library_EmptyInputs */
@@ -45,6 +46,7 @@
 /** @typedef {{}} Compose_Cover_Moment_WaitInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
 /** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{}} Compose_Cover_ReplacedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
 /** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
@@ -68,6 +70,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -79,13 +82,16 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
 /** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
+/** @typedef {{}} Compose_Image_ReplacedInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Images_HintInputs */
@@ -95,6 +101,7 @@
 /** @typedef {{}} Compose_InsertInputs */
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
+/** @typedef {{}} Compose_Issue_Moment_GoneInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
@@ -156,6 +163,9 @@
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_Cleared_MomentInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
+/** @typedef {{}} Compose_Video_Damaged_MomentInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -331,6 +341,10 @@ export const compose_cover_chosen = /** @type {(inputs: Compose_Cover_ChosenInpu
 	return /** @type {LocalizedString} */ (`Vybraný titulný obrázok`)
 };
 
+export const compose_cover_damaged = /** @type {(inputs: Compose_Cover_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto titulného obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť tam, kde sa titulný obrázok zobrazí, pridajte obrázok znova, vyberte iný alebo titulný obrázok odstráňte.`)
+};
+
 export const compose_cover_hint = /** @type {(inputs: Compose_Cover_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Obrázok, ktorý ľudia uvidia pred prehratím videa. Ak ho nevyberiete, zvolí ho sieť.`)
 };
@@ -381,6 +395,10 @@ export const compose_cover_not_on = /** @type {(inputs: Compose_Cover_Not_OnInpu
 
 export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odstrániť titulný obrázok`)
+};
+
+export const compose_cover_replaced = /** @type {(inputs: Compose_Cover_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento obrázok nahradí poškodený titulný obrázok v celom príspevku. Ak je nesprávny alebo sa nedá nahrať, pridajte obrázok znova.`)
 };
 
 export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
@@ -475,6 +493,10 @@ export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) =>
 	return /** @type {LocalizedString} */ (`Príspevok zatiaľ nemožno odoslať. Opravte nasledujúce a skúste to znova:`)
 };
 
+export const compose_error_image_twice = /** @type {(inputs: Compose_Error_Image_TwiceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Obrázok ${i?.position} je ten istý súbor ako obrázok ${i?.first}. Odstráňte jeden z nich alebo pridajte iný súbor.`)
+};
+
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vyberte aspoň jeden kanál.`)
 };
@@ -519,12 +541,20 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Pridať skupinu`)
 };
 
+export const compose_image_again = /** @type {(inputs: Compose_Image_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridať obrázok znova`)
+};
+
 export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`vytvorený pomocou AI`)
 };
 
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: pridať môžete iba obrázky JPEG, PNG a WebP.`)
+};
+
+export const compose_image_damaged = /** @type {(inputs: Compose_Image_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť, pridajte obrázok znova. Ten istý súbor ho vráti do každého príspevku, ktorý ho používa. Iný súbor sa pridá ako nový obrázok, a to len do tohto príspevku.`)
 };
 
 export const compose_image_details = /** @type {(inputs: Compose_Image_DetailsInputs) => LocalizedString} */ (i) => {
@@ -545,6 +575,10 @@ export const compose_image_no_alt = /** @type {(inputs: Compose_Image_No_AltInpu
 
 export const compose_image_position = /** @type {(inputs: Compose_Image_PositionInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Obrázok ${i?.position}`)
+};
+
+export const compose_image_replaced = /** @type {(inputs: Compose_Image_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento súbor nahradí poškodený obrázok v celom príspevku. Ak ste vybrali nesprávny súbor alebo sa nedá nahrať, pridajte obrázok znova.`)
 };
 
 export const compose_image_too_big = /** @type {(inputs: Compose_Image_Too_BigInputs) => LocalizedString} */ (i) => {
@@ -589,6 +623,10 @@ export const compose_insert_saved_text = /** @type {(inputs: Compose_Insert_Save
 
 export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Group_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skupina, cez ktorú ste tento kanál vybrali, sa medzitým zmenila, preto sa kanál teraz považuje za vybraný ručne.`)
+};
+
+export const compose_issue_moment_gone = /** @type {(inputs: Compose_Issue_Moment_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok sa z videa nedá získať, pretože súbor videa je poškodený alebo už nie je uložený. Titulný obrázok odstráňte, použite vlastný obrázok, alebo pridajte video znova a potom ešte raz vyberte moment.`)
 };
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
@@ -837,6 +875,18 @@ export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_Type
 
 export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Súbor tohto videa bol po uverejnení vymazaný. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť, pridajte video znova.`)
+};
+
+export const compose_video_cleared_moment = /** @type {(inputs: Compose_Video_Cleared_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor tohto videa bol po uverejnení vymazaný, preto sa z neho nedá získať moment vybraný ako titulný obrázok. Ak chcete koncept uložiť, odstráňte tento titulný obrázok zo všetkých verzií príspevku alebo použite vlastný obrázok. Ak chcete koncept uverejniť, pridajte video znova. Potom môžete znova vybrať aj moment.`)
+};
+
+export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto videa je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť, pridajte video znova.`)
+};
+
+export const compose_video_damaged_moment = /** @type {(inputs: Compose_Video_Damaged_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto videa je poškodený alebo chýba, preto sa z neho nedá získať moment vybraný ako titulný obrázok. Ak chcete koncept uložiť, odstráňte tento titulný obrázok zo všetkých verzií príspevku alebo použite vlastný obrázok. Ak chcete koncept uverejniť, pridajte video znova. Potom môžete znova vybrať aj moment.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

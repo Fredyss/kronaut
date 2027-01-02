@@ -86,6 +86,7 @@ const REASONS_BY_STATE = {
     'rate_limit_beyond_deadline',
     'async_give_up',
     'thread_incomplete',
+    'media_damaged',
   ],
   blocked: [
     'account_needs_reauth',

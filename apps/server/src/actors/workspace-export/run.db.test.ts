@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
 import { createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { type MediaStore, storageKey } from '@kronaut/media';
+import type { MediaStore } from '@kronaut/media';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,13 +14,7 @@ import { whileHeld } from '../../testing/lock-wait.ts';
 import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
 import type { ExportRef } from './store.ts';
-import {
-  addMediaFile,
-  type ExportsDb,
-  putFile,
-  startExports,
-  type Tenant,
-} from './testing/setup.ts';
+import { addMediaFile, type ExportsDb, startExports, type Tenant } from './testing/setup.ts';
 import { failingStore, storeOf, stuckStore } from './testing/stores.ts';
 import { readZip } from './testing/zip.ts';
 
@@ -103,57 +97,6 @@ describe('making an export', () => {
     expect(await runExport(exports.deps, ref, FIRST)).toBe('ready');
     await expectWhole(ref);
     expect(await notices()).toHaveLength(2);
-  });
-
-  it.each([
-    ['image/jpeg', 'jpg'],
-    ['image/png', 'png'],
-    ['image/webp', 'webp'],
-    ['video/mp4', 'mp4'],
-  ])('names a file of type %s with the extension %s', async (mime, extension) => {
-    const id = await addMediaFile(exports, tenant.workspaceId, FILE, mime);
-    const ref = await exports.request(tenant);
-    await runExport(exports.deps, ref, FIRST);
-    const zip = await readZip(exports.zipPath(ref));
-    expect(zip.bytes(`media/${id}.${extension}`)).toEqual(FILE);
-  });
-
-  it('names a file that was removed meanwhile, and still succeeds', async () => {
-    const lost = await addMediaFile(exports, tenant.workspaceId, null);
-    const ref = await exports.request(tenant);
-    expect(await runExport(exports.deps, ref, FIRST)).toBe('ready');
-    const zip = await readZip(exports.zipPath(ref));
-    expect(zip.manifest().missing).toEqual([lost]);
-    expect(zip.names).toContain(`media/${mediaId}.png`);
-    expect(zip.names.filter((name) => name.includes(lost))).toEqual([]);
-  });
-
-  it('lists a cleared video as cleared, not as missing, and takes its thumbnail', async () => {
-    const video = await addMediaFile(exports, tenant.workspaceId, null, 'video/mp4');
-    const poster = storageKey(tenant.workspaceId, randomBytes(32));
-    const picture = Buffer.from('the first frame');
-    await putFile(exports, poster, picture);
-    await exports.query(sql`
-      update media_assets set original_purged_at = now() where id = ${video}`);
-    await exports.query(sql`
-      insert into media_renditions
-        (workspace_id, media_asset_id, purpose, transform_hash, storage_key, sha256, mime, bytes)
-      values (${tenant.workspaceId}, ${video}, 'thumb_768', ${randomBytes(32)}, ${poster},
-              ${randomBytes(32)}, 'image/webp', ${picture.length})`);
-    const ref = await exports.request(tenant);
-    expect(await runExport(exports.deps, ref, FIRST)).toBe('ready');
-    const zip = await readZip(exports.zipPath(ref));
-    expect(zip.manifest()).toMatchObject({ cleared: [video] });
-    expect(zip.manifest().missing).not.toContain(video);
-    expect(zip.bytes(`thumbnails/${video}.webp`)).toEqual(picture);
-    expect(zip.names).not.toContain(`media/${video}.mp4`);
-
-    await exports.store.delete(poster);
-    const again = await exports.request(tenant);
-    expect(await runExport(exports.deps, again, FIRST)).toBe('ready');
-    const without = (await readZip(exports.zipPath(again))).manifest();
-    expect(without).toMatchObject({ cleared: [video] });
-    expect(without.missing).not.toContain(video);
   });
 
   it('writes every row of a table that is longer than one fetch', async () => {

@@ -65,8 +65,12 @@ function usePublish(
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [submit] = useState(() => createSubmitter(client, workspaceId, opened));
+  // An upload can put the file of a damaged image back.
+  const refreshMedia = () =>
+    void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
   const run = useMutation({
     mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
+    onSettled: refreshMedia,
     onSuccess: async (post) => {
       await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
       queryClient.setQueryData(postKey(workspaceId, post.id), post);
@@ -104,9 +108,14 @@ function usePublishing(
   form: {
     readonly start: OpenedPost | undefined;
     readonly picks: { readonly setSources: Dispatch<SetStateAction<Sources>> };
+    readonly readAgain: ContentsState['readAgain'];
   },
 ) {
-  const onRefused = useStalePickReset(workspaceId, form.picks.setSources);
+  const resetPicks = useStalePickReset(workspaceId, form.picks.setSources);
+  const onRefused = (error: SubmitError) => {
+    resetPicks(error);
+    void form.readAgain();
+  };
   return usePublish(workspaceId, onDone, form.start, onRefused);
 }
 
@@ -237,6 +246,7 @@ function useOpenedForm(workspaceId: string, { opened, image }: ComposeStart) {
     plan,
     tags: tagField,
     start,
+    readAgain: content.readAgain,
     edited: start === undefined ? undefined : { post: start.post, changed },
     dirty,
   };

@@ -60,6 +60,7 @@ it('shows the reviewer the cover on every channel and says who sets it there', a
     width: 1080,
     height: 1920,
     previewUrl: expect.stringMatching(/^http/),
+    original: 'stored',
   };
   expect(covers).toEqual({
     Instagram: { ...cover, use: { setBy: 'kronaut', shows: SHOWN } },

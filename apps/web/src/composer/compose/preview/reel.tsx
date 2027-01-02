@@ -8,7 +8,7 @@ const ACTIONS = [
   'M21 3 10 14M21 3l-6.5 18L10 14 3 9.5z',
 ];
 
-export function Reel({ channel, text, video, poster = null }: CardProps) {
+export function Reel({ channel, text, video, poster = null, videoNote = null }: CardProps) {
   return (
     <article
       aria-label={channel.displayName}
@@ -17,7 +17,12 @@ export function Reel({ channel, text, video, poster = null }: CardProps) {
         SHADE,
       )}
     >
-      <Video video={video} poster={poster} className="size-full object-contain" />
+      <Video
+        video={video}
+        poster={poster}
+        videoNote={videoNote}
+        className="size-full object-contain"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-b from-transparent to-black/80"

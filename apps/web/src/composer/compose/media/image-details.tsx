@@ -3,6 +3,7 @@ import { m } from '../../../base/locale/i18n.ts';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
+import { AgainButton } from './again-button.tsx';
 import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 
@@ -16,6 +17,27 @@ interface ImageDetailsProps {
   readonly onAi: (value: boolean) => void;
   readonly onMove: (offset: -1 | 1) => void;
   readonly onRemove: () => void;
+  readonly onReplace: (file: File) => void;
+}
+
+export function againId(detailsId: string): string {
+  return `${detailsId}-again`;
+}
+
+type AgainProps = Pick<ImageDetailsProps, 'id' | 'image' | 'disabled' | 'onReplace'>;
+
+function Again({ id, image, disabled, onReplace }: AgainProps) {
+  if (!image.damaged && image.replaced !== true) return null;
+  return (
+    <div className="flex flex-col items-start gap-2 text-sm">
+      {image.damaged ? (
+        <p>{composeText.compose_image_damaged()}</p>
+      ) : (
+        <p role="status">{composeText.compose_image_replaced()}</p>
+      )}
+      <AgainButton id={againId(id)} disabled={disabled} onReplace={onReplace} />
+    </div>
+  );
 }
 
 function MoveButtons({ index, count, disabled, onMove }: Omit<ImageDetailsProps, 'image'>) {
@@ -51,10 +73,11 @@ function MoveButtons({ index, count, disabled, onMove }: Omit<ImageDetailsProps,
 }
 
 export function ImageDetails(props: ImageDetailsProps) {
-  const { id, image, index, count, disabled, onAlt, onAi, onRemove } = props;
+  const { id, image, index, count, disabled, onAlt, onAi, onRemove, onReplace } = props;
   const position = index + 1;
   return (
     <div id={id} className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
+      <Again id={id} image={image} disabled={disabled} onReplace={onReplace} />
       <AltField
         label={composeText.compose_alt_text_label({ position })}
         hint={composeText.compose_alt_text_hint({ count: MAX_ALT_TEXT })}

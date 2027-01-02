@@ -1,10 +1,11 @@
 import { cn } from '@kronaut/ui';
 import { type ChangeEvent, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
 import type { CoverChannels } from './cover/cover-field.tsx';
-import { ImageDetails } from './image-details.tsx';
+import { againId, ImageDetails } from './image-details.tsx';
 import { IMAGE_TYPES, MAX_IMAGES, VIDEO_TYPES } from './media.ts';
 import { ImageTile, TILE, VideoTile } from './media-tile.tsx';
 import type { MediaState } from './use-media.ts';
@@ -29,6 +30,8 @@ function AddTile({ fileId, media, pending }: AddTileProps) {
   const onFiles = (event: ChangeEvent<HTMLInputElement>) => {
     media.pick([...(event.currentTarget.files ?? [])]);
     event.currentTarget.value = '';
+    // "Add the video again" is gone once there is a new video, and the focus with it.
+    event.currentTarget.focus();
   };
   return (
     <div className="flex min-w-0 items-center gap-4">
@@ -69,28 +72,65 @@ function AddTile({ fileId, media, pending }: AddTileProps) {
 interface Picked {
   readonly id: string | null;
   readonly count: number;
+  readonly byFocus?: boolean;
 }
 
 function shownIndex(images: readonly PickedImage[], picked: Picked | undefined): number {
   const added = picked !== undefined && images.length > picked.count;
   if (picked?.id === null && !added) return -1;
-  const index = added ? -1 : images.findIndex((image) => image.id === picked?.id);
+  const isThere = images.some(({ id }) => id === picked?.id);
+  const shown = (image: PickedImage) => (isThere ? image.id === picked?.id : image.damaged);
+  const index = added ? -1 : images.findIndex(shown);
   return index === -1 ? images.length - 1 : index;
+}
+
+// Which image has its details open. The note on a damaged one can come while somebody works in the details of another:
+// those stay open, also afterwards, because a jump would take the focus or the next click.
+function useShown(images: readonly PickedImage[]) {
+  const [picked, setPicked] = useState<Picked>();
+  const pick = (id: string | null) => setPicked({ id, count: images.length });
+  const shown = shownIndex(images, picked);
+  const held = { id: images[shown]?.id ?? null, count: images.length, byFocus: true };
+  const free = (now: Picked | undefined) =>
+    now?.byFocus === true && shownIndex(images, now) === shownIndex(images, undefined);
+  const focus = {
+    onFocus: () => setPicked((now) => now ?? held),
+    onBlur: () => setPicked((now) => (free(now) ? undefined : now)),
+  };
+  return { shown, pick, focus };
+}
+
+function Problems({ problems }: Pick<MediaState, 'problems'>) {
+  if (problems.length === 0) return null;
+  return (
+    <ul role="alert" className="flex flex-col gap-0.5 text-destructive text-sm">
+      {problems.map((problem) => (
+        <li key={problem}>{problem}</li>
+      ))}
+    </ul>
+  );
 }
 
 export function MediaSection(props: MediaSectionProps) {
   const { workspaceId, fileId, media, coverChannels, pending } = props;
   const { problems, video } = media;
   const { images, setAlt, setAi, move, remove } = media.images;
-  const [picked, setPicked] = useState<Picked>();
-  const pick = (id: string | null) => setPicked({ id, count: images.length });
+  const { shown, pick, focus } = useShown(images);
   const detailsId = `${fileId}-details`;
-  const shown = shownIndex(images, picked);
   const image = images[shown];
   const name = video?.entry.file?.name ?? composeText.compose_video_existing();
   const removed = (removal: () => void) => {
-    removal();
+    flushSync(removal);
     document.getElementById(fileId)?.focus();
+  };
+  const replace = (id: string, file: File) => {
+    const by = crypto.randomUUID();
+    const done = flushSync(() => {
+      if (!media.replaceImage(id, by, file)) return false;
+      pick(by);
+      return true;
+    });
+    if (done) document.getElementById(againId(detailsId))?.focus();
   };
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`${fileId}-title`}>
@@ -116,13 +156,7 @@ export function MediaSection(props: MediaSectionProps) {
         )}
         <AddTile fileId={fileId} media={media} pending={pending} />
       </div>
-      {problems.length === 0 ? null : (
-        <ul role="alert" className="flex flex-col gap-0.5 text-destructive text-sm">
-          {problems.map((problem) => (
-            <li key={problem}>{problem}</li>
-          ))}
-        </ul>
-      )}
+      <Problems problems={problems} />
       {video === null ? null : (
         <VideoDetails
           key={video.id}
@@ -136,21 +170,24 @@ export function MediaSection(props: MediaSectionProps) {
         />
       )}
       {image === undefined ? null : (
-        <ImageDetails
-          key={image.id}
-          id={detailsId}
-          image={image}
-          index={shown}
-          count={images.length}
-          disabled={pending}
-          onAlt={(altText) => setAlt(image.id, altText)}
-          onAi={(aiGenerated) => setAi(image.id, aiGenerated)}
-          onMove={(offset) => {
-            pick(image.id);
-            move(shown, offset);
-          }}
-          onRemove={() => removed(() => remove(image.id))}
-        />
+        <div {...focus}>
+          <ImageDetails
+            key={image.id}
+            id={detailsId}
+            image={image}
+            index={shown}
+            count={images.length}
+            disabled={pending}
+            onAlt={(altText) => setAlt(image.id, altText)}
+            onAi={(aiGenerated) => setAi(image.id, aiGenerated)}
+            onMove={(offset) => {
+              pick(image.id);
+              move(shown, offset);
+            }}
+            onRemove={() => removed(() => remove(image.id))}
+            onReplace={(file) => replace(image.id, file)}
+          />
+        </div>
       )}
     </section>
   );

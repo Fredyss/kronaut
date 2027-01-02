@@ -278,6 +278,7 @@ export interface BrandLogos {
   brand_id: string;
   bytes: Int8;
   created_at: Generated<Timestamp>;
+  damaged_at: Timestamp | null;
   height: number;
   id: Generated<string>;
   sha256: Buffer;
@@ -644,6 +645,7 @@ export interface MediaAssets {
   alt_text: string | null;
   bytes: Int8 | null;
   created_at: Generated<Timestamp>;
+  damaged_at: Timestamp | null;
   deleted_at: Timestamp | null;
   duplicate_of_id: string | null;
   duration_ms: number | null;
@@ -686,6 +688,7 @@ export interface MediaImports {
 export interface MediaRenditions {
   bytes: Int8;
   created_at: Generated<Timestamp>;
+  damaged_at: Timestamp | null;
   expires_at: Timestamp | null;
   id: Generated<string>;
   media_asset_id: string;

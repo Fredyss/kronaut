@@ -167,6 +167,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
 /** @typedef {{}} Error_Media_ClearedInputs */
+/** @typedef {{}} Error_Media_DamagedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -177,6 +178,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
+/** @typedef {{}} File_DamagedInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -211,6 +213,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
+/** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -330,14 +335,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -376,6 +379,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
 /** @typedef {{}} Reason_Late_Window_ExceededInputs */
+/** @typedef {{}} Reason_Media_DamagedInputs */
 /** @typedef {{}} Reason_Media_Processing_TimeoutInputs */
 /** @typedef {{}} Reason_Permanent_ErrorInputs */
 /** @typedef {{}} Reason_Policy_DeniedInputs */
@@ -3011,6 +3015,21 @@ export const error_media_cleared = /** @type {((inputs?: Error_Media_ClearedInpu
 /**
 * | output |
 * | --- |
+* | "The stored file is damaged or missing. Upload it again to use it." |
+*
+* @param {Error_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_media_damaged = /** @type {((inputs?: Error_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_media_damaged(inputs)
+	if (locale === "cs") return __cs.error_media_damaged(inputs)
+	return __en.error_media_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "It can't be changed anymore." |
 *
 * @param {Error_Not_EditableInputs} inputs
@@ -3157,6 +3176,21 @@ export const factor_bar_text = /** @type {((inputs?: Factor_Bar_TextInputs, opti
 	if (locale === "sk") return __sk.factor_bar_text(inputs)
 	if (locale === "cs") return __cs.factor_bar_text(inputs)
 	return __en.factor_bar_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "File damaged or missing" |
+*
+* @param {File_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const file_damaged = /** @type {((inputs?: File_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<File_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.file_damaged(inputs)
+	if (locale === "cs") return __cs.file_damaged(inputs)
+	return __en.file_damaged(inputs)
 });
 /**
 * | output |
@@ -3668,6 +3702,51 @@ export const issue_media_cleared = /** @type {((inputs?: Issue_Media_ClearedInpu
 	if (locale === "sk") return __sk.issue_media_cleared(inputs)
 	if (locale === "cs") return __cs.issue_media_cleared(inputs)
 	return __en.issue_media_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Add the image or video again to publish this post." |
+*
+* @param {Issue_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged = /** @type {((inputs?: Issue_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged(inputs)
+	return __en.issue_media_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to t..." |
+*
+* @param {Issue_Media_Damaged_PartInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged_part = /** @type {((inputs?: Issue_Media_Damaged_PartInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Damaged_PartInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged_part(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged_part(inputs)
+	return __en.issue_media_damaged_part(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post, add the image or video again in the copy and save the ..." |
+*
+* @param {Issue_Media_Damaged_SentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged_sent = /** @type {((inputs?: Issue_Media_Damaged_SentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Damaged_SentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged_sent(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged_sent(inputs)
+	return __en.issue_media_damaged_sent(inputs)
 });
 /**
 * | output |
@@ -5462,6 +5541,21 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 /**
 * | output |
 * | --- |
+* | "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then co..." |
+*
+* @param {Post_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_media_damaged = /** @type {((inputs?: Post_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_media_damaged(inputs)
+	if (locale === "cs") return __cs.post_media_damaged(inputs)
+	return __en.post_media_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "New post" |
 *
 * @param {Post_New_TitleInputs} inputs
@@ -5533,59 +5627,6 @@ export const post_scheduled_at = /** @type {((inputs: Post_Scheduled_AtInputs, o
 	if (locale === "sk") return __sk.post_scheduled_at(inputs)
 	if (locale === "cs") return __cs.post_scheduled_at(inputs)
 	return __en.post_scheduled_at(inputs)
-});
-/**
-* | kind | output |
-* | --- | --- |
-* | "unauthorized" | "Not shortened: the shortener refused the API key." |
-* | "refused" | "Not shortened: the shortener refused this link." |
-* | "rate_limited" | "Not shortened: the shortener got too many requests." |
-* | "unavailable" | "Not shortened: the shortener couldn't be reached." |
-* | "timed_out" | "Not shortened: the shortener took too long to answer." |
-* | "url_blocked" | "Not shortened: the shortener's address isn't allowed." |
-* | "conflict" | "Not shortened: the shortener already has a different link under this ID." |
-* | "invalid_response" | "Not shortened: the shortener's answer couldn't be read." |
-* | * | "Not shortened." |
-*
-* @param {Post_Short_Link_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_link_failed = /** @type {((inputs: Post_Short_Link_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_link_failed(inputs)
-	if (locale === "cs") return __cs.post_short_link_failed(inputs)
-	return __en.post_short_link_failed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Will be shortened when published" |
-*
-* @param {Post_Short_Link_PendingInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_link_pending = /** @type {((inputs?: Post_Short_Link_PendingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_PendingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_link_pending(inputs)
-	if (locale === "cs") return __cs.post_short_link_pending(inputs)
-	return __en.post_short_link_pending(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Short links" |
-*
-* @param {Post_Short_Links_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_links_title = /** @type {((inputs?: Post_Short_Links_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Links_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_links_title(inputs)
-	if (locale === "cs") return __cs.post_short_links_title(inputs)
-	return __en.post_short_links_title(inputs)
 });
 /**
 * | output |
@@ -6156,6 +6197,21 @@ export const reason_late_window_exceeded = /** @type {((inputs?: Reason_Late_Win
 	if (locale === "sk") return __sk.reason_late_window_exceeded(inputs)
 	if (locale === "cs") return __cs.reason_late_window_exceeded(inputs)
 	return __en.reason_late_window_exceeded(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing." |
+*
+* @param {Reason_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_media_damaged = /** @type {((inputs?: Reason_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_media_damaged(inputs)
+	if (locale === "cs") return __cs.reason_media_damaged(inputs)
+	return __en.reason_media_damaged(inputs)
 });
 /**
 * | output |

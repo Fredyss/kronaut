@@ -9,6 +9,7 @@ const REASONS = {
   verify_window_elapsed: 'reason_verify_window_elapsed',
   permanent_error: 'reason_permanent_error',
   attempts_exhausted: 'reason_attempts_exhausted',
+  media_damaged: 'reason_media_damaged',
   late_window_exceeded: 'reason_late_window_exceeded',
   media_processing_timeout: 'reason_media_processing_timeout',
   rate_limit_beyond_deadline: 'reason_rate_limit_beyond_deadline',

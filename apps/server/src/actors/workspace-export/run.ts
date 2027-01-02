@@ -26,7 +26,6 @@ const PayloadSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
 
 export interface ExportDeps extends ContentDeps {
   readonly files: ExportFiles;
-  readonly logger: Logger;
   readonly limitMs?: number;
 }
 
@@ -89,7 +88,7 @@ async function write(deps: ExportDeps, ref: ExportRef, runId: string, signal: Ab
   if ((await files.freeBytes()) < needed) throw new NoSpace();
   const archive = createArchive(files.partPath(ref.id, runId), signal);
   try {
-    await writeContent(deps, ref.workspaceId, archive);
+    await writeContent(deps, { workspaceId: ref.workspaceId, archive, signal });
     return await archive.finish();
   } catch (error) {
     await archive.abandon();

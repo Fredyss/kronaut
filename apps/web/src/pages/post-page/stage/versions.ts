@@ -11,6 +11,11 @@ export type Item = Post['items'][number];
 
 export type Assets = ReadonlyMap<string, MediaAsset>;
 
+export function hasDamaged(assets: Assets): boolean | null {
+  if (assets.size === 0) return null;
+  return [...assets.values()].some(({ original }) => original === 'damaged');
+}
+
 export interface Version {
   readonly id: string;
   readonly provider: string | null;

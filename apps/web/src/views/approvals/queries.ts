@@ -6,6 +6,7 @@ import {
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { notificationsKey } from '../../actions/notifications/queries.ts';
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
+import { refreshPostMedia } from '../../records/posts/post-media.ts';
 import { postKey, postsKey } from '../../records/posts/queries.ts';
 
 export type ApprovalRequest = PostsApprovalRequestsResponse['items'][number];
@@ -27,6 +28,8 @@ export function refreshApproval(
   workspaceId: string,
   postId: string,
 ): Promise<void> {
+  // A refusal can name a damaged file that the page shows without its note.
+  void refreshPostMedia(queryClient);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: postKey(workspaceId, postId) }),
     queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) }),

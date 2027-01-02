@@ -29,6 +29,7 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   provider_unavailable: () => m.issue_provider_unavailable(),
   not_ready: () => m.issue_not_ready(),
   media_cleared: () => m.issue_media_cleared(),
+  media_damaged: () => m.issue_media_damaged(),
   unknown_post_type: () => m.issue_unknown_post_type(),
   too_large: () => m.issue_too_large(),
   tag_unknown: () => m.issue_tag_unknown(),
@@ -52,9 +53,20 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   credits_depleted: () => m.issue_credits_depleted(),
 };
 
+export function knownIssue(code: string | undefined): string | null {
+  const message = code !== undefined && Object.hasOwn(ISSUES, code) ? ISSUES[code] : undefined;
+  return message?.() ?? null;
+}
+
 export function issueMessage(code: string): string {
-  const message = Object.hasOwn(ISSUES, code) ? ISSUES[code] : undefined;
-  return message === undefined ? m.issue_generic() : message();
+  return knownIssue(code) ?? m.issue_generic();
+}
+
+// For a post that has no "Edit" any more, because it was sent: its file comes back through a copy, or through any other
+// draft where a copy is no way. That way is always there, so it is the one to name when the caller doesn't know.
+export function sentIssueMessage(code: string, throughCopy: boolean): string {
+  if (code !== 'media_damaged') return issueMessage(code);
+  return throughCopy ? m.issue_media_damaged_sent() : m.issue_media_damaged_part();
 }
 
 const DESTINATION_PATH = /(?:^|\.)destinations\.(\d+)(?:\.|$)/;

@@ -1,3 +1,4 @@
+import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,6 +25,7 @@ import {
   scheduled,
   startPosts,
   stopPosts,
+  store,
   workspaceId,
 } from '../testing.ts';
 
@@ -205,6 +207,46 @@ describe('the cover of a video in frozen content', () => {
     const edited = (await response.json()) as PostDto;
     const refused = await scheduleCall(edited, { mode: 'asap' });
     expect((await errorOf(refused)).code).toBe('approval_required');
+  });
+});
+
+describe('a cover whose file is damaged', () => {
+  async function withLostCover(...accounts: string[]) {
+    const cover = await image();
+    const { destinations: _, ...content } = reel(cover);
+    const destinations = accounts.flatMap((account) => reel(cover, account).destinations);
+    const post = await create(ownerAuth, { ...content, destinations });
+    const { storage_key: key } = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ damaged_at: new Date() })
+        .where('id', '=', uuid(cover))
+        .returning('storage_key')
+        .executeTakeFirstOrThrow(),
+    );
+    const good = (await store.open(key))?.stream;
+    if (good === undefined) throw new Error('the cover has no file');
+    const bytes = await buffer(good);
+    await store.delete(key);
+    return { post, cover, putBack: () => store.putUnchecked(key, bytes) };
+  }
+
+  it('can go into a draft, but not out on a network that shows it', async () => {
+    const { post, putBack } = await withLostCover(threads, instagram);
+    const path = expect.stringMatching(/^destinations\.[01]\.items\.0\.media\.0\.cover$/);
+    const issues = [{ path, code: 'media_damaged' }];
+    const preflight = await call('GET', `posts/${post.id}/preflight`, ownerAuth);
+    expect(await preflight.json()).toMatchObject({ issues });
+    const refused = await scheduleCall(post, { mode: 'asap' });
+    expect(refused.status).toBe(422);
+    expect((await errorOf(refused)).details).toEqual(issues);
+    await putBack();
+    expect((await scheduleCall(post, { mode: 'asap' })).status).toBe(200);
+  });
+
+  it('doesn’t matter where nobody sees it', async () => {
+    const { post } = await withLostCover(threads);
+    expect((await scheduleCall(post, { mode: 'asap' })).status).toBe(200);
   });
 });
 

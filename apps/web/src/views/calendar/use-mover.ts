@@ -62,7 +62,7 @@ function restoreFocus(focus: RefObject<string | null>): void {
 
 export function useMover({ workspaceId, role, view, range, timeZone }: MoverProps) {
   const navigate = route.useNavigate();
-  const moves = useMove(workspaceId);
+  const moves = useMove(workspaceId, role);
   const source = useRef<DragSource | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const focus = useRef<string | null>(null);

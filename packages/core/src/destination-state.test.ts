@@ -80,6 +80,7 @@ const EXPECTED_REASONS: Readonly<Partial<Record<DestinationState, readonly strin
     'rate_limit_beyond_deadline',
     'async_give_up',
     'thread_incomplete',
+    'media_damaged',
   ],
   blocked: [
     'account_needs_reauth',
@@ -193,9 +194,9 @@ describe('STATE_REASONS', () => {
     expect(STATE_REASONS[state as DestinationState]).toEqual(reasons);
   });
 
-  it('has 39 reasons in total', () => {
+  it('has 40 reasons in total', () => {
     const total = Object.values(STATE_REASONS).reduce((sum, reasons) => sum + reasons.length, 0);
-    expect(total).toBe(39);
+    expect(total).toBe(40);
   });
 
   it('has unique, snake_case reasons within each state', () => {

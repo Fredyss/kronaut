@@ -7,6 +7,7 @@ import { HttpError } from '../../../base/http/errors.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { queueSchedules } from '../../../steps/queue/slots.ts';
+import type { DamagedMedia } from './content.ts';
 import { type FreezeTarget, type Frozen, freeze } from './freeze.ts';
 
 const PAST_GRACE_SECONDS = 60;
@@ -39,6 +40,7 @@ export interface FreezeScope {
   readonly workspaceId: string;
   readonly locked: CurrentPost;
   readonly body: { readonly acknowledgedCodes?: readonly string[] | undefined };
+  readonly damaged: DamagedMedia;
   readonly reason?: 'submit';
 }
 
@@ -139,6 +141,7 @@ export async function freezeTargets(
     postVersion: version,
     targets: targets.map(freezeTarget),
     acknowledged: new Set(scope.body.acknowledgedCodes ?? []),
+    damaged: scope.damaged,
     reason: scope.reason ?? 'schedule',
   });
 }

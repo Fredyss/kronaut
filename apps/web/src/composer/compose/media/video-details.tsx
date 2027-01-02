@@ -6,7 +6,7 @@ import { type CoverChannels, CoverField } from './cover/cover-field.tsx';
 import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 import type { VideoSlot } from './use-media.ts';
-import { isCleared, isMarked, type VideoEntry, type VideoPhase } from './use-video.ts';
+import { goneFile, isMarked, type VideoEntry, type VideoPhase } from './use-video.ts';
 import { formatDuration, rejectionText } from './video-text.ts';
 
 function PhaseStatus({
@@ -91,10 +91,29 @@ function PutBack({ entry }: { readonly entry: VideoEntry }) {
   );
 }
 
-function Cleared({ disabled, onAdd }: { readonly disabled: boolean; onAdd(): void }) {
+// A moment is only taken out of the video with the next save, so without the file not even a draft can be saved.
+const GONE = {
+  cleared: {
+    draft: () => composeText.compose_video_cleared(),
+    moment: () => composeText.compose_video_cleared_moment(),
+  },
+  damaged: {
+    draft: () => composeText.compose_video_damaged(),
+    moment: () => composeText.compose_video_damaged_moment(),
+  },
+};
+
+interface GoneProps {
+  readonly why: keyof typeof GONE;
+  readonly moment: boolean;
+  readonly disabled: boolean;
+  onAdd(): void;
+}
+
+function Gone({ why, moment, disabled, onAdd }: GoneProps) {
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
-      <p>{composeText.compose_video_cleared()}</p>
+      <p>{GONE[why][moment ? 'moment' : 'draft']()}</p>
       <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onAdd}>
         {composeText.compose_video_again()}
       </Button>
@@ -116,16 +135,19 @@ export function VideoDetails(props: VideoDetailsProps) {
   const { workspaceId, coverChannels, video, name, disabled, onAdd, onRemove } = props;
   const { entry } = video;
   const marked = isMarked(entry);
+  const why = goneFile(entry);
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
       <div className="flex flex-col gap-1.5">
         <p className="break-all font-medium text-sm">{name}</p>
-        {isCleared(entry) ? (
-          <Cleared disabled={disabled} onAdd={onAdd} />
+        {why === null ? (
+          <>
+            <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+            <PutBack entry={entry} />
+          </>
         ) : (
-          <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+          <Gone why={why} moment={video.hasMoment} disabled={disabled} onAdd={onAdd} />
         )}
-        <PutBack entry={entry} />
       </div>
       <AltField
         label={composeText.compose_video_alt_label()}

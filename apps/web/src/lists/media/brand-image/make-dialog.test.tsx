@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
-import { refusal, STYLE } from '../../../records/brands/style/testing.tsx';
-import { BRAND, mountMedia, open, type } from './testing.tsx';
+import { PICTURE, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
+import { BRAND, mountMedia, open, PHOTO, type } from './testing.tsx';
 
 afterEach(cleanup);
 
@@ -90,6 +90,73 @@ describe('making a brand image', () => {
     expect(dialog.getByRole('button', { name: 'Add to library' })).toHaveProperty('disabled', true);
   });
 
+  it('says at the photo that its file is damaged, and draws again once it was added again', async () => {
+    let damaged = true;
+    const detail = { path: 'body.photoId', code: 'photo_damaged' };
+    const picture = () =>
+      damaged ? refusal(422, 'unprocessable', detail) : Response.json(PICTURE);
+    const bodies = mountMedia({ answers: { '/brand-images/preview': picture } });
+    const dialog = await open();
+    fireEvent.click(await dialog.findByRole('radio', { name: 'A lamp' }));
+    const note = /^The stored file of this photo is damaged or missing\./;
+    const photos = within(await dialog.findByRole('group', { name: /^Photo/ }));
+    expect(await photos.findByText(note)).toBeDefined();
+    const asked = bodies('/brand-images/preview').length;
+    damaged = false;
+    const file = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
+    const input = dialog.getByLabelText('Upload a photo', { selector: 'input' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(dialog.queryByText(note)).toBeNull());
+    expect(bodies('/brand-images/preview')).toHaveLength(asked + 1);
+  });
+
+  it('still offers a photo with the note, and drops the note once the server drew it', async () => {
+    let original = 'damaged';
+    const picture = () => {
+      original = 'stored';
+      return Response.json(PICTURE);
+    };
+    mountMedia({
+      gets: {
+        '/media': () => Response.json({ items: [{ ...PHOTO, original }], nextCursor: null }),
+      },
+      styles: () => [{ ...STYLE, layouts: ['photo'] }],
+      answers: { '/brand-images/preview': picture },
+    });
+    const dialog = await open();
+    const photo = await dialog.findByRole('radio', { name: 'A lamp, File damaged or missing' });
+    fireEvent.click(photo);
+    expect(await dialog.findByRole('radio', { name: 'A lamp' })).toHaveProperty('checked', true);
+  });
+
+  it('puts the note on a photo that the server just found damaged', async () => {
+    let original = 'stored';
+    const detail = { path: 'body.photoId', code: 'photo_damaged' };
+    const picture = () => {
+      original = 'damaged';
+      return refusal(422, 'unprocessable', detail);
+    };
+    mountMedia({
+      gets: {
+        '/media': () => Response.json({ items: [{ ...PHOTO, original }], nextCursor: null }),
+      },
+      answers: { '/brand-images/preview': picture },
+    });
+    const dialog = await open();
+    fireEvent.click(await dialog.findByRole('radio', { name: 'A lamp' }));
+    const photo = await dialog.findByRole('radio', { name: 'A lamp, File damaged or missing' });
+    expect(photo).toHaveProperty('checked', true);
+  });
+
+  it('says who can put a damaged logo right', async () => {
+    const detail = { path: 'body.brandId', code: 'logo_damaged' };
+    mountMedia({
+      answers: { '/brand-images/preview': () => refusal(422, 'unprocessable', detail) },
+    });
+    const dialog = await open();
+    expect(await dialog.findByText(/Owners and admins can upload the logo again/)).toBeDefined();
+  });
+
   it('makes an image again from its note and says whose words it has', async () => {
     const bodies = mountMedia();
     const [, tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
@@ -130,6 +197,16 @@ describe('making a brand image', () => {
     fireEvent.click(seen as HTMLElement);
     await screen.findByRole('dialog', { name: 'Image' });
     expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+  });
+
+  it('can be made again when its stored file is damaged', async () => {
+    const made = { ...PHOTO, id: 'media_made', brandImage: true, original: 'damaged' };
+    const gets = { '/media': () => Response.json({ items: [made], nextCursor: null }) };
+    mountMedia({ gets });
+    fireEvent.click(await screen.findByRole('button', { name: /File damaged or missing$/ }));
+    await screen.findByText(/^The stored file is damaged or missing\./);
+    fireEvent.click(screen.getByRole('button', { name: 'Make again with a change' }));
+    await screen.findByRole('dialog', { name: 'Make a brand image' });
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {

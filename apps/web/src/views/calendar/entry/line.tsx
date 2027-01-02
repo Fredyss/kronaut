@@ -25,7 +25,7 @@ export function EntryLine(props: EntryProps) {
             />
             <span
               className={
-                post.thumbnail == null
+                post.thumbnail?.url == null
                   ? 'flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1 max-md:items-center max-md:px-0'
                   : 'flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1 max-md:absolute max-md:right-1 max-md:bottom-1 max-md:rounded-full max-md:bg-background/80 max-md:p-1'
               }

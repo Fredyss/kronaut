@@ -8,10 +8,10 @@ import {
   storageKey,
 } from '@kronaut/media';
 import { sql } from 'kysely';
-import { originalOf } from '../../records/original-availability/original.ts';
+import { lockStorageKeys } from '../../records/original-availability/key-lock.ts';
+import { shownOriginal } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
 import { MediaError, type MediaErrorCode } from './errors.ts';
-import { lockStorageKeys } from './key-lock.ts';
 import { holdPicturesOf } from './labelled.ts';
 import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
 import type { IsStored } from './same-file.ts';
@@ -176,7 +176,7 @@ async function reuseImage(
     // Not FOR UPDATE, which would wait for every draft that uses the image.
     .forNoKeyUpdate()
     .executeTakeFirstOrThrow();
-  const there = existing.deleted_at === null && originalOf(existing) === 'stored';
+  const there = existing.deleted_at === null && shownOriginal(existing) === 'stored';
   if (there && !aiGenerated) return toMediaAssetDto(existing);
   if (aiGenerated) await holdPicturesOf(trx, workspaceId, existing.id);
   const restored = await trx
@@ -184,6 +184,7 @@ async function reuseImage(
     .set({
       deleted_at: null,
       original_purged_at: null,
+      damaged_at: null,
       ai_generated: existing.ai_generated || aiGenerated,
       ai_locked: sql<boolean>`ai_locked OR ${grantAiLock(aiGenerated, aiLocked)}`,
       updated_at: sql<Date>`now()`,

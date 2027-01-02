@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto';
 import type { CoverRef } from '@kronaut/core';
-import { MediaSizeError, type MediaStore, readObject } from '@kronaut/media';
+import { type MediaStore, readObject } from '@kronaut/media';
 
 export class MediaChanged extends Error {}
+
+export class NoFile extends Error {}
 
 export interface MediaRoom {
   // Waits until the bytes fit beside those of the other runs.
@@ -72,12 +73,10 @@ export async function readChecked(
   key: string,
   media: Pick<CoverRef, 'bytes' | 'sha256'>,
 ): Promise<Uint8Array> {
-  const bytes = await readObject(store, key, media.bytes).catch((err: unknown) => {
-    throw err instanceof MediaSizeError ? new MediaChanged() : err;
+  const row = { sha256: Buffer.from(media.sha256, 'hex'), bytes: media.bytes };
+  return await readObject(store, key, row).catch((cause: unknown) => {
+    throw new NoFile('the file of this media asset is missing or damaged', { cause });
   });
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  if (sha256 !== media.sha256) throw new MediaChanged();
-  return bytes;
 }
 
 // The app signs the link, because the signing key isn't here. It may only lead to this very file.

@@ -1,6 +1,6 @@
-import { m } from '../../base/locale/i18n.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import type { LibraryAsset } from '../../records/media/library.ts';
+import { goneNote } from '../../records/media/original.ts';
 
 const UNITS = [
   { unit: 'gigabyte', size: 1e9 },
@@ -23,7 +23,8 @@ export function kindLabel(asset: Pick<LibraryAsset, 'kind'>): string {
 }
 
 export function stateLabel(asset: Pick<LibraryAsset, 'state' | 'original'>): string | null {
-  if (asset.original === 'cleared') return m.video_cleared();
+  const missing = goneNote(asset.original);
+  if (missing !== null) return missing;
   switch (asset.state) {
     case 'ready':
       return null;

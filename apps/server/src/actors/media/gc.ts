@@ -5,9 +5,12 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { type MediaJob, mediaJobKey } from '../../infrastructure/jobs/media-jobs.ts';
+import {
+  lockStorageKeys,
+  removeIfUnreferenced,
+} from '../../records/original-availability/key-lock.ts';
 import { referenced } from '../../records/original-availability/use.ts';
 import { settleExpiredImport } from './import/import-store.ts';
-import { lockStorageKeys, removeIfUnreferenced } from './key-lock.ts';
 import type { Staging } from './staging.ts';
 import { rejectMedia } from './video/process-finish.ts';
 

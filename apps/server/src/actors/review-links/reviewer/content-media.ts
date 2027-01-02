@@ -12,6 +12,7 @@ const ReviewCoverSchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   previewUrl: z.url().nullable(),
+  original: OriginalSchema,
   use: CoverUseSchema,
 });
 
@@ -26,7 +27,7 @@ export const ReviewMediaSchema = z.object({
   playUrl: z
     .url()
     .nullable()
-    .describe('A video file the page can play, while its original is kept; null for an image.'),
+    .describe('A video file the page can play, while its original is there; null for an image.'),
   cover: ReviewCoverSchema.nullable().describe(
     'The picture people see before they play the video; an approval covers it with the text.',
   ),
@@ -45,8 +46,8 @@ export function shownOn(media: readonly StoredMedia[], use: CoverUse): ReviewMed
 
 function coverOf(id: string | null, found: Awaited<ReturnType<AssetPreviews['find']>>) {
   if (id === null) return null;
-  const { width = null, height = null, previewUrl = null } = found.get(id) ?? {};
-  return { id: encodePublicId('media', id), width, height, previewUrl };
+  const { width = null, height = null, previewUrl = null, original = null } = found.get(id) ?? {};
+  return { id: encodePublicId('media', id), width, height, previewUrl, original };
 }
 
 export async function loadItemMedia(

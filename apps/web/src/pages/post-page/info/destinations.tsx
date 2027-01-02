@@ -2,19 +2,20 @@ import type { ReactNode } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
-import { issueMessage } from '../../../composer/compose/issues.ts';
+import { issueMessage, sentIssueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
 import { m as postText } from '../../../i18n/post.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { destinationLabel, httpsUrl } from '../../../records/posts/destinations.ts';
 import { docText, isBlank, toDoc } from '../../../records/posts/doc.ts';
-import { CANCEL_ROLES } from '../../../records/posts/permissions.ts';
+import { CANCEL_ROLES, canDuplicate, editableBy } from '../../../records/posts/permissions.ts';
 import { shownSignature } from '../../../records/posts/post-signature.ts';
 import type { Destination, Post } from '../../../records/posts/queries.ts';
 import { Parts } from '../stage/parts.tsx';
 import { type Assets, type Item, ownItems } from '../stage/versions.ts';
 import { CancelRest, stopOf } from './cancel-rest.tsx';
 import { CopyLink } from './copy-link.tsx';
+import { useCopyOpens } from './copy-opens.ts';
 import { Facts } from './facts.tsx';
 
 function signatureText(
@@ -32,6 +33,7 @@ interface RowProps {
   readonly main: Item | undefined;
   readonly custom: readonly Item[] | undefined;
   readonly deciding: boolean;
+  readonly problem: ReactNode;
   readonly shared: Shared;
   readonly shortLinks: ReactNode;
   readonly cancelRest: ReactNode;
@@ -77,18 +79,6 @@ function Times({ destination, shared }: Pick<RowProps, 'destination' | 'shared'>
   );
 }
 
-function Problem({ code }: { readonly code: string }) {
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="text-destructive">{issueMessage(code)}</p>
-      <details className="text-muted-foreground">
-        <summary className="cursor-pointer">{m.technical_details()}</summary>
-        <p className="mt-1 font-mono text-xs">{code}</p>
-      </details>
-    </div>
-  );
-}
-
 function OwnVersion({
   items,
   deciding,
@@ -116,7 +106,7 @@ function OwnVersion({
 }
 
 function DestinationRow(props: RowProps) {
-  const { destination, channel, main, custom, deciding, shared, shortLinks, cancelRest } = props;
+  const { destination, channel, main, custom, deciding, shared } = props;
   const signature = signatureText(destination, channel, custom?.[0] ?? main);
   const network = providerUi(destination.provider).name();
   return (
@@ -132,19 +122,49 @@ function DestinationRow(props: RowProps) {
         )}
       </div>
       <Times destination={destination} shared={shared} />
-      {cancelRest}
-      {destination.lastErrorCode === null ? null : <Problem code={destination.lastErrorCode} />}
+      {props.cancelRest}
+      {props.problem}
       <Facts destination={destination} channel={channel} />
       {signature === null ? null : (
         <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm">
           {postText.post_signature({ text: signature })}
         </p>
       )}
-      {shortLinks}
+      {props.shortLinks}
       {custom === undefined ? null : (
         <OwnVersion items={custom} deciding={deciding} shared={shared} />
       )}
     </li>
+  );
+}
+
+interface ProblemProps {
+  readonly post: Post;
+  readonly destination: Destination;
+  readonly role: string;
+  readonly shared: Shared;
+}
+
+// The way out has to be one that this page has for this role: "Edit", "Duplicate" or none. A copy is none for a channel
+// where a part is live, because it would send that part again, and for a post that the composer can't open.
+function problemText({ post, destination, role }: ProblemProps, code: string, copyOpens: boolean) {
+  if (code !== 'media_damaged' || editableBy(role, post)) return issueMessage(code);
+  if (destination.state === 'canceled' || !canDuplicate(role)) return m.reason_media_damaged();
+  return sentIssueMessage(code, destination.publishedAt === null && copyOpens);
+}
+
+function Problem(props: ProblemProps) {
+  const copyOpens = useCopyOpens(props.post, props.shared);
+  const code = props.destination.lastErrorCode;
+  if (code === null) return null;
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <p className="text-destructive">{problemText(props, code, copyOpens)}</p>
+      <details className="text-muted-foreground">
+        <summary className="cursor-pointer">{m.technical_details()}</summary>
+        <p className="mt-1 font-mono text-xs">{code}</p>
+      </details>
+    </div>
   );
 }
 
@@ -186,6 +206,7 @@ export function Destinations({ workspaceId, post, role, channels, shared }: Dest
             main={post.items[0]}
             custom={ownItems(post, destination)}
             deciding={post.approval?.state === 'open'}
+            problem={<Problem post={post} destination={destination} role={role} shared={shared} />}
             shared={shared}
             cancelRest={
               CANCEL_ROLES.has(role) ? (

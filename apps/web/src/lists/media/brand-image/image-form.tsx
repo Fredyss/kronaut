@@ -25,7 +25,16 @@ import { usePhotoUpload } from './photo-upload.tsx';
 import { TextFields } from './text-fields.tsx';
 import { useMakeImage } from './writes.ts';
 
-const PHOTO_CODES: ReadonlySet<string> = new Set(['photo_unknown', 'photo_unreadable']);
+const PHOTO_CODES: ReadonlySet<string> = new Set([
+  'photo_unknown',
+  'photo_unreadable',
+  'photo_damaged',
+]);
+
+function photoDamaged(preview: ReturnType<typeof usePreview>, problem: ImageProblem | null) {
+  if (problem?.code === 'photo_damaged') return true;
+  return preview.picture === null || preview.pending || problem !== null ? null : false;
+}
 
 interface ImageFormProps {
   readonly workspaceId: string;
@@ -161,6 +170,7 @@ export function ImageForm(props: ImageFormProps) {
               error={
                 problem !== null && PHOTO_CODES.has(problem.code) ? problemText(problem) : null
               }
+              damaged={photoDamaged(preview, problem)}
               onChange={(photoId) => change({ photoId })}
             />
           )}

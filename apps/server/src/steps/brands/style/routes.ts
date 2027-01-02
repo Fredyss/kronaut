@@ -82,7 +82,7 @@ export interface StyleRouteDeps {
 }
 
 export function styleRoutes({ store, signer }: StyleRouteDeps): BoundRoute[] {
-  const logoDto = (row: LogoRow) => ({
+  const logoDto = (row: Omit<LogoRow, 'sha256' | 'bytes' | 'marked'>) => ({
     id: encodePublicId('brandLogo', row.id),
     width: row.width,
     height: row.height,

@@ -32,18 +32,31 @@ function show(destination: ReviewDestination) {
   );
 }
 
+function reelWith(media: ReviewDestination['items'][number]['media'][number]): ReviewDestination {
+  return {
+    id: 'dst_1',
+    channelName: 'Bakery',
+    network: 'instagram',
+    publishType: 'reel',
+    state: 'published',
+    scheduledAt: null,
+    remoteUrl: 'https://www.instagram.com/reel/1/',
+    items: [{ ...item('main', 'Sale', null), media: [media] }],
+  };
+}
+
 describe('what a reviewer sees of a post', () => {
-  it('shows the cover of a video deleted after publishing, and the way to the post', () => {
-    show({
-      id: 'dst_1',
-      channelName: 'Bakery',
-      network: 'instagram',
-      publishType: 'reel',
-      state: 'published',
-      scheduledAt: null,
-      remoteUrl: 'https://www.instagram.com/reel/1/',
-      items: [{ ...item('main', 'Sale', null), media: [VIDEO] }],
-    });
+  it.each([
+    ['a video', VIDEO, 1],
+    ['an image', { ...VIDEO, kind: 'image', previewUrl: null } as const, 0],
+  ])('says that the file of %s is damaged, with the thumbnail it has', (_, media, thumbnails) => {
+    show(reelWith({ ...media, original: 'damaged' }));
+    expect(screen.getByText('File damaged or missing')).toBeDefined();
+    expect(screen.queryAllByRole('img', { name: 'Shop tour' })).toHaveLength(thumbnails);
+  });
+
+  it('shows the thumbnail of a video deleted after publishing, and the way to the post', () => {
+    show(reelWith(VIDEO));
     expect(screen.getByText('Video deleted after publishing')).toBeDefined();
     expect(screen.getByRole('img', { name: 'Shop tour' }).getAttribute('src')).toBe(
       VIDEO.previewUrl,
@@ -77,6 +90,16 @@ describe('what a reviewer sees of a post', () => {
     expect(delay?.parentElement?.textContent).toContain('First comment');
   });
 
+  it('says that the file of a cover is damaged', () => {
+    const cover = {
+      ...{ id: 'media_2', width: null, height: null, previewUrl: null },
+      original: 'damaged' as const,
+      use: { setBy: 'kronaut' as const, shows: [] },
+    };
+    show(reelWith({ ...VIDEO, original: 'stored', cover }));
+    expect(screen.getByText('File damaged or missing')).toBeDefined();
+  });
+
   it.each([
     ['kronaut', 'What Instagram shows of it:'],
     ['person', 'This post is published by hand in Instagram, and the cover is set there too.'],
@@ -88,6 +111,7 @@ describe('what a reviewer sees of a post', () => {
         width: 1080,
         height: 1920,
         previewUrl: 'https://media.example.test/cover.jpg',
+        original: 'stored' as const,
         use: { setBy, shows: [{ width: 9, height: 16 }] },
       };
       const video = {

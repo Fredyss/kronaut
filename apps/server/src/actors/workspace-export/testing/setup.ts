@@ -163,8 +163,12 @@ export async function startExports(urls: {
   return started;
 }
 
+export function sha256(data: Buffer): Buffer {
+  return createHash('sha256').update(data).digest();
+}
+
 export async function putFile({ store }: ExportsDb, key: string, data: Buffer): Promise<void> {
-  await store.put(key, data, createHash('sha256').update(data).digest());
+  await store.put(key, data, sha256(data));
 }
 
 export async function addMediaFile(
@@ -178,7 +182,7 @@ export async function addMediaFile(
   const id = randomUUID();
   await exports.query(sql`
     insert into media_assets (workspace_id, id, kind, state, storage_key, sha256, mime, bytes)
-    values (${workspaceId}, ${id}, ${mime.split('/')[0]}, 'ready', ${key}, ${randomBytes(32)}, ${mime},
-            ${data?.length ?? 1})`);
+    values (${workspaceId}, ${id}, ${mime.split('/')[0]}, 'ready', ${key}, 
+            ${data === null ? randomBytes(32) : sha256(data)}, ${mime}, ${data?.length ?? 1})`);
   return id;
 }

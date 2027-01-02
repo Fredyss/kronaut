@@ -2,8 +2,10 @@ import { Readable } from 'node:stream';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { fileExtension, type MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
+import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
-import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
+import { originalOf, SHOWN_COLUMNS } from '../../records/original-availability/original.ts';
+import { checkFile, type StoredFile } from '../../records/original-availability/stored-files.ts';
 import type { Archive } from './archive.ts';
 import { type Counter, tableAsJson } from './rows.ts';
 import { EXPORTED_TABLES } from './tables.ts';
@@ -15,23 +17,34 @@ const SYSTEM: Actor = { kind: 'system' };
 export interface ContentDeps {
   readonly db: Database;
   readonly store: MediaStore;
+  readonly logger: Logger;
   readonly now: () => Temporal.Instant;
 }
 
-interface StoredFile {
-  readonly folder: 'media' | 'thumbnails' | 'logos';
+interface FileRow {
   readonly id: string;
   readonly storage_key: string;
+  readonly sha256: Buffer | null;
+  readonly damaged_at: Date | null;
   readonly mime: string | null;
   readonly bytes: string | number | bigint | null;
 }
 
+interface ExportedFile extends FileRow {
+  readonly kind: StoredFile['kind'];
+}
+
+const FOLDERS: Readonly<Record<StoredFile['kind'], string>> = {
+  original: 'media',
+  thumbnail: 'thumbnails',
+  logo: 'logos',
+};
 const LOGO_MIME = 'image/png';
 
 function logos(trx: TenantDb, workspaceId: string) {
   return trx
     .selectFrom('brand_logos')
-    .select(['id', 'storage_key', 'bytes'])
+    .select(['id', 'storage_key', 'sha256', 'damaged_at', 'bytes'])
     .where('workspace_id', '=', workspaceId)
     .orderBy('id')
     .execute();
@@ -41,7 +54,7 @@ function thumbnails(trx: TenantDb, workspaceId: string, videoIds: readonly strin
   if (videoIds.length === 0) return Promise.resolve([]);
   return trx
     .selectFrom('media_renditions')
-    .select(['media_asset_id as id', 'storage_key', 'mime', 'bytes'])
+    .select(['media_asset_id as id', 'storage_key', 'sha256', 'damaged_at', 'mime', 'bytes'])
     .where('workspace_id', '=', workspaceId)
     .where('media_asset_id', 'in', videoIds)
     .where('purpose', '=', 'thumb_768')
@@ -50,7 +63,7 @@ function thumbnails(trx: TenantDb, workspaceId: string, videoIds: readonly strin
 }
 
 interface Stored {
-  readonly files: readonly StoredFile[];
+  readonly files: readonly ExportedFile[];
   readonly cleared: readonly string[];
 }
 
@@ -59,7 +72,7 @@ interface Stored {
 async function storedFiles(trx: TenantDb, workspaceId: string): Promise<Stored> {
   const media = await trx
     .selectFrom('media_assets')
-    .select(['id', 'storage_key', 'mime', 'bytes', ...ORIGINAL_COLUMNS])
+    .select(['id', 'storage_key', 'sha256', 'mime', 'bytes', ...SHOWN_COLUMNS])
     .where('workspace_id', '=', workspaceId)
     .orderBy('id')
     .execute();
@@ -68,9 +81,9 @@ async function storedFiles(trx: TenantDb, workspaceId: string): Promise<Stored> 
   const left = await thumbnails(trx, workspaceId, cleared);
   const ofBrands = await logos(trx, workspaceId);
   const files = [
-    ...kept.map((file) => ({ ...file, folder: 'media' as const })),
-    ...left.map((file) => ({ ...file, folder: 'thumbnails' as const })),
-    ...ofBrands.map((file) => ({ ...file, folder: 'logos' as const, mime: LOGO_MIME })),
+    ...kept.map((file) => ({ ...file, kind: 'original' as const })),
+    ...left.map((file) => ({ ...file, kind: 'thumbnail' as const })),
+    ...ofBrands.map((file) => ({ ...file, kind: 'logo' as const, mime: LOGO_MIME })),
   ];
   return { files, cleared };
 }
@@ -107,21 +120,40 @@ function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Prom
 }
 
 // The storage key of a photo or video has no extension.
-function fileName({ folder, id, mime }: StoredFile): string {
-  return `${folder}/${id}${fileExtension(mime)}`;
+function fileName({ kind, id, mime }: ExportedFile): string {
+  return `${FOLDERS[kind]}/${id}${fileExtension(mime)}`;
+}
+
+// Checked in full before it is added, because a file that breaks off inside the archive can't be taken out again. A
+// store that can't open files at all fails the run, which is tried again, so that it doesn't list everything as missing.
+async function openGood(
+  deps: ContentDeps,
+  workspaceId: string,
+  file: ExportedFile,
+  signal: AbortSignal,
+) {
+  const { kind, storage_key: key, sha256, damaged_at } = file;
+  if (sha256 === null) throw new Error(`stored file ${file.id} has no hash`);
+  const about = { workspaceId, kind, key, sha256, marked: damaged_at !== null };
+  const state = await checkFile(deps, about, signal);
+  if (state === 'damaged') return null;
+  const opened = await deps.store.open(key);
+  if (state === 'good' || opened === null) return opened;
+  (opened.stream as Readable).destroy();
+  return null;
 }
 
 // A cleared video is listed as such, so its thumbnail doesn't make it a missing one as well.
 async function addFiles(
-  store: MediaStore,
-  files: readonly StoredFile[],
-  archive: Archive,
+  deps: ContentDeps,
+  { workspaceId, archive, signal }: Target,
+  files: readonly ExportedFile[],
 ): Promise<string[]> {
   const missing: string[] = [];
   for (const file of files) {
-    const opened = await store.open(file.storage_key);
+    const opened = await openGood(deps, workspaceId, file, signal);
     if (opened === null) {
-      if (file.folder !== 'thumbnails') missing.push(file.id);
+      if (file.kind !== 'thumbnail') missing.push(file.id);
       continue;
     }
     const options = { compress: false, size: opened.size };
@@ -130,13 +162,16 @@ async function addFiles(
   return missing;
 }
 
-export async function writeContent(
-  deps: ContentDeps,
-  workspaceId: string,
-  archive: Archive,
-): Promise<void> {
+export interface Target {
+  readonly workspaceId: string;
+  readonly archive: Archive;
+  readonly signal: AbortSignal;
+}
+
+export async function writeContent(deps: ContentDeps, target: Target): Promise<void> {
+  const { workspaceId, archive } = target;
   const { takenAt, rows, stored } = await addData(deps, workspaceId, archive);
-  const missing = await addFiles(deps.store, stored.files, archive);
+  const missing = await addFiles(deps, target, stored.files);
   const manifest = {
     format: FORMAT,
     version: FORMAT_VERSION,

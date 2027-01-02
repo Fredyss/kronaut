@@ -13,6 +13,7 @@ const MESSAGE: Readonly<Record<ApiErrorCode, () => string>> = {
   destination_live: () => m.error_destination_live(),
   media_in_use: () => m.error_in_use(),
   media_cleared: () => m.error_media_cleared(),
+  media_damaged: () => m.error_media_damaged(),
   tag_exists: () => m.error_generic(),
   tag_limit: () => m.error_limit_reached(),
   saved_text_exists: () => m.error_generic(),

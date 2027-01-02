@@ -6,6 +6,7 @@ interface StoredPost {
   readonly postId: string;
 }
 
+// The covers of its videos too.
 export async function mediaOfPost(
   trx: TenantDb,
   { workspaceId, postId }: StoredPost,
@@ -15,12 +16,11 @@ export async function mediaOfPost(
     .innerJoin('variant_items as i', (join) =>
       join.onRef('i.workspace_id', '=', 'm.workspace_id').onRef('i.id', '=', 'm.item_id'),
     )
-    .select('m.media_asset_id')
-    .distinct()
+    .select(['m.media_asset_id', 'm.cover_asset_id'])
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', '=', postId)
     .execute();
-  return new Set(rows.map((row) => row.media_asset_id));
+  return new Set(rows.flatMap((row) => [row.media_asset_id, row.cover_asset_id ?? []].flat()));
 }
 
 export function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknown>) {

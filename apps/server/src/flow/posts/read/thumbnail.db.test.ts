@@ -14,6 +14,7 @@ import {
   createUser,
   doc,
   insertGrant,
+  insertMedia,
   login,
   owner,
   ownerAuth,
@@ -134,6 +135,17 @@ describe('the thumbnail in posts.list', () => {
     const thumbnail = await thumbnailOf(post.id);
     expect(thumbnail).toMatchObject({ kind: 'video', original: 'cleared' });
     expect(thumbnail?.url).toContain(poster);
+  });
+
+  it('has no picture of an image whose file is damaged, and says so', async () => {
+    const image = await insertMedia('ready');
+    const post = await withMedia(image);
+    await owner.withActor(CLI, (trx) =>
+      sql`update media_assets set damaged_at = now()
+           where id = ${decodePublicId('media', image)}`.execute(trx),
+    );
+    const thumbnail = await thumbnailOf(post.id);
+    expect(thumbnail).toEqual({ kind: 'image', url: null, durationMs: null, original: 'damaged' });
   });
 
   it('is null without media and while a video has no poster', async () => {

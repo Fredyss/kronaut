@@ -63,6 +63,7 @@ interface Row {
   ai_generated: boolean;
   deleted_at: Date | null;
   original_purged_at: Date | null;
+  damaged_at: Date | null;
 }
 
 function ffmpeg(args: string[]): void {
@@ -348,6 +349,28 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
       'media.restored',
     ]);
     await expectGone(back.key);
+  });
+
+  it('puts a damaged video back from its downloaded file, which stays the only one', async () => {
+    const { mediaId, job } = await upload(b, await video('damaged', 4, 609));
+    expect(await runMediaProcess(deps, job)).toBe('ready');
+    const { storage_key: key } = await row(job.id);
+    const master = await fileOf(key);
+    await fx.store.delete(key);
+    await fx.store.putUnchecked(key, Buffer.from('other bytes'));
+    await asOwner((trx) =>
+      sql`update media_assets set damaged_at = now() where id = ${job.id}`.execute(trx),
+    );
+    const response = await fx.call(b, 'GET', `media/${mediaId}`);
+    const read = mediaGetRoute.response.parse(await response.json());
+    expect(read).toMatchObject({ original: 'damaged', playUrl: null });
+    expect(read.previewUrl).not.toBeNull();
+
+    const back = await upload(b, master);
+    expect(await runMediaProcess({ ...deps, tools: NO_TOOLS }, back.job)).toBe('duplicate');
+    expect(await row(back.job.id)).toMatchObject({ duplicate_of_id: job.id });
+    expect(await row(job.id)).toMatchObject({ state: 'ready', damaged_at: null });
+    expect(await fileOf(key)).toEqual(master);
   });
 
   it('puts a cleared or deleted video back when its source is converted again', async () => {

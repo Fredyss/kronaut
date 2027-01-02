@@ -6,7 +6,9 @@ import { Icon } from '../../../base/ui/icon.tsx';
 import { destinationIndex, issueMessage } from '../../../composer/compose/issues.ts';
 import { m } from '../../../i18n/post.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { useNoteInStep } from '../../../records/media/use-note-in-step.ts';
 import { type Post, postKey } from '../../../records/posts/queries.ts';
+import { type Assets, hasDamaged } from '../stage/versions.ts';
 
 function preflightQuery(client: Client, workspaceId: string, { id, version }: Post) {
   return queryOptions({
@@ -54,11 +56,14 @@ interface ChecksProps {
   readonly workspaceId: string;
   readonly post: Post;
   readonly channels: Channels;
+  readonly assets: Assets;
 }
 
-export function Checks({ workspaceId, post, channels }: ChecksProps) {
+export function Checks({ workspaceId, post, channels, assets }: ChecksProps) {
   const client = useApiClient();
   const { data, isError } = useQuery(preflightQuery(client, workspaceId, post));
+  const said = data?.issues.some(({ code }) => code === 'media_damaged') ?? null;
+  useNoteInStep(workspaceId, { shown: hasDamaged(assets), said });
   const live = post.destinations.filter(({ state }) => state !== 'canceled');
   const used = live.flatMap((d) => channels.get(d.accountId) ?? []);
   const offline = used.filter((channel) => channel.status !== 'active');

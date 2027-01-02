@@ -6,6 +6,7 @@ import { m } from '../../../../base/locale/i18n.ts';
 import { LoadState } from '../../../../base/ui/load-state.tsx';
 import { m as composeText } from '../../../../i18n/compose.ts';
 import { type LibraryAsset, libraryQuery } from '../../../../records/media/library.ts';
+import { goneNote } from '../../../../records/media/original.ts';
 import type { PickedImage } from '../../content/contents.ts';
 import { libraryImage } from '../../from-post.ts';
 
@@ -26,8 +27,13 @@ export function LibraryPicker({ workspaceId, onPick, onClose }: LibraryPickerPro
       return image === null ? [] : [{ asset, image }];
     });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  const nameOf = ({ altText, createdAt }: LibraryAsset) =>
-    altText ?? composeText.compose_cover_library_image({ date: date.format(new Date(createdAt)) });
+  const nameOf = ({ altText, createdAt, original }: LibraryAsset) => {
+    const name =
+      altText ??
+      composeText.compose_cover_library_image({ date: date.format(new Date(createdAt)) });
+    const note = goneNote(original);
+    return note === null ? name : `${name}, ${note}`;
+  };
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
       <legend className="sr-only">{composeText.compose_cover_library()}</legend>
@@ -45,7 +51,11 @@ export function LibraryPicker({ workspaceId, onPick, onClose }: LibraryPickerPro
                 onClick={() => onPick(image)}
                 className="block aspect-square w-full overflow-hidden rounded-md bg-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
               >
-                {image.thumb === null ? null : (
+                {image.thumb === null ? (
+                  <span className="px-1 text-muted-foreground text-xs">
+                    {goneNote(asset.original)}
+                  </span>
+                ) : (
                   <img src={image.thumb} alt="" className="size-full object-cover" />
                 )}
               </button>

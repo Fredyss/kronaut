@@ -5,6 +5,7 @@ import { SeriesSection } from '../../../content/series/section.tsx';
 import { ANALYTICS_ROLES } from '../../../records/analytics/roles.ts';
 import { AnalyticsSection } from '../../../records/analytics/section.tsx';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { useNoteInStep } from '../../../records/media/use-note-in-step.ts';
 import { canceledLive, DRAFT_ROLES, editableBy } from '../../../records/posts/permissions.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { summaryLabel } from '../../../records/posts/summary.ts';
@@ -14,7 +15,7 @@ import { boundSlot } from '../../../views/approvals/summary.tsx';
 import { useApproval } from '../../../views/approvals/use-approval.ts';
 import { EVERGREEN_ROLES, EvergreenSection } from '../../../views/evergreen/section.tsx';
 import { isSettled, PublishedActions } from '../published.tsx';
-import type { Assets } from '../stage/versions.ts';
+import { type Assets, hasDamaged } from '../stage/versions.ts';
 import { Checks } from './checks.tsx';
 import { Destinations } from './destinations.tsx';
 import { When } from './when.tsx';
@@ -55,7 +56,7 @@ function askedSlot(post: Post, request: ApprovalRequest | undefined) {
 
 function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post' | 'role'>) {
   const request = useApproval(workspaceId, post)?.request;
-  const settled = isSettled(post);
+  const editable = editableBy(role, post);
   return (
     <div className="flex flex-col items-start gap-4">
       {post.approval?.state === 'open' ? null : (
@@ -63,13 +64,13 @@ function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post
           {summaryLabel(post.publishSummary)}
         </span>
       )}
-      <When post={post} settled={settled} slot={askedSlot(post, request)} />
-      {editableBy(role, post) || canceledLive(post) ? (
+      <When post={post} settled={isSettled(post)} slot={askedSlot(post, request)} />
+      {editable || canceledLive(post) ? (
         <Suspense fallback={null}>
           <PostEdit workspaceId={workspaceId} post={post} />
         </Suspense>
       ) : null}
-      {settled ? <PublishedActions workspaceId={workspaceId} post={post} role={role} /> : null}
+      {editable ? null : <PublishedActions workspaceId={workspaceId} post={post} role={role} />}
     </div>
   );
 }
@@ -81,6 +82,8 @@ export function Info(props: InfoProps) {
   const { workspaceId, post, role, channels, assets, loading } = props;
   const format = useFormat(post.scheduleTz);
   const stats = ANALYTICS_ROLES.has(role);
+  const failed = post.destinations.some(({ lastErrorCode }) => lastErrorCode === 'media_damaged');
+  useNoteInStep(workspaceId, { shown: hasDamaged(assets), said: failed ? true : null });
   return (
     <div className={cn('flex flex-col gap-8 px-5 py-6 lg:px-6', PLAIN)}>
       <Head workspaceId={workspaceId} post={post} role={role} />
@@ -93,7 +96,7 @@ export function Info(props: InfoProps) {
         shared={{ workspaceId, assets, loading, stats, format }}
       />
       {post.approval?.state === 'open' ? (
-        <Checks workspaceId={workspaceId} post={post} channels={channels} />
+        <Checks workspaceId={workspaceId} post={post} channels={channels} assets={assets} />
       ) : null}
       {post.seriesId === null ? null : (
         <SeriesSection workspaceId={workspaceId} seriesId={post.seriesId} />

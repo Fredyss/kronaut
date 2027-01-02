@@ -108,7 +108,7 @@ export type PostDto = z.output<typeof PostSchema>;
 
 export const ThumbnailSchema = z.object({
   kind: z.enum(['image', 'video']),
-  url: z.url(),
+  url: z.url().nullable(),
   durationMs: z.number().int().nonnegative().nullable(),
   original: OriginalSchema,
 });

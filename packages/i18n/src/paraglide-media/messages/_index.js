@@ -34,6 +34,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_Layout_PhotoInputs */
 /** @typedef {{}} Media_Brand_Layout_ProductInputs */
 /** @typedef {{}} Media_Brand_Layout_QuoteInputs */
+/** @typedef {{}} Media_Brand_Logo_DamagedInputs */
 /** @typedef {{}} Media_Brand_MadeInputs */
 /** @typedef {{}} Media_Brand_MakeInputs */
 /** @typedef {{}} Media_Brand_NoneInputs */
@@ -42,6 +43,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_PhotoInputs */
 /** @typedef {{}} Media_Brand_Photo_AiInputs */
 /** @typedef {{}} Media_Brand_Photo_CurrentInputs */
+/** @typedef {{}} Media_Brand_Photo_DamagedInputs */
 /** @typedef {{}} Media_Brand_Photo_EmptyInputs */
 /** @typedef {{}} Media_Brand_Photo_GoneInputs */
 /** @typedef {{}} Media_Brand_Photo_NoneInputs */
@@ -86,6 +88,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Empty_BodyInputs */
 /** @typedef {{}} Media_Empty_FilteredInputs */
 /** @typedef {{}} Media_Empty_TitleInputs */
+/** @typedef {{}} Media_File_DamagedInputs */
 /** @typedef {{}} Media_Filter_AllInputs */
 /** @typedef {{}} Media_Filter_ImagesInputs */
 /** @typedef {{}} Media_Filter_LabelInputs */
@@ -610,6 +613,21 @@ export const media_brand_layout_quote = /** @type {((inputs?: Media_Brand_Layout
 /**
 * | output |
 * | --- |
+* | "The stored file of the brand's logo is damaged or missing. Owners and admins can upload the logo again in Settings → Brands." |
+*
+* @param {Media_Brand_Logo_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_logo_damaged = /** @type {((inputs?: Media_Brand_Logo_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Logo_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_logo_damaged(inputs)
+	if (locale === "cs") return __cs.media_brand_logo_damaged(inputs)
+	return __en.media_brand_logo_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The image is in the media library." |
 *
 * @param {Media_Brand_MadeInputs} inputs
@@ -726,6 +744,21 @@ export const media_brand_photo_current = /** @type {((inputs?: Media_Brand_Photo
 	if (locale === "sk") return __sk.media_brand_photo_current(inputs)
 	if (locale === "cs") return __cs.media_brand_photo_current(inputs)
 	return __en.media_brand_photo_current(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this photo is damaged or missing. Upload it again or choose another one." |
+*
+* @param {Media_Brand_Photo_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_damaged = /** @type {((inputs?: Media_Brand_Photo_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_damaged(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_damaged(inputs)
+	return __en.media_brand_photo_damaged(inputs)
 });
 /**
 * | output |
@@ -1386,6 +1419,21 @@ export const media_empty_title = /** @type {((inputs?: Media_Empty_TitleInputs, 
 	if (locale === "sk") return __sk.media_empty_title(inputs)
 	if (locale === "cs") return __cs.media_empty_title(inputs)
 	return __en.media_empty_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file is damaged or missing. If you still have it, add it to a post again. It then comes back here and in every post that uses it." |
+*
+* @param {Media_File_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_file_damaged = /** @type {((inputs?: Media_File_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_File_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_file_damaged(inputs)
+	if (locale === "cs") return __cs.media_file_damaged(inputs)
+	return __en.media_file_damaged(inputs)
 });
 /**
 * | output |
