@@ -60,13 +60,19 @@ export class EarlierTryError extends Error {
   }
 }
 
+export interface KeptPost {
+  readonly postId: string | null;
+}
+
 export class SubmitError extends Error {
   readonly step: SubmitStep;
   readonly destinations: readonly SubmitTarget[];
   readonly image: FailedImage | null;
   unscheduled = false;
   nowDraft = false;
+  offSchedule = false;
   outdated = false;
+  kept: KeptPost | null = null;
 
   constructor(
     step: SubmitStep,

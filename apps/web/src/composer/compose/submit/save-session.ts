@@ -4,6 +4,7 @@ import { type Keyed, keyFor } from '../../../base/api/idempotency.ts';
 import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { DraftBody } from './draft-body.ts';
+import type { KeptPost } from './submit-error.ts';
 import type { UploadCache } from './submit-media.ts';
 
 export interface PendingCreate extends Keyed {
@@ -32,6 +33,7 @@ export interface SaveSession {
   refusedMove: string | null;
   stale: boolean;
   lost: { readonly slot: Slot; readonly fingerprint: string } | null;
+  reached: boolean;
 }
 
 // A post canceled everywhere only returns to draft through a PATCH, and schedule skips it otherwise.
@@ -55,11 +57,13 @@ export function openSession(client: Client, workspaceId: string, opened?: Opened
     refusedMove: null,
     stale: false,
     lost: null,
+    reached: false,
   };
 }
 
 // An edit doesn't take the place of a schedule that may still go through. Tags have no version, so they are sent again.
 function markLost(s: SaveSession, slot: Slot, fingerprint: string): void {
+  s.reached = true;
   if (slot === 'tags') s.savedTags = null;
   else if (slot !== 'update' || s.lost === null) s.lost = { slot, fingerprint };
 }
@@ -78,11 +82,18 @@ export async function keyedWrite<T>(
     const result = await call(keyed);
     s.keys[slot] = null;
     if (slot !== 'tags') s.lost = null;
+    s.reached = true;
     return result;
   } catch (error) {
     if (isAmbiguous(error)) markLost(s, slot, fingerprint);
     throw error;
   }
+}
+
+// What closing the form leaves on the server: a new post that was created, or an opened one that a write has changed.
+export function keptPost({ create, draft, opened, reached }: SaveSession): KeptPost | null {
+  if (draft === null) return create?.ambiguous === true ? { postId: null } : null;
+  return opened && !reached ? null : { postId: draft.post.id };
 }
 
 function takesMoment({ items = [], variants = [] }: Partial<DraftBody>): boolean {

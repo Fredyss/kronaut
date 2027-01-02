@@ -68,7 +68,7 @@ it('does so too when something else notices it during the save', async () => {
   await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
   expect(screen.queryByRole('alertdialog')).toBeNull();
   await fail(500, 'internal');
-  await press('Discard');
+  await press('Leave');
   await waitFor(() => expect(at()).toMatchObject(toSignIn));
 });
 

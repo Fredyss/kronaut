@@ -34,7 +34,7 @@ import {
 } from './submit/plan.ts';
 import type { OpenedPost } from './submit/save-session.ts';
 import { createSubmitter } from './submit/submit.ts';
-import { SubmitError, stalePickAccounts } from './submit/submit-error.ts';
+import { type KeptPost, SubmitError, stalePickAccounts } from './submit/submit-error.ts';
 import { useOpenedWhen } from './when/opened-when.ts';
 import { useQueueChoice } from './when/queue-choice.ts';
 import { type RepeatControl, useRepeatControl } from './when/repeat.ts';
@@ -65,6 +65,7 @@ function usePublish(
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [submit] = useState(() => createSubmitter(client, workspaceId, opened));
+  const [kept, setKept] = useState<KeptPost | null>(null);
   const run = useMutation({
     mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
     onSuccess: async (post) => {
@@ -74,7 +75,10 @@ function usePublish(
       await navigate({ to: '/posts/$postId', params: { postId: post.id } });
     },
     onError: (error) => {
-      if (error instanceof SubmitError) onRefused(error);
+      if (error instanceof SubmitError) {
+        setKept(error.kept);
+        onRefused(error);
+      }
       return queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     },
   });
@@ -85,7 +89,7 @@ function usePublish(
   const save = (input: ComposeInput) => {
     if (!isBusy()) run.mutate(input);
   };
-  return { save, reset: run.reset, failure, pending: run.isPending };
+  return { save, reset: run.reset, failure, kept, pending: run.isPending };
 }
 
 function useStalePickReset(workspaceId: string, setSources: Dispatch<SetStateAction<Sources>>) {
@@ -243,11 +247,8 @@ function useOpenedForm(workspaceId: string, { opened, image }: ComposeStart) {
 }
 
 export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
-  const { channels, list, selected, setSelected, content, plan, edited, ...form } = useOpenedForm(
-    workspaceId,
-    start,
-  );
-  const { save, reset, failure, pending } = usePublishing(workspaceId, start.onDone, form);
+  const { list, selected, content, plan, edited, ...form } = useOpenedForm(workspaceId, start);
+  const { save, reset, failure, kept, pending } = usePublishing(workspaceId, start.onDone, form);
   const approval = useApprovalMode(workspaceId, failure, planBrands(list, plan));
   const { when, whenChanged } = useOpenedWhen(start, approval.request);
   const repeat = useRepeatControl(when.date);
@@ -284,11 +285,11 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     send(true);
   };
   return {
-    channels,
+    channels: form.channels,
     list,
     content,
     selected,
-    setSelected,
+    setSelected: form.setSelected,
     picks: form.picks,
     tags: form.tags,
     when,
@@ -305,6 +306,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     requestInstead,
     consent,
     queue,
-    dirty: form.dirty || whenChanged,
+    kept,
+    dirty: form.dirty || whenChanged || kept !== null,
   };
 }

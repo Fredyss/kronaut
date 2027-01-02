@@ -1,7 +1,9 @@
 import { Button } from '@kronaut/ui';
-import { useBlocker } from '@tanstack/react-router';
+import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { m as composeText } from '../../i18n/compose.ts';
+import type { KeptPost } from './submit/submit-error.ts';
 
 function rememberFocus(): () => void {
   const element = document.activeElement;
@@ -16,7 +18,25 @@ function rememberFocus(): () => void {
   };
 }
 
-export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): void }) {
+function wordsOf(kept: KeptPost | null) {
+  return kept === null
+    ? {
+        title: m.post_discard_title(),
+        body: m.post_discard_body(),
+        confirm: m.post_discard_confirm(),
+      }
+    : {
+        title: composeText.compose_leave_title(),
+        body: composeText.compose_leave_body(),
+        confirm: composeText.compose_leave_confirm(),
+      };
+}
+
+type Guard = ReturnType<typeof useLeaveGuard>;
+
+function Question({ guard: { kept, keep: onKeep, leave, open } }: { readonly guard: Guard }) {
+  const words = wordsOf(kept);
+  const postId = kept?.postId ?? null;
   const titleId = useId();
   const bodyId = useId();
   const keep = useRef<HTMLButtonElement>(null);
@@ -38,17 +58,22 @@ export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): vo
         className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-card p-5 shadow-lg"
       >
         <h3 id={titleId} className="font-medium text-lg">
-          {m.post_discard_title()}
+          {words.title}
         </h3>
         <p id={bodyId} className="text-muted-foreground text-sm">
-          {m.post_discard_body()}
+          {words.body}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button ref={keep} type="button" variant="ghost" onClick={onKeep}>
             {m.post_discard_keep()}
           </Button>
-          <Button type="button" variant="destructive" onClick={onDiscard}>
-            {m.post_discard_confirm()}
+          {postId === null ? null : (
+            <Button type="button" variant="outline" onClick={() => open(postId)}>
+              {composeText.compose_open_post()}
+            </Button>
+          )}
+          <Button type="button" variant="destructive" onClick={leave}>
+            {words.confirm}
           </Button>
         </div>
       </div>
@@ -56,7 +81,19 @@ export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): vo
   );
 }
 
+export function LeaveQuestion({ guard }: { readonly guard: Guard }) {
+  return guard.prompt ? <Question guard={guard} /> : null;
+}
+
+export interface Guarded {
+  onDirtyChange(dirty: boolean): void;
+  onPendingChange(pending: boolean): void;
+  onKept(kept: KeptPost | null): void;
+}
+
 export function useLeaveGuard(onClose: () => void) {
+  const navigate = useNavigate();
+  const [kept, setKept] = useState<KeptPost | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -85,6 +122,11 @@ export function useLeaveGuard(onClose: () => void) {
     if (blocker.status === 'blocked') blocker.proceed();
     else onClose();
   };
+  const open = (postId: string) => {
+    guarded.current.leaving = true;
+    keep();
+    void navigate({ to: '/posts/$postId', params: { postId } });
+  };
   const keep = () => {
     setAsking(false);
     blocker.reset?.();
@@ -95,5 +137,6 @@ export function useLeaveGuard(onClose: () => void) {
     else if (dirty) setAsking(true);
     else leave();
   };
-  return { prompt, setDirty, setSaving, leave, keep, close };
+  const form: Guarded = { onDirtyChange: setDirty, onPendingChange: setSaving, onKept: setKept };
+  return { form, prompt, kept, leave, open, keep, close };
 }

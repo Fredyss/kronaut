@@ -74,7 +74,7 @@ export async function settlePending(
   const post = await refresh(s, current.post).catch((error: unknown) => {
     throw new SubmitError('unschedule', error, accounts);
   });
-  if ((!s.opened || s.lost !== null) && !canChange(s, post, changed)) {
+  if (!canChange(s, post, changed)) {
     s.stale = stale;
     throw new SubmitError('schedule', new EarlierTryError(post.id), accounts);
   }

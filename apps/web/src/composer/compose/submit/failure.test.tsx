@@ -3,6 +3,7 @@ import { ApiRequestError } from '@kronaut/sdk';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { m } from '../../../base/locale/i18n.ts';
+import { m as composeText } from '../../../i18n/compose.ts';
 import { Failure } from './failure.tsx';
 import { PastTimeError, SubmitError } from './submit-error.ts';
 
@@ -26,6 +27,13 @@ it.each([
 it('says that the chosen time passed while saving', () => {
   render(<Failure error={new SubmitError('unschedule', new PastTimeError(), [])} channels={[]} />);
   expect(screen.getByRole('alert').textContent).toBe(m.issue_in_past());
+});
+
+it('says that the post is a draft only when that is sure', () => {
+  const error = new SubmitError('schedule', new PastTimeError(), []);
+  error.unscheduled = true;
+  render(<Failure error={error} channels={[]} />);
+  expect(screen.queryByText(composeText.compose_error_now_draft())).toBeNull();
 });
 
 it('asks to try again when the state of a new post refused the save', () => {

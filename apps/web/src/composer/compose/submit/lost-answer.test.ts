@@ -3,7 +3,7 @@ import type { ComposeInput, ComposeWhen } from './compose-input.ts';
 import { formFingerprint } from './draft-body.ts';
 import { createSubmitter } from './submit.ts';
 import { EarlierTryError, SubmitError } from './submit-error.ts';
-import { fakeServer, type Lost } from './testing/server.ts';
+import { type FakeServer, fakeServer, type Lost } from './testing/server.ts';
 import { asPost, input, opened, POST_PATH, stubbed } from './testing.ts';
 
 const DRAFT: ComposeWhen = { mode: 'draft' };
@@ -193,6 +193,25 @@ describe('a new post whose schedule got no answer', () => {
     steps.length = 0;
     await submit(input('Hello', { when: TUESDAY }));
     expect(steps).toEqual(['tags', 'reschedule']);
+  });
+
+  it('still takes it back after the same save sent its tags and was refused', async () => {
+    const { submit, steps, post, refuse } = await afterLost('committed', { when: MONDAY });
+    refuse.schedule = 401;
+    await submit(input('Hello', { when: MONDAY, tags: ['tag_1'] })).catch(() => undefined);
+    steps.length = 0;
+    await submit(input('Hello', { when: DRAFT, tags: ['tag_1'] }));
+    expect(steps).toEqual(['read', 'unschedule']);
+    expect(post.publishSummary).toBe('draft');
+  });
+
+  it('trusts its copy of the post again once a later write went through', async () => {
+    const { submit, steps, refuse } = await afterLost('never arrived', { when: MONDAY });
+    refuse.schedule = 422;
+    await submit(input('Hello', { when: TUESDAY })).catch(() => undefined);
+    steps.length = 0;
+    await submit(input('Hello', { when: DRAFT }));
+    expect(steps).toEqual([]);
   });
 
   it('reads the post again after a move that got no answer either', async () => {
@@ -395,20 +414,88 @@ describe('an opened post whose schedule got no answer', () => {
     Object.assign(post, { version: post.version + 1, text: 'by someone else' });
     await submit(input('Hello', { when: DRAFT }));
     const error = await submit(input(text, { when })).catch((e: unknown) => e);
-    expect(error).toMatchObject({ step, cause: { code: 'version_conflict' } });
+    expect(error).toMatchObject({ step, outdated: false, cause: { code: 'version_conflict' } });
     expect(post.text).toBe('by someone else');
   });
 });
 
+function openedScheduled() {
+  const server = fakeServer();
+  const { destinations } = opened('scheduled');
+  Object.assign(server.post, { ...MONDAY, destinations, text: 'Hello' });
+  Object.assign(server.post, { scheduleMode: 'instant', publishSummary: 'scheduled' });
+  const start = {
+    post: asPost(structuredClone(server.post)),
+    fingerprint: formFingerprint(input('Hello')),
+  };
+  const submit = createSubmitter(server.client, 'ws_1', start);
+  const save = (text: string, when: ComposeWhen) =>
+    submit(input(text, { when })).catch((caught: unknown) => caught);
+  return { ...server, save };
+}
+
+describe('an opened scheduled post', () => {
+  it('stops for Keep as draft when it went out after its move was refused', async () => {
+    const { save, post, refuse } = openedScheduled();
+    refuse.reschedule = 422;
+    await save('Hello', TUESDAY);
+    post.publishSummary = 'completed_all';
+    expect(await save('Hello', DRAFT)).toMatchObject({
+      cause: { name: 'EarlierTryError', postId: 'post_1' },
+    });
+  });
+
+  it('does not call it a draft to go on from when the server wants it read anew', async () => {
+    const { save, lose } = openedScheduled();
+    lose.edit = 'committed';
+    expect(await save('Edited', TUESDAY)).toMatchObject({ nowDraft: true });
+    expect(await save('Edited again', TUESDAY)).toMatchObject({
+      nowDraft: false,
+      offSchedule: true,
+      cause: { code: 'version_conflict' },
+    });
+  });
+});
+
+describe('what closing the form leaves behind', () => {
+  const failed = async (server: FakeServer, step: 'create' | 'schedule', answer: Lost | number) => {
+    if (typeof answer === 'number') server.refuse[step] = answer;
+    else server.lose[step] = answer;
+    const submit = createSubmitter(server.client, 'ws_1');
+    return await submit(input('Hello', { when: MONDAY })).catch((caught: unknown) => caught);
+  };
+
+  it.each([
+    ['create', 422, null],
+    ['create', 'committed', { postId: null }],
+    ['schedule', 422, { postId: 'post_1' }],
+    ['schedule', 'committed', { postId: 'post_1' }],
+  ] as const)('of a new post after %s: %s', async (step, answer, kept) => {
+    expect(await failed(fakeServer(), step, answer)).toMatchObject({ kept });
+  });
+
+  it.each([
+    ['nothing of a refused move', { refuse: { reschedule: 422 } }, 'Hello', null],
+    ['a move without an answer', { lose: { reschedule: 'late' } }, 'Hello', { postId: 'post_1' }],
+    ['what was unscheduled', { refuse: { edit: 422 } }, 'Edited', { postId: 'post_1' }],
+  ] as const)('of an opened post: %s', async (_, answers, text, kept) => {
+    const server = openedScheduled();
+    Object.assign(server.refuse, 'refuse' in answers ? answers.refuse : {});
+    Object.assign(server.lose, 'lose' in answers ? answers.lose : {});
+    expect(await server.save(text, TUESDAY)).toMatchObject({ kept });
+  });
+});
+
 describe('a new post that may have been created', () => {
-  it('is not created twice when the server refuses to look it up', async () => {
+  it.each([401, 403, 409, 429])('is not created twice after a %s', async (status) => {
     const { client, steps, lose, refuse } = fakeServer();
     const submit = createSubmitter(client, 'ws_1');
     lose.create = 'committed';
     await submit(input('Hello', { when: DRAFT })).catch(() => undefined);
-    refuse.create = 429;
+    refuse.create = status;
     await expect(submit(input('Edited', { when: DRAFT }))).rejects.toMatchObject({
       step: 'create',
+      kept: { postId: null },
     });
     await submit(input('Edited', { when: DRAFT }));
     expect(steps).toEqual(['create', 'create', 'create', 'edit']);

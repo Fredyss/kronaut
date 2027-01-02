@@ -10,6 +10,7 @@ import type { ComposeInput, ComposeWhen } from './compose-input.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
 import { finish } from './finish.ts';
 import {
+  keptPost,
   keyedWrite,
   type OpenedPost,
   openSession,
@@ -188,16 +189,21 @@ function isOutdated(s: SaveSession, { cause }: SubmitError): boolean {
   return !s.opened && s.draft !== null && OUTDATED.has(errorCode(cause));
 }
 
-// Only an edit that got no answer leaves no doubt that the post is a draft.
-function isDraftNow({ unscheduled, lost }: SaveSession, { cause }: SubmitError): boolean {
-  if (!unscheduled || cause instanceof EarlierTryError) return false;
-  return lost === null || lost.slot === 'update';
+// Only an edit that got no answer leaves no doubt that the post is a draft. When its state refused the write, someone
+// changed it since, so all that is sure is that it was unscheduled.
+function leftAs({ unscheduled, lost }: SaveSession, { cause }: SubmitError) {
+  if (!unscheduled || cause instanceof EarlierTryError) return null;
+  if (lost !== null && lost.slot !== 'update') return null;
+  return OUTDATED.has(errorCode(cause)) ? 'off_schedule' : 'draft';
 }
 
 function describe(s: SaveSession, error: SubmitError): void {
   error.unscheduled = s.unscheduled;
-  error.nowDraft = isDraftNow(s, error);
+  const left = leftAs(s, error);
+  error.nowDraft = left === 'draft';
+  error.offSchedule = left === 'off_schedule';
   error.outdated = isOutdated(s, error);
+  error.kept = keptPost(s);
   if (error.outdated) s.stale = true;
 }
 

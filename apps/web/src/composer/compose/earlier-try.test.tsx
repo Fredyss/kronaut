@@ -42,6 +42,6 @@ it('leads to the post when it already went out, and asks before the form is drop
   const link = await screen.findByRole('link', { name: 'Open the post' });
   expect(screen.getByRole('alert').textContent).toContain("The post wasn't changed.");
   fireEvent.click(link);
-  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
   await waitFor(() => expect(at()).toBe('/posts/post_1'));
 });

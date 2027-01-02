@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { channel, mount, post } from './testing.tsx';
+import { channel, mount, type Override, post } from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -50,8 +50,10 @@ const RISK = {
   },
 };
 
-function open(state: 'draft' | 'scheduled') {
-  return mount((call) => {
+function open(state: 'draft' | 'scheduled', silent: Override = () => undefined) {
+  return mount((call, count) => {
+    const unanswered = silent(call, count);
+    if (unanswered !== undefined) return unanswered;
     if (call.path.endsWith('/channels')) {
       return Response.json({ items: [channel('acct_bsky', 'bluesky', 'Ada on Bluesky')] });
     }
@@ -131,5 +133,22 @@ describe('scheduling a post that may already be live', () => {
       '',
       '/schedule',
     ]);
+  });
+
+  it('does not say that it is a draft when an earlier schedule got no answer', async () => {
+    open('scheduled', ({ path }, count) =>
+      path.endsWith('/schedule') && count === 1 ? new Response(null, { status: 503 }) : undefined,
+    );
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Edited' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Schedule' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+    await screen.findByRole('checkbox', { name: 'This may post twice' });
+    expect(screen.queryByText(NOW_DRAFT)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('checkbox', { name: 'This may post twice' })).toBeNull(),
+    );
+    expect(screen.queryByText(NOW_DRAFT)).toBeNull();
   });
 });

@@ -146,6 +146,7 @@ export function Failure({
       </p>
       {reason === null ? null : <p>{reason}</p>}
       {error.nowDraft ? <p>{composeText.compose_error_now_draft()}</p> : null}
+      {error.offSchedule ? <p>{composeText.compose_error_off_schedule()}</p> : null}
       {changed ? (
         <div>
           <Button type="button" size="sm" variant="outline" onClick={onReload}>

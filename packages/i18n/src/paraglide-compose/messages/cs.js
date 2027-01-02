@@ -71,6 +71,7 @@
 /** @typedef {{}} Compose_Error_Moved_OnInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
+/** @typedef {{}} Compose_Error_Off_ScheduleInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
 /** @typedef {{}} Compose_Error_TagsInputs */
 /** @typedef {{}} Compose_Error_Tags_OpenedInputs */
@@ -97,6 +98,9 @@
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
+/** @typedef {{}} Compose_Leave_BodyInputs */
+/** @typedef {{}} Compose_Leave_ConfirmInputs */
+/** @typedef {{}} Compose_Leave_TitleInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
@@ -489,6 +493,10 @@ export const compose_error_now_draft = /** @type {(inputs: Compose_Error_Now_Dra
 	return /** @type {LocalizedString} */ (`Příspěvek je teď koncept. Dalším uložením budete pokračovat.`)
 };
 
+export const compose_error_off_schedule = /** @type {(inputs: Compose_Error_Off_ScheduleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naplánování příspěvku se už zrušilo.`)
+};
+
 export const compose_error_post_changed = /** @type {(inputs: Compose_Error_Post_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek se od otevření změnil. Načtěte ho znovu, abyste viděli nejnovější verzi; vaše úpravy zde se ztratí.`)
 };
@@ -599,6 +607,18 @@ export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Gro
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ponechat jako koncept`)
+};
+
+export const compose_leave_body = /** @type {(inputs: Compose_Leave_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už možná tento příspěvek uložil, a pokud jste to chtěli, i naplánoval nebo zveřejnil. Zavřením se to nezruší. To, co jste od té doby změnili, se neuloží.`)
+};
+
+export const compose_leave_confirm = /** @type {(inputs: Compose_Leave_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřít`)
+};
+
+export const compose_leave_title = /** @type {(inputs: Compose_Leave_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřít tento příspěvek?`)
 };
 
 export const compose_main_only = /** @type {(inputs: Compose_Main_OnlyInputs) => LocalizedString} */ (i) => {
