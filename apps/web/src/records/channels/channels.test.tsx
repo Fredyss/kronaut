@@ -103,6 +103,15 @@ warmUp(async () => {
 });
 
 describe('channels page', () => {
+  it('names the network once on the card of a channel that is called like it', async () => {
+    mount('/channels', [], { channels: [{ ...CHANNEL, displayName: 'Bluesky' }] });
+    expect(await screen.findAllByText('Bluesky')).toHaveLength(1);
+    cleanup();
+    mount('/channels');
+    await screen.findByText('Ada on Bluesky');
+    expect(screen.getAllByText('Bluesky')).toHaveLength(1);
+  });
+
   it('lists channels and starts a Bluesky connect only towards an https URL', async () => {
     const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
     const { bodies } = mount('/channels', [

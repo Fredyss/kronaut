@@ -5,7 +5,7 @@ import { textToParagraphs, toDoc } from '../../../records/posts/doc.ts';
 import type { Destination } from '../../../records/posts/queries.ts';
 import { type Content, type Contents, EMPTY_CONTENTS } from '../content/contents.ts';
 import type { ContentsState } from '../content/use-contents.ts';
-import { emptyProblem, toPlan } from './plan.ts';
+import { emptyProblem, settingProblem, toPlan } from './plan.ts';
 
 const CHANNEL = {
   id: 'acct_ig',
@@ -49,6 +49,24 @@ describe('toPlan', () => {
       variant: null,
       deliveryMode: 'reminder',
     });
+  });
+});
+
+describe('settingProblem', () => {
+  it.each([
+    ['Ada', 'Add a YouTube title for Ada.'],
+    ['YouTube', 'Add a YouTube title.'],
+  ])('asks for the missing title of the channel %s', (displayName, text) => {
+    const channel = { ...CHANNEL, provider: 'youtube', displayName } as Channel;
+    expect(settingProblem({ channel, field: 'title' })).toBe(text);
+  });
+
+  it.each([
+    ['Ada', 'Choose a Pinterest board for Ada.'],
+    ['Pinterest', 'Choose a Pinterest board.'],
+  ])('asks for the missing board of the channel %s', (displayName, text) => {
+    const channel = { ...CHANNEL, provider: 'pinterest', displayName } as Channel;
+    expect(settingProblem({ channel, field: 'boardId' })).toBe(text);
   });
 });
 

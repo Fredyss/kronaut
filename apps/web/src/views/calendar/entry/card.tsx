@@ -1,5 +1,5 @@
 import { cn } from '@kronaut/ui';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../../base/providers/ui.ts';
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import { postText } from './entries.ts';
 import { EntryFrame, type EntryProps } from './frame.tsx';
@@ -97,7 +97,11 @@ export function EntryCard({ wide = false, ...props }: CardProps) {
                 {postText(post)}
               </span>
               <span className="flex min-h-3.5 flex-wrap items-center gap-2 text-muted-foreground">
-                {wide ? <NamedNetworks states={states} /> : <Networks states={states} />}
+                {wide ? (
+                  <NamedNetworks states={states} channels={channels} />
+                ) : (
+                  <Networks states={states} />
+                )}
                 <Extras post={post} />
                 <Notes entry={entry} channels={channels} locale={formats.locale} />
               </span>
@@ -109,7 +113,17 @@ export function EntryCard({ wide = false, ...props }: CardProps) {
   );
 }
 
-function NamedNetworks({ states }: { readonly states: readonly DestinationState[] }) {
+function NamedNetworks({
+  states,
+  channels,
+}: Pick<EntryProps, 'channels'> & { readonly states: readonly DestinationState[] }) {
+  const [only, second] = states;
+  if (only !== undefined && second === undefined) {
+    const { destination } = only;
+    if (networkBeside(channelName(destination, channels), destination.provider) === null) {
+      return <Networks states={states} />;
+    }
+  }
   return states.map((state) => (
     <span key={state.destination.id} className="flex items-center gap-1.5 text-xs">
       <Networks states={[state]} />

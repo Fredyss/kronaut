@@ -184,6 +184,21 @@ it('calls a channel without a name by its network, once', async () => {
   expect(names).toEqual(['Threads']);
 });
 
+it.each([
+  ['without a name', '', 1],
+  ['called like its network', 'Threads', 1],
+  ['with a name of its own', 'Ada', 2],
+])('shows a channel %s on a wide card', async (_, displayName, texts) => {
+  mount('day', {
+    date: '2026-10-13',
+    ranged: [post([destination('b', 'threads', 'scheduled')])],
+    channels: [BLUESKY, { ...THREADS, displayName, handle: null }],
+  });
+  const text = await screen.findByText('Hello cards', {}, COLD);
+  const shown = within(text.parentElement as HTMLElement).getAllByText(/^(Threads|Ada)$/);
+  expect(shown).toHaveLength(texts);
+});
+
 describe('the state on a card', () => {
   it('says in the week view that the rest of a live post is scheduled', async () => {
     const live = {

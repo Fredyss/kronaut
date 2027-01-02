@@ -1,5 +1,5 @@
 import { m } from '../../../base/locale/i18n.ts';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { isBlank } from '../../../records/posts/doc.ts';
@@ -157,12 +157,18 @@ export function settingsCheck(plan: Plan, list: readonly Channel[]) {
 
 export function settingProblem({ channel, field }: MissingSetting): string {
   const name = channel.displayName;
-  if (field === 'boardId') return composeText.compose_error_board_missing({ channel: name });
+  const network = networkBeside(name, channel.provider);
+  if (field === 'boardId') {
+    return network === null
+      ? composeText.compose_error_board_missing_network()
+      : composeText.compose_error_board_missing({ channel: name });
+  }
   if (field !== 'title') {
     return m.compose_issue_on_channel({ channel: name, message: issueMessage('setting_required') });
   }
-  const network = providerUi(channel.provider).name();
-  return composeText.compose_error_title_missing({ network, channel: name });
+  return network === null
+    ? composeText.compose_error_title_missing_network({ network: name })
+    : composeText.compose_error_title_missing({ network, channel: name });
 }
 
 function toImage({ id, file, altText, aiGenerated }: PickedImage): ComposeImage {

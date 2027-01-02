@@ -63,6 +63,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Error_Ai_MarkedInputs */
 /** @typedef {{}} Compose_Error_Approval_RequiredInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Board_MissingInputs */
+/** @typedef {{}} Compose_Error_Board_Missing_NetworkInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Error_Channel_GoneInputs */
 /** @typedef {{}} Compose_Error_Cover_Ai_MarkedInputs */
 /** @typedef {{}} Compose_Error_Cover_UploadInputs */
@@ -77,6 +78,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Error_Tags_OpenedInputs */
 /** @typedef {{}} Compose_Error_Tags_UnscheduledInputs */
 /** @typedef {{ network: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Title_MissingInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Compose_Error_Title_Missing_NetworkInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Error_UploadInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
@@ -1128,6 +1130,21 @@ export const compose_error_board_missing = /** @type {((inputs: Compose_Error_Bo
 /**
 * | output |
 * | --- |
+* | "Choose a Pinterest board." |
+*
+* @param {Compose_Error_Board_Missing_NetworkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_board_missing_network = /** @type {((inputs?: Compose_Error_Board_Missing_NetworkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Board_Missing_NetworkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_board_missing_network(inputs)
+	if (locale === "cs") return __cs.compose_error_board_missing_network(inputs)
+	return __en.compose_error_board_missing_network(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "This post can't be saved because a channel it goes to is no longer available: {channels}." |
 *
 * @param {Compose_Error_Channel_GoneInputs} inputs
@@ -1334,6 +1351,21 @@ export const compose_error_title_missing = /** @type {((inputs: Compose_Error_Ti
 	if (locale === "sk") return __sk.compose_error_title_missing(inputs)
 	if (locale === "cs") return __cs.compose_error_title_missing(inputs)
 	return __en.compose_error_title_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a {network} title." |
+*
+* @param {Compose_Error_Title_Missing_NetworkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_title_missing_network = /** @type {((inputs: Compose_Error_Title_Missing_NetworkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Title_Missing_NetworkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_title_missing_network(inputs)
+	if (locale === "cs") return __cs.compose_error_title_missing_network(inputs)
+	return __en.compose_error_title_missing_network(inputs)
 });
 /**
 * | output |

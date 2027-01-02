@@ -54,10 +54,13 @@ describe('what a reviewer sees of a post', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
-  it('calls a channel without a name by its network, once', () => {
+  it.each([
+    ['without a name', ''],
+    ['called like its network', 'Instagram'],
+  ])('names a channel %s by its network, once', (_, channelName) => {
     show({
       id: 'dst_1',
-      channelName: '',
+      channelName,
       network: 'instagram',
       publishType: 'post',
       state: 'published',
