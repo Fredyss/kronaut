@@ -42,7 +42,7 @@ function mount(channels = CHANNELS) {
       <ChannelsFieldset
         workspaceId="ws_1"
         channels={channels}
-        failed={false}
+        error={null}
         mediaFor={() => NO_MEDIA}
         customized={() => false}
         stored={new Set()}

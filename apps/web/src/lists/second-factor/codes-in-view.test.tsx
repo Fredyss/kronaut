@@ -2,6 +2,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import {
   APP,
   alertText,
@@ -28,6 +29,10 @@ vi.mock('@simplewebauthn/browser', () => ({
 }));
 
 withPasskeyBrowser();
+warmUp(async () => {
+  openPage('/login?reason=expired', { factor: APP });
+  await screen.findByLabelText('Email', {}, COLD);
+});
 
 const UNSURE = /^You were signed out while your second step was being changed/;
 
@@ -117,23 +122,30 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
     ['works', EXPIRED],
   ])('is asked for after a minute, and the session %s', async (what, text) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
-    const me = vi.fn(() => undefined);
+    // The clock runs on meanwhile, so what counts is when it was asked, not how often by a certain step.
+    const asked: number[] = [];
+    let changedAt = 0;
     const { become, askAgain } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me },
-      replies: { 'passkeys/pky_1/remove': () => failure(502, 'internal') },
+      ...{ factor: BOTH, items: [PHONE], me: () => void asked.push(Date.now()) },
+      replies: {
+        'passkeys/pky_1/remove': () => {
+          changedAt = Date.now();
+          return failure(502, 'internal');
+        },
+      },
     });
     await removePhone();
     await alertText();
     await act(askAgain);
     if (what === 'ends') become(null);
-    const asked = me.mock.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(50_000));
-    expect(me.mock.calls.length).toBe(asked);
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(me.mock.calls.length).toBe(asked + 1);
+    const before = asked.length;
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    const [first = 0] = asked.slice(before);
+    expect(first - changedAt).toBeGreaterThan(50_000);
+    expect(first - changedAt).toBeLessThan(61_000);
     if (what === 'works') {
       await act(() => vi.advanceTimersByTimeAsync(120_000));
-      expect(me.mock.calls.length).toBe(asked + 1);
+      expect(asked).toHaveLength(before + 1);
       become(null);
       await act(askAgain);
     }
