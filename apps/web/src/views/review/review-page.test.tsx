@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+
+import type { QueryClient } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
@@ -14,6 +16,19 @@ warmUp(async () => {
   start('/review#good-token');
   await screen.findByText('Spring sale', {}, COLD);
 });
+
+// Without the retries, which take seven seconds before a read counts as failed.
+function startFailing(path: string) {
+  const started = start('/review#good-token');
+  started.state.failing = path;
+  const { queries, ...rest } = started.queryClient.getDefaultOptions();
+  started.queryClient.setDefaultOptions({ ...rest, queries: { ...queries, retry: false } });
+  return started;
+}
+
+function refetch(queryClient: QueryClient, part: string): Promise<void> {
+  return act(() => queryClient.refetchQueries({ queryKey: ['review', part] }));
+}
 
 describe('the review page', () => {
   it('trades the token for a cookie, drops it from the URL and shows the post', async () => {
@@ -262,6 +277,125 @@ describe('the review page', () => {
     state.cookie = false;
     fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
     await screen.findByText("This review link doesn't work");
+  });
+
+  it.each([
+    ['posts', ['review', 'posts']],
+    ['comments', ['review', 'comments']],
+  ])(
+    'shows the dead-link message when reading the %s again finds the link ended',
+    async (_, queryKey) => {
+      const { state, queryClient } = start('/review#good-token');
+      await screen.findByText('Spring sale');
+      state.cookie = false;
+      await act(() => queryClient.refetchQueries({ queryKey }));
+      await screen.findByText("This review link doesn't work");
+    },
+  );
+
+  it('shows the dead-link message when Try again finds the link ended', async () => {
+    const { state } = startFailing('/v1/review/posts');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    state.cookie = false;
+    fireEvent.click(again);
+    await screen.findByText("This review link doesn't work");
+  });
+
+  it.each(['posts', 'session'])('loads the page on Try again after the %s failed', async (part) => {
+    const { state } = startFailing(`/v1/review/${part}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    state.failing = null;
+    fireEvent.click(again);
+    await screen.findByText('Spring sale');
+  });
+
+  it.each(['session', 'posts'])(
+    'keeps the posts when the %s could not be read again',
+    async (part) => {
+      const { state, queryClient } = startFailing('');
+      await screen.findByText('Spring sale');
+      state.failing = `/v1/review/${part}`;
+      await refetch(queryClient, part);
+      await expect(
+        waitFor(() => expect(screen.queryByText('Spring sale')).toBeNull(), { timeout: 200 }),
+      ).rejects.toThrow();
+    },
+  );
+
+  it('asks for the session again only when a read was refused', async () => {
+    const { state, queryClient, calls } = startFailing('');
+    await screen.findByText('Spring sale');
+    state.failing = '/v1/review/posts';
+    await refetch(queryClient, 'posts');
+    expect(calls.filter((call) => call === 'GET /v1/review/session')).toHaveLength(1);
+  });
+
+  it('asks for the session once when several reads find the link ended together', async () => {
+    const { state, queryClient, calls } = start('/review#good-token');
+    await screen.findByText('Spring sale');
+    await screen.findByText('No comments yet.');
+    state.cookie = false;
+    await act(() =>
+      Promise.all(['posts', 'comments'].map((part) => refetch(queryClient, part))).then(() => {}),
+    );
+    await screen.findByText("This review link doesn't work");
+    expect(calls.filter((call) => call === 'GET /v1/review/session')).toHaveLength(2);
+  });
+
+  it('keeps saying that the link has ended when the next read fails for another reason', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    state.cookie = false;
+    await refetch(queryClient, 'session');
+    await screen.findByText("This review link doesn't work");
+    expect(screen.queryByText(/these posts are shared with you until/)).toBeNull();
+    state.cookie = true;
+    state.failing = '/v1/review/session';
+    await refetch(queryClient, 'session');
+    await expect(screen.findByText('Spring sale', {}, { timeout: 200 })).rejects.toThrow();
+    expect(screen.getByText("This review link doesn't work")).toBeDefined();
+  });
+
+  it('opens a new link in the page that said the old one has ended', async () => {
+    const { state, queryClient, router } = start('/review#good-token');
+    await screen.findByText('Spring sale');
+    state.cookie = false;
+    await refetch(queryClient, 'session');
+    await screen.findByText("This review link doesn't work");
+    act(() => router.history.push('/review#good-new-token'));
+    await screen.findByText('Spring sale');
+    expect(router.state.location.hash).toBe('');
+  });
+
+  it('offers a retry when a new link can not be opened after the old one has ended', async () => {
+    const { state, queryClient, router } = start('/review#good-token');
+    await screen.findByText('Spring sale');
+    state.cookie = false;
+    await refetch(queryClient, 'session');
+    await screen.findByText("This review link doesn't work");
+    state.openFailures = 1;
+    act(() => router.history.push('/review#good-new-token'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await screen.findByText('Spring sale');
+  });
+
+  it('never shows the posts of the link before under a new one', async () => {
+    const { state, router } = startFailing('');
+    await screen.findByText('Spring sale');
+    state.failing = '/v1/review/posts';
+    act(() => router.history.push('/review#good-new-token'));
+    await screen.findByText("The posts couldn't be loaded.");
+    expect(screen.queryByText('Spring sale')).toBeNull();
+  });
+
+  it('reads the comments and the posts on Try again after the comments failed', async () => {
+    const { state } = startFailing('/v1/review/posts/pst_1/comments');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    const reads = state.reads;
+    state.failing = null;
+    fireEvent.click(again);
+    await screen.findByText('No comments yet.');
+    await waitFor(() => expect(state.reads).toBe(reads + 1));
   });
 
   it.each([

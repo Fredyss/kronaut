@@ -20,6 +20,7 @@ interface State {
   decideError: Response | null;
   commentError: Response | null;
   openFailures: number;
+  failing: string | null;
   locked: boolean;
   assetId: string;
   policyAllows: boolean;
@@ -162,7 +163,7 @@ function open(state: State, body: unknown): Response {
     state.openFailures -= 1;
     return failure(503, 'unavailable');
   }
-  state.cookie = (body as { token: string }).token === 'good-token';
+  state.cookie = (body as { token: string }).token.startsWith('good');
   return state.cookie ? new Response(null, { status: 204 }) : unauthenticated();
 }
 
@@ -176,6 +177,7 @@ function addComment(state: State, body: unknown): Response {
 function route(state: State, method: string, path: string, body: unknown): Response {
   if (path === '/v1/review/open') return open(state, body);
   if (!state.cookie) return unauthenticated();
+  if (path === state.failing) return failure(500, 'internal');
   if (path === '/v1/review/session') return Response.json(session(state));
   if (path === '/v1/review/posts') return Response.json(listed(state));
   if (path === '/v1/review/code') return new Response(null, { status: 204 });
@@ -220,6 +222,7 @@ export function start(entry: string) {
     decideError: null,
     commentError: null,
     openFailures: 0,
+    failing: null,
     locked: false,
     assetId: 'media_1',
     policyAllows: true,

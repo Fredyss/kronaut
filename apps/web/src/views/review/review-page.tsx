@@ -1,4 +1,3 @@
-import { Button } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { useEffect, useId, useState } from 'react';
@@ -11,6 +10,7 @@ import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m } from '../../i18n/review.ts';
 import { dropToken, heldToken } from './drafts.ts';
 import { PostCard } from './post-card.tsx';
+import { Retryable } from './retryable.tsx';
 import {
   canDecideNow,
   openQuery,
@@ -52,7 +52,9 @@ function useOpenedSession() {
   const client = useApiClient();
   const location = useLocation();
   const router = useRouter();
-  const [token] = useState(() => heldToken(tokenFrom(location.hash)));
+  const arrived = tokenFrom(location.hash);
+  const [token, setToken] = useState(() => heldToken(arrived));
+  if (arrived !== null && arrived !== token) setToken(heldToken(arrived));
   useEffect(() => {
     if (location.hash !== '') router.history.replace(location.pathname);
   }, [location.hash, location.pathname, router]);
@@ -62,7 +64,7 @@ function useOpenedSession() {
     if (open.isSuccess || isUnauthenticated(open.error)) dropToken();
   }, [open.isSuccess, open.error]);
   const session = useQuery({ ...sessionQuery(client), enabled: ready, retry: false });
-  const closed = isUnauthenticated(open.error) || isUnauthenticated(session.error);
+  const closed = isUnauthenticated(open.error) || (ready && session.data === null);
   const openFailed = open.isError && !closed;
   const retryOpen = () => void open.refetch();
   return { session, closed, openFailed, retryOpen, opening: token !== null && open.isPending };
@@ -104,22 +106,11 @@ function Message({ title, body }: { readonly title?: string; readonly body: stri
   );
 }
 
-function Retryable({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-destructive text-sm">{text}</p>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        {m.review_retry()}
-      </Button>
-    </div>
-  );
-}
-
 function Posts({ session }: { readonly session: ReviewSession }) {
   const client = useApiClient();
   const posts = useQuery(postsQuery(client));
-  if (posts.isPending) return <Message body={appText.loading()} />;
-  if (posts.isError) {
+  if (posts.data === undefined) {
+    if (!posts.isError) return <Message body={appText.loading()} />;
     return <Retryable text={m.review_load_failed()} onRetry={() => void posts.refetch()} />;
   }
   if (posts.data.length === 0) return <Message body={m.review_empty()} />;
@@ -154,17 +145,20 @@ function Body({ state }: { readonly state: ReturnType<typeof useOpenedSession> }
   if (closed) return <Message title={m.review_closed_title()} body={m.review_closed_body()} />;
   if (openFailed) return <Retryable text={m.review_open_failed()} onRetry={retryOpen} />;
   if (opening) return <Message body={m.review_opening()} />;
-  if (session.isError) return <Message body={m.review_load_failed()} />;
-  if (session.data === undefined) return <Message body={appText.loading()} />;
-  return <Posts session={session.data} />;
+  if (session.data) return <Posts session={session.data} />;
+  if (session.isError) {
+    return <Retryable text={m.review_load_failed()} onRetry={() => void session.refetch()} />;
+  }
+  return <Message body={appText.loading()} />;
 }
 
 export function ReviewPage() {
   const state = useOpenedSession();
-  useLinkLanguage(state.session.data);
+  const session = state.session.data ?? undefined;
+  useLinkLanguage(session);
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-6 p-6">
-      <Header session={state.session.data} />
+      <Header session={session} />
       <Body state={state} />
     </main>
   );

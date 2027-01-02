@@ -7,11 +7,13 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
 import { commentKey, useDraft } from './drafts.ts';
+import { Retryable } from './retryable.tsx';
 import {
   commentsKey,
-  commentsPage,
+  commentsQuery,
   type ReviewComment,
   reasonOf,
+  refreshPosts,
   refreshReview,
 } from './reviewer-queries.ts';
 
@@ -93,22 +95,18 @@ interface CommentsProps {
 
 export function Comments({ postId, canComment }: CommentsProps) {
   const client = useApiClient();
-  const comments = useInfiniteQuery({
-    queryKey: commentsKey(postId),
-    queryFn: ({ pageParam }) => commentsPage(client, postId, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
-    meta: { authAttempt: true },
-  });
+  const queryClient = useQueryClient();
+  const comments = useInfiniteQuery(commentsQuery(client, postId));
   const items = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  // The post can have left the link, and then its comments can't be read: the posts tell.
+  const retry = () => {
+    void comments.refetch();
+    void refreshPosts(queryClient);
+  };
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-medium text-sm">{m.review_comments_title()}</h3>
-      {comments.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {m.review_comments_failed()}
-        </p>
-      ) : null}
+      {comments.isError ? <Retryable text={m.review_comments_failed()} onRetry={retry} /> : null}
       {comments.isSuccess && items.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.review_comments_empty()}</p>
       ) : null}
