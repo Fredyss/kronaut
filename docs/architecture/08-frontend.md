@@ -170,7 +170,7 @@
 
     | The post is | What the save does |
     |---|---|
-    | a draft | writes the draft again, so a request that is still running is refused, then schedules if asked to; an opened post only on the version that was opened, and without naming its content or channels when nothing in them changed, because an edit that names the channels drops the canceled ones |
+    | a draft | writes the draft again, so a request that is still running is refused, then schedules if asked to; an opened post only on the version that was opened, and without naming its content or channels when nothing in them changed, because an edit that names the channels drops the canceled ones. Like any edit, this ends "approved but not scheduled" in the calendar and the drafts list, while the approval still counts for the same content |
     | an opened post that someone else changed: its content is another, or it has a new version that no request without an answer explains | on a draft nothing for "Keep as draft" without a change, and the page shows their version; anything else is refused, and the composer offers to reload |
     | scheduled as chosen | nothing, or the same schedule again while a request may still be running |
     | scheduled otherwise | like any scheduled post: a new fixed time goes through `reschedule`, the rest unschedules first |
