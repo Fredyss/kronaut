@@ -11,44 +11,17 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Analytics_TitleInputs */
 /** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
-/** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
-/** @typedef {{}} Approval_Changed_AfterInputs */
-/** @typedef {{}} Approval_Changes_RequestedInputs */
-/** @typedef {{}} Approval_Error_ClosedInputs */
 /** @typedef {{}} Approval_Error_WaitingInputs */
-/** @typedef {{}} Approval_Not_ApproverInputs */
 /** @typedef {{}} Approval_Note_LabelInputs */
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
-/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
 /** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
 /** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
-/** @typedef {{}} Approval_RejectInputs */
-/** @typedef {{}} Approval_Request_AgainInputs */
-/** @typedef {{}} Approval_Request_ChangesInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
 /** @typedef {{}} Approval_Schedule_ApprovedInputs */
-/** @typedef {{}} Approval_SelfInputs */
-/** @typedef {{}} Approval_State_ApprovedInputs */
-/** @typedef {{}} Approval_State_OpenInputs */
-/** @typedef {{}} Approval_State_RejectedInputs */
-/** @typedef {{}} Approval_State_RevokedInputs */
-/** @typedef {{}} Approval_State_VoidedInputs */
-/** @typedef {{}} Approval_State_WithdrawnInputs */
-/** @typedef {{}} Approval_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
-/** @typedef {{}} Approval_Void_ContentInputs */
-/** @typedef {{}} Approval_Void_DestinationsInputs */
-/** @typedef {{}} Approval_Void_PolicyInputs */
-/** @typedef {{}} Approval_Void_Post_DeletedInputs */
-/** @typedef {{}} Approval_Void_ScheduleInputs */
-/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
 /** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
@@ -283,10 +256,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_Approval_RequestedInputs */
 /** @typedef {{}} Notification_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Awaiting_ManualInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_Not_SetInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_UnclearInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_ExpiringInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_FailedInputs */
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
+/** @typedef {{}} Notification_Open_VideoInputs */
 /** @typedef {{}} Notification_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
@@ -335,9 +311,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -372,6 +345,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reason_App_Credentials_InvalidInputs */
 /** @typedef {{}} Reason_Async_Give_UpInputs */
 /** @typedef {{}} Reason_Attempts_ExhaustedInputs */
+/** @typedef {{}} Reason_Cover_File_ChangedInputs */
+/** @typedef {{}} Reason_Cover_Not_AllowedInputs */
+/** @typedef {{}} Reason_Cover_Picture_RefusedInputs */
+/** @typedef {{}} Reason_Cover_RestoredInputs */
+/** @typedef {{}} Reason_Cover_Right_EndedInputs */
+/** @typedef {{}} Reason_Cover_Time_UpInputs */
+/** @typedef {{}} Reason_Cover_Tries_UsedInputs */
+/** @typedef {{}} Reason_Cover_Video_FailedInputs */
+/** @typedef {{}} Reason_Cover_Video_GoneInputs */
+/** @typedef {{}} Reason_Cover_Video_RejectedInputs */
+/** @typedef {{}} Reason_Cover_Video_UnknownInputs */
+/** @typedef {{}} Reason_Cover_Workspace_ClosedInputs */
 /** @typedef {{}} Reason_Entitlement_ExceededInputs */
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
@@ -664,21 +649,6 @@ export const app_name = /** @type {((inputs?: App_NameInputs, options?: { locale
 /**
 * | output |
 * | --- |
-* | "Approve" |
-*
-* @param {Approval_ApproveInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_approve = /** @type {((inputs?: Approval_ApproveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ApproveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_approve(inputs)
-	if (locale === "cs") return __cs.approval_approve(inputs)
-	return __en.approval_approve(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "For {when} ({tz})" |
 *
 * @param {Approval_BoundInputs} inputs
@@ -694,51 +664,6 @@ export const approval_bound = /** @type {((inputs: Approval_BoundInputs, options
 /**
 * | output |
 * | --- |
-* | "This post changed after it was approved: request approval again." |
-*
-* @param {Approval_Changed_AfterInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_changed_after = /** @type {((inputs?: Approval_Changed_AfterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Changed_AfterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_changed_after(inputs)
-	if (locale === "cs") return __cs.approval_changed_after(inputs)
-	return __en.approval_changed_after(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Changes requested" |
-*
-* @param {Approval_Changes_RequestedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_changes_requested = /** @type {((inputs?: Approval_Changes_RequestedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Changes_RequestedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_changes_requested(inputs)
-	if (locale === "cs") return __cs.approval_changes_requested(inputs)
-	return __en.approval_changes_requested(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This request was already decided. The latest state is shown." |
-*
-* @param {Approval_Error_ClosedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_error_closed = /** @type {((inputs?: Approval_Error_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Error_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_error_closed(inputs)
-	if (locale === "cs") return __cs.approval_error_closed(inputs)
-	return __en.approval_error_closed(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "This post is already waiting for approval." |
 *
 * @param {Approval_Error_WaitingInputs} inputs
@@ -750,21 +675,6 @@ export const approval_error_waiting = /** @type {((inputs?: Approval_Error_Waiti
 	if (locale === "sk") return __sk.approval_error_waiting(inputs)
 	if (locale === "cs") return __cs.approval_error_waiting(inputs)
 	return __en.approval_error_waiting(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "You can't decide approvals in this workspace." |
-*
-* @param {Approval_Not_ApproverInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_not_approver = /** @type {((inputs?: Approval_Not_ApproverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Not_ApproverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_not_approver(inputs)
-	if (locale === "cs") return __cs.approval_not_approver(inputs)
-	return __en.approval_not_approver(inputs)
 });
 /**
 * | output |
@@ -795,22 +705,6 @@ export const approval_outside_schedule = /** @type {((inputs?: Approval_Outside_
 	if (locale === "sk") return __sk.approval_outside_schedule(inputs)
 	if (locale === "cs") return __cs.approval_outside_schedule(inputs)
 	return __en.approval_outside_schedule(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "{approved} of {count} approval" |
-* | * | "{approved} of {count} approvals" |
-*
-* @param {Approval_ProgressInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_progress = /** @type {((inputs: Approval_ProgressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ProgressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_progress(inputs)
-	if (locale === "cs") return __cs.approval_progress(inputs)
-	return __en.approval_progress(inputs)
 });
 /**
 * | output |
@@ -905,96 +799,6 @@ export const approval_reauth_title = /** @type {((inputs?: Approval_Reauth_Title
 /**
 * | output |
 * | --- |
-* | "Reject" |
-*
-* @param {Approval_RejectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_reject = /** @type {((inputs?: Approval_RejectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_RejectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_reject(inputs)
-	if (locale === "cs") return __cs.approval_reject(inputs)
-	return __en.approval_reject(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Request approval again" |
-*
-* @param {Approval_Request_AgainInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_request_again = /** @type {((inputs?: Approval_Request_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Request_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_request_again(inputs)
-	if (locale === "cs") return __cs.approval_request_again(inputs)
-	return __en.approval_request_again(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Ask for changes" |
-*
-* @param {Approval_Request_ChangesInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_request_changes = /** @type {((inputs?: Approval_Request_ChangesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Request_ChangesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_request_changes(inputs)
-	if (locale === "cs") return __cs.approval_request_changes(inputs)
-	return __en.approval_request_changes(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Requested by an API key on {when}" |
-*
-* @param {Approval_Requested_By_KeyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_requested_by_key = /** @type {((inputs: Approval_Requested_By_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_requested_by_key(inputs)
-	if (locale === "cs") return __cs.approval_requested_by_key(inputs)
-	return __en.approval_requested_by_key(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Requested by another member on {when}" |
-*
-* @param {Approval_Requested_By_MemberInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_requested_by_member = /** @type {((inputs: Approval_Requested_By_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_requested_by_member(inputs)
-	if (locale === "cs") return __cs.approval_requested_by_member(inputs)
-	return __en.approval_requested_by_member(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Requested by you on {when}" |
-*
-* @param {Approval_Requested_By_YouInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_requested_by_you = /** @type {((inputs: Approval_Requested_By_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_requested_by_you(inputs)
-	if (locale === "cs") return __cs.approval_requested_by_you(inputs)
-	return __en.approval_requested_by_you(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Schedule as approved" |
 *
 * @param {Approval_Schedule_ApprovedInputs} inputs
@@ -1006,232 +810,6 @@ export const approval_schedule_approved = /** @type {((inputs?: Approval_Schedul
 	if (locale === "sk") return __sk.approval_schedule_approved(inputs)
 	if (locale === "cs") return __cs.approval_schedule_approved(inputs)
 	return __en.approval_schedule_approved(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "You can't decide your own approval request." |
-*
-* @param {Approval_SelfInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_self = /** @type {((inputs?: Approval_SelfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_SelfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_self(inputs)
-	if (locale === "cs") return __cs.approval_self(inputs)
-	return __en.approval_self(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Approved" |
-*
-* @param {Approval_State_ApprovedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_approved = /** @type {((inputs?: Approval_State_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_approved(inputs)
-	if (locale === "cs") return __cs.approval_state_approved(inputs)
-	return __en.approval_state_approved(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Waiting for approval" |
-*
-* @param {Approval_State_OpenInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_open = /** @type {((inputs?: Approval_State_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_open(inputs)
-	if (locale === "cs") return __cs.approval_state_open(inputs)
-	return __en.approval_state_open(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Rejected" |
-*
-* @param {Approval_State_RejectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_rejected = /** @type {((inputs?: Approval_State_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_rejected(inputs)
-	if (locale === "cs") return __cs.approval_state_rejected(inputs)
-	return __en.approval_state_rejected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Revoked" |
-*
-* @param {Approval_State_RevokedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_revoked = /** @type {((inputs?: Approval_State_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_revoked(inputs)
-	if (locale === "cs") return __cs.approval_state_revoked(inputs)
-	return __en.approval_state_revoked(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "No longer valid" |
-*
-* @param {Approval_State_VoidedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_voided = /** @type {((inputs?: Approval_State_VoidedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_VoidedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_voided(inputs)
-	if (locale === "cs") return __cs.approval_state_voided(inputs)
-	return __en.approval_state_voided(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Withdrawn" |
-*
-* @param {Approval_State_WithdrawnInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_state_withdrawn = /** @type {((inputs?: Approval_State_WithdrawnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_WithdrawnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_state_withdrawn(inputs)
-	if (locale === "cs") return __cs.approval_state_withdrawn(inputs)
-	return __en.approval_state_withdrawn(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Approval" |
-*
-* @param {Approval_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_title = /** @type {((inputs?: Approval_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_title(inputs)
-	if (locale === "cs") return __cs.approval_title(inputs)
-	return __en.approval_title(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "± {count} minute" |
-* | * | "± {count} minutes" |
-*
-* @param {Approval_ToleranceInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_tolerance = /** @type {((inputs: Approval_ToleranceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ToleranceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_tolerance(inputs)
-	if (locale === "cs") return __cs.approval_tolerance(inputs)
-	return __en.approval_tolerance(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The content changed after the request." |
-*
-* @param {Approval_Void_ContentInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_void_content = /** @type {((inputs?: Approval_Void_ContentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_ContentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_void_content(inputs)
-	if (locale === "cs") return __cs.approval_void_content(inputs)
-	return __en.approval_void_content(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The channels changed after the request." |
-*
-* @param {Approval_Void_DestinationsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_void_destinations = /** @type {((inputs?: Approval_Void_DestinationsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_DestinationsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_void_destinations(inputs)
-	if (locale === "cs") return __cs.approval_void_destinations(inputs)
-	return __en.approval_void_destinations(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The approval rules changed." |
-*
-* @param {Approval_Void_PolicyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_void_policy = /** @type {((inputs?: Approval_Void_PolicyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_PolicyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_void_policy(inputs)
-	if (locale === "cs") return __cs.approval_void_policy(inputs)
-	return __en.approval_void_policy(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The post was deleted." |
-*
-* @param {Approval_Void_Post_DeletedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_void_post_deleted = /** @type {((inputs?: Approval_Void_Post_DeletedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_Post_DeletedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_void_post_deleted(inputs)
-	if (locale === "cs") return __cs.approval_void_post_deleted(inputs)
-	return __en.approval_void_post_deleted(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The time changed after the request." |
-*
-* @param {Approval_Void_ScheduleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_void_schedule = /** @type {((inputs?: Approval_Void_ScheduleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_ScheduleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_void_schedule(inputs)
-	if (locale === "cs") return __cs.approval_void_schedule(inputs)
-	return __en.approval_void_schedule(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Withdraw" |
-*
-* @param {Approval_WithdrawInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_WithdrawInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.approval_withdraw(inputs)
-	if (locale === "cs") return __cs.approval_withdraw(inputs)
-	return __en.approval_withdraw(inputs)
 });
 /**
 * | countPlural | output |
@@ -2516,7 +2094,7 @@ export const cover_part = /** @type {((inputs: Cover_PartInputs, options?: { loc
 /**
 * | output |
 * | --- |
-* | "What {network} shows of it:" |
+* | "How {network} cuts a cover:" |
 *
 * @param {Cover_PartsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -4752,6 +4330,36 @@ export const notification_awaiting_manual = /** @type {((inputs: Notification_Aw
 /**
 * | output |
 * | --- |
+* | "The cover of the video on {account} isn't set" |
+*
+* @param {Notification_Cover_Not_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_cover_not_set = /** @type {((inputs: Notification_Cover_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Cover_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_cover_not_set(inputs)
+	if (locale === "cs") return __cs.notification_cover_not_set(inputs)
+	return __en.notification_cover_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Please check the cover of the video on {account}" |
+*
+* @param {Notification_Cover_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_cover_unclear = /** @type {((inputs: Notification_Cover_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Cover_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_cover_unclear(inputs)
+	if (locale === "cs") return __cs.notification_cover_unclear(inputs)
+	return __en.notification_cover_unclear(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{account} needs reconnecting soon" |
 *
 * @param {Notification_ExpiringInputs} inputs
@@ -4808,6 +4416,21 @@ export const notification_needs_reauth = /** @type {((inputs: Notification_Needs
 	if (locale === "sk") return __sk.notification_needs_reauth(inputs)
 	if (locale === "cs") return __cs.notification_needs_reauth(inputs)
 	return __en.notification_needs_reauth(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open the video" |
+*
+* @param {Notification_Open_VideoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_open_video = /** @type {((inputs?: Notification_Open_VideoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Open_VideoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_open_video(inputs)
+	if (locale === "cs") return __cs.notification_open_video(inputs)
+	return __en.notification_open_video(inputs)
 });
 /**
 * | output |
@@ -5535,59 +5158,6 @@ export const post_scheduled_at = /** @type {((inputs: Post_Scheduled_AtInputs, o
 	return __en.post_scheduled_at(inputs)
 });
 /**
-* | kind | output |
-* | --- | --- |
-* | "unauthorized" | "Not shortened: the shortener refused the API key." |
-* | "refused" | "Not shortened: the shortener refused this link." |
-* | "rate_limited" | "Not shortened: the shortener got too many requests." |
-* | "unavailable" | "Not shortened: the shortener couldn't be reached." |
-* | "timed_out" | "Not shortened: the shortener took too long to answer." |
-* | "url_blocked" | "Not shortened: the shortener's address isn't allowed." |
-* | "conflict" | "Not shortened: the shortener already has a different link under this ID." |
-* | "invalid_response" | "Not shortened: the shortener's answer couldn't be read." |
-* | * | "Not shortened." |
-*
-* @param {Post_Short_Link_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_link_failed = /** @type {((inputs: Post_Short_Link_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_link_failed(inputs)
-	if (locale === "cs") return __cs.post_short_link_failed(inputs)
-	return __en.post_short_link_failed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Will be shortened when published" |
-*
-* @param {Post_Short_Link_PendingInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_link_pending = /** @type {((inputs?: Post_Short_Link_PendingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_PendingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_link_pending(inputs)
-	if (locale === "cs") return __cs.post_short_link_pending(inputs)
-	return __en.post_short_link_pending(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Short links" |
-*
-* @param {Post_Short_Links_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_short_links_title = /** @type {((inputs?: Post_Short_Links_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Links_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_short_links_title(inputs)
-	if (locale === "cs") return __cs.post_short_links_title(inputs)
-	return __en.post_short_links_title(inputs)
-});
-/**
 * | output |
 * | --- |
 * | "Canceled" |
@@ -6096,6 +5666,186 @@ export const reason_attempts_exhausted = /** @type {((inputs?: Reason_Attempts_E
 	if (locale === "sk") return __sk.reason_attempts_exhausted(inputs)
 	if (locale === "cs") return __cs.reason_attempts_exhausted(inputs)
 	return __en.reason_attempts_exhausted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file of the cover is missing or damaged." |
+*
+* @param {Reason_Cover_File_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_file_changed = /** @type {((inputs?: Reason_Cover_File_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_File_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_file_changed(inputs)
+	if (locale === "cs") return __cs.reason_cover_file_changed(inputs)
+	return __en.reason_cover_file_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number." |
+*
+* @param {Reason_Cover_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_not_allowed = /** @type {((inputs?: Reason_Cover_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_not_allowed(inputs)
+	if (locale === "cs") return __cs.reason_cover_not_allowed(inputs)
+	return __en.reason_cover_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network doesn't accept this picture." |
+*
+* @param {Reason_Cover_Picture_RefusedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_picture_refused = /** @type {((inputs?: Reason_Cover_Picture_RefusedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Picture_RefusedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_picture_refused(inputs)
+	if (locale === "cs") return __cs.reason_cover_picture_refused(inputs)
+	return __en.reason_cover_picture_refused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut was restored from a backup, and the backup doesn't know what became of the cover." |
+*
+* @param {Reason_Cover_RestoredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_restored = /** @type {((inputs?: Reason_Cover_RestoredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_RestoredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_restored(inputs)
+	if (locale === "cs") return __cs.reason_cover_restored(inputs)
+	return __en.reason_cover_restored(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The permission or the approval for this post ended before the cover was set." |
+*
+* @param {Reason_Cover_Right_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_right_ended = /** @type {((inputs?: Reason_Cover_Right_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Right_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_right_ended(inputs)
+	if (locale === "cs") return __cs.reason_cover_right_ended(inputs)
+	return __en.reason_cover_right_ended(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut tried to set the cover for 24 hours and stopped." |
+*
+* @param {Reason_Cover_Time_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_time_up = /** @type {((inputs?: Reason_Cover_Time_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Time_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_time_up(inputs)
+	if (locale === "cs") return __cs.reason_cover_time_up(inputs)
+	return __en.reason_cover_time_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut tried to set the cover 10 times and stopped." |
+*
+* @param {Reason_Cover_Tries_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_tries_used = /** @type {((inputs?: Reason_Cover_Tries_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Tries_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_tries_used(inputs)
+	if (locale === "cs") return __cs.reason_cover_tries_used(inputs)
+	return __en.reason_cover_tries_used(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network couldn't process the video, so nobody can watch it." |
+*
+* @param {Reason_Cover_Video_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_failed = /** @type {((inputs?: Reason_Cover_Video_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_failed(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_failed(inputs)
+	return __en.reason_cover_video_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video is no longer on the network." |
+*
+* @param {Reason_Cover_Video_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_gone = /** @type {((inputs?: Reason_Cover_Video_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_gone(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_gone(inputs)
+	return __en.reason_cover_video_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network rejected the video, so nobody can watch it." |
+*
+* @param {Reason_Cover_Video_RejectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_rejected = /** @type {((inputs?: Reason_Cover_Video_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_rejected(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_rejected(inputs)
+	return __en.reason_cover_video_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut never found the video, so it couldn't set the cover." |
+*
+* @param {Reason_Cover_Video_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_unknown = /** @type {((inputs?: Reason_Cover_Video_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_unknown(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_unknown(inputs)
+	return __en.reason_cover_video_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The workspace was closed before the cover was set." |
+*
+* @param {Reason_Cover_Workspace_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_workspace_closed = /** @type {((inputs?: Reason_Cover_Workspace_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Workspace_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_workspace_closed(inputs)
+	if (locale === "cs") return __cs.reason_cover_workspace_closed(inputs)
+	return __en.reason_cover_workspace_closed(inputs)
 });
 /**
 * | output |

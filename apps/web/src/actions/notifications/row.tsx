@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { reasonLabel } from '../../lists/inbox/reasons.ts';
+import { httpsUrl } from '../../records/posts/destinations.ts';
 import { notificationLine, notificationTarget } from './kinds.ts';
 import type { NotificationItem } from './queries.ts';
 
@@ -17,6 +18,27 @@ function Excerpt({ excerpt }: { readonly excerpt: string | null }) {
     <span className="line-clamp-2 break-words text-sm">
       {excerpt === '' ? m.calendar_untitled() : excerpt}
     </span>
+  );
+}
+
+interface VideoLinkProps {
+  readonly url: string | null;
+  onOpen(): void;
+}
+
+function VideoLink({ url, onOpen }: VideoLinkProps) {
+  const link = httpsUrl(url);
+  if (link === null) return null;
+  return (
+    <a
+      href={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onOpen}
+      className="ml-6 inline-block pb-2 text-sm underline underline-offset-4"
+    >
+      {m.notification_open_video()}
+    </a>
   );
 }
 
@@ -48,6 +70,7 @@ export function NotificationRow({ item, formats, onOpen }: RowProps) {
           </time>
         </span>
       </Link>
+      <VideoLink url={item.videoUrl} onOpen={() => onOpen(item)} />
     </li>
   );
 }

@@ -73,7 +73,7 @@ function metadataOf(settings: YoutubeSettings, { item, ref }: Video): unknown {
     },
     status: {
       privacyStatus: privacy,
-      containsSyntheticMedia: ref.aiGenerated,
+      containsSyntheticMedia: ref.aiGenerated || ref.cover?.aiGenerated === true,
       ...(madeForKids === undefined ? {} : { selfDeclaredMadeForKids: madeForKids }),
     },
   };

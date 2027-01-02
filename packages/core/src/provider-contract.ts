@@ -9,12 +9,21 @@ import type {
   ProviderAnalytics,
 } from './provider-analytics.ts';
 import type { ProviderAuth } from './provider-auth.ts';
+import type {
+  Account,
+  BaseContext,
+  CoverContext,
+  CoverInput,
+  CoverOutcome,
+  CoverRef,
+  ProviderApp,
+} from './provider-context.ts';
 import type { RateLimitScope } from './provider-error.ts';
-import type { ProviderHttp } from './provider-http.ts';
 import type { ProviderRegistration } from './provider-registration.ts';
 import type { SetupCaveat } from './setup-caveats.ts';
 
 export type { CoverLimits, ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
+export type * from './provider-context.ts';
 export type { ProviderHttp, ProviderHttpRequest, ProviderHttpResponse } from './provider-http.ts';
 
 export type StepEffect = 'none' | 'private' | 'public';
@@ -116,53 +125,6 @@ export interface ProviderManifest<S = unknown> {
   accountSettingOptions?(capabilities: unknown): SettingOptions;
 }
 
-export interface ProviderLogger {
-  debug(fields: Record<string, unknown>, msg: string): void;
-  info(fields: Record<string, unknown>, msg: string): void;
-  warn(fields: Record<string, unknown>, msg: string): void;
-  error(fields: Record<string, unknown>, msg: string): void;
-}
-
-export type Jwk = Readonly<Record<string, unknown>>;
-
-export interface ClientSigningKey {
-  readonly id: string;
-  readonly kid: string;
-  readonly alg: 'ES256';
-  readonly privateJwk: Jwk;
-}
-
-export interface ProviderApp {
-  readonly clientId: string;
-  readonly clientSecret?: string;
-  readonly botToken?: string;
-  readonly publicBaseUrl: string;
-  readonly signingKey?: ClientSigningKey;
-  readonly publishedKeys?: readonly Jwk[];
-  readonly instanceHost?: string;
-}
-
-export interface ProviderDns {
-  txt(name: string): Promise<readonly string[]>;
-}
-
-export interface BaseContext {
-  readonly http: ProviderHttp;
-  readonly dns?: ProviderDns;
-  readonly logger: ProviderLogger;
-  readonly signal: AbortSignal;
-  now(): Temporal.Instant;
-}
-
-export interface CoverRef {
-  readonly id: string;
-  readonly sha256: string;
-  readonly mime: string;
-  readonly bytes: number;
-  readonly aiGenerated: boolean;
-  readonly atMs?: number;
-}
-
 export interface MediaRef {
   readonly id: string;
   readonly sha256: string;
@@ -202,11 +164,6 @@ export interface PublishContext extends BaseContext {
   };
   step(stepId: string): Promise<void>;
   checkpoint(state: ProviderState): Promise<void>;
-}
-
-export interface Account {
-  readonly providerAccountId: string;
-  readonly handle?: string;
 }
 
 export interface PublishInput<C, S> {
@@ -325,6 +282,8 @@ export interface ProviderRuntime<C = unknown, S = unknown> {
   publish(ctx: PublishContext, input: PublishInput<C, S>): Promise<PublishOutcome>;
   poll?(ctx: PublishContext, input: PublishInput<C, S>): Promise<PublishOutcome>;
   verify?(ctx: PublishContext, input: PublishInput<C, S>): Promise<VerifyOutcome>;
+  // Sets the cover of a video that is live. Setting it again only replaces the same picture.
+  setCover?(ctx: CoverContext, input: CoverInput<C>): Promise<CoverOutcome>;
   analytics?(ctx: BaseContext, input: AnalyticsInput<C>): Promise<AnalyticsResult>;
   accountMetrics?(ctx: BaseContext, input: AccountMetricsInput<C>): Promise<AccountMetrics>;
   readInstanceCapabilities?(

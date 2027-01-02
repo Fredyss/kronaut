@@ -135,6 +135,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: 0, maxAttempts: 1 },
   },
   {
+    task: CRON_TASKS.videoCovers,
+    identifier: CRON_TASKS.videoCovers,
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
     task: CRON_TASKS.webhookDelivery,
     identifier: CRON_TASKS.webhookDelivery,
     match: '* * * * *',

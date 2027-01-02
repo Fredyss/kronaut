@@ -19,7 +19,7 @@ const MANAGE_PATH = '/settings/notifications';
 
 export type EmailItem = Pick<
   NotificationDto,
-  'kind' | 'provider' | 'reason' | 'accountLabel' | 'postId' | 'excerpt'
+  'kind' | 'provider' | 'reason' | 'accountLabel' | 'postId' | 'excerpt' | 'videoUrl'
 >;
 
 export interface EmailInput {
@@ -50,6 +50,13 @@ function notificationPath(item: EmailItem): string {
   return '/inbox';
 }
 
+// Where the network allows no cover, a person can't set one there either.
+function videoLine(mail: (typeof MAIL)[keyof typeof MAIL], reason: string | null, url: string) {
+  return reason === 'cover_not_allowed'
+    ? mail.email_video_only({ url })
+    : mail.email_video({ url });
+}
+
 export function buildNotificationEmail(input: EmailInput): EmailContent {
   const locale = localeOf(input.locale);
   const messages = CATALOGS[locale];
@@ -64,6 +71,7 @@ export function buildNotificationEmail(input: EmailInput): EmailContent {
     ...(item.excerpt === null || item.excerpt === ''
       ? []
       : [mail.email_post({ excerpt: item.excerpt })]),
+    ...(item.videoUrl === null ? [] : [videoLine(mail, item.reason, item.videoUrl)]),
     mail.email_open({ url }),
     [
       '-- ',

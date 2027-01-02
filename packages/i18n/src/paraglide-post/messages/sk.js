@@ -1,4 +1,31 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Approval_ApproveInputs */
+/** @typedef {{}} Approval_Changed_AfterInputs */
+/** @typedef {{}} Approval_Changes_RequestedInputs */
+/** @typedef {{}} Approval_Error_ClosedInputs */
+/** @typedef {{}} Approval_Not_ApproverInputs */
+/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
+/** @typedef {{}} Approval_RejectInputs */
+/** @typedef {{}} Approval_Request_AgainInputs */
+/** @typedef {{}} Approval_Request_ChangesInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
+/** @typedef {{}} Approval_SelfInputs */
+/** @typedef {{}} Approval_State_ApprovedInputs */
+/** @typedef {{}} Approval_State_OpenInputs */
+/** @typedef {{}} Approval_State_RejectedInputs */
+/** @typedef {{}} Approval_State_RevokedInputs */
+/** @typedef {{}} Approval_State_VoidedInputs */
+/** @typedef {{}} Approval_State_WithdrawnInputs */
+/** @typedef {{}} Approval_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
+/** @typedef {{}} Approval_Void_ContentInputs */
+/** @typedef {{}} Approval_Void_DestinationsInputs */
+/** @typedef {{}} Approval_Void_PolicyInputs */
+/** @typedef {{}} Approval_Void_Post_DeletedInputs */
+/** @typedef {{}} Approval_Void_ScheduleInputs */
+/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
@@ -34,6 +61,25 @@
 /** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_OverInputs */
+/** @typedef {{}} Cover_Result_SetInputs */
+/** @typedef {{}} Cover_Result_StopInputs */
+/** @typedef {{}} Cover_Result_Stop_BodyInputs */
+/** @typedef {{}} Cover_Result_Stop_KeepInputs */
+/** @typedef {{}} Cover_Result_Stop_TitleInputs */
+/** @typedef {{}} Cover_Result_StoppedInputs */
+/** @typedef {{}} Cover_Result_Stopped_UnclearInputs */
+/** @typedef {{}} Cover_Result_StoppingInputs */
+/** @typedef {{}} Cover_Result_TitleInputs */
+/** @typedef {{}} Cover_Result_UnclearInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Cover_Result_WaitingInputs */
+/** @typedef {{}} Cover_Result_Waits_AppInputs */
+/** @typedef {{}} Cover_Result_Waits_ChannelInputs */
+/** @typedef {{}} Cover_Result_Waits_NetworkInputs */
+/** @typedef {{}} Cover_Result_Waits_ProcessingInputs */
+/** @typedef {{}} Cover_Result_Waits_QuotaInputs */
+/** @typedef {{}} Cover_Result_Waits_UnclearInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
@@ -92,6 +138,9 @@
 /** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
 /** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
+/** @typedef {{}} Post_Short_Link_PendingInputs */
+/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
@@ -117,6 +166,122 @@
 /** @typedef {{}} Video_Sound_OnInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schváliť`)
+};
+
+export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok sa po schválení zmenil: požiadajte o schválenie znova.`)
+};
+
+export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžiadané úpravy`)
+};
+
+export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O žiadosti už bolo rozhodnuté. Zobrazuje sa aktuálny stav.`)
+};
+
+export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V tomto pracovnom priestore nemôžete rozhodovať o schváleniach.`)
+};
+
+export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebného schválenia`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebných schválení`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebného schválenia`);
+	return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebných schválení`)
+};
+
+export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamietnuť`)
+};
+
+export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znova požiadať o schválenie`)
+};
+
+export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžiadať úpravy`)
+};
+
+export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od API kľúča, ${i?.when}`)
+};
+
+export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od iného člena, ${i?.when}`)
+};
+
+export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od vás, ${i?.when}`)
+};
+
+export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O vlastnej žiadosti nemôžete rozhodnúť.`)
+};
+
+export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválené`)
+};
+
+export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čaká na schválenie`)
+};
+
+export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamietnuté`)
+};
+
+export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odvolané`)
+};
+
+export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už neplatí`)
+};
+
+export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stiahnuté`)
+};
+
+export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválenie`)
+};
+
+export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minúta`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`± ${i?.count} minúty`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`± ${i?.count} minúty`);
+	return /** @type {LocalizedString} */ (`± ${i?.count} minút`)
+};
+
+export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah sa po žiadosti zmenil.`)
+};
+
+export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály sa po žiadosti zmenili.`)
+};
+
+export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidlá schvaľovania sa zmenili.`)
+};
+
+export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok bol odstránený.`)
+};
+
+export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas sa po žiadosti zmenil.`)
+};
+
+export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stiahnuť žiadosť`)
+};
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Poznámka sa pridá medzi komentáre k tomuto príspevku. Prečítajú si ju aj ľudia, ktorí majú odkaz na jeho posúdenie.`)
@@ -256,6 +421,82 @@ export const content_empty = /** @type {(inputs: Content_EmptyInputs) => Localiz
 
 export const content_label = /** @type {(inputs: Content_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Čo sa uverejní na kanáli ${i?.channel}`)
+};
+
+export const cover_result_not_set = /** @type {(inputs: Cover_Result_Not_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok nie je nastavený.`)
+};
+
+export const cover_result_over = /** @type {(inputs: Cover_Result_OverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas na nastavenie titulného obrázka uplynul. Výsledok ešte nie je zapísaný.`)
+};
+
+export const cover_result_set = /** @type {(inputs: Cover_Result_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok je nastavený.`)
+};
+
+export const cover_result_stop = /** @type {(inputs: Cover_Result_StopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prestať nastavovať titulný obrázok`)
+};
+
+export const cover_result_stop_body = /** @type {(inputs: Cover_Result_Stop_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Urobte to, keď ste obrázok v sieti nastavili sami, aby ho Kronaut neprepísal. Video zostane zverejnené. Znova sa to spustiť nedá.`)
+};
+
+export const cover_result_stop_keep = /** @type {(inputs: Cover_Result_Stop_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skúšať ďalej`)
+};
+
+export const cover_result_stop_title = /** @type {(inputs: Cover_Result_Stop_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prestať nastavovať titulný obrázok?`)
+};
+
+export const cover_result_stopped = /** @type {(inputs: Cover_Result_StoppedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už titulný obrázok nenastavuje.`)
+};
+
+export const cover_result_stopped_unclear = /** @type {(inputs: Cover_Result_Stopped_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už titulný obrázok nenastavuje. Jedna odpoveď bola nejasná, takže už môže byť nastavený.`)
+};
+
+export const cover_result_stopping = /** @type {(inputs: Cover_Result_StoppingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut skončí po pokuse, ktorý práve prebieha.`)
+};
+
+export const cover_result_title = /** @type {(inputs: Cover_Result_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok`)
+};
+
+export const cover_result_unclear = /** @type {(inputs: Cover_Result_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok možno chýba. Pozrite sa na video.`)
+};
+
+export const cover_result_waiting = /** @type {(inputs: Cover_Result_WaitingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut nastaví titulný obrázok, keď bude video pripravené. Skúša to do ${i?.when}.`)
+};
+
+export const cover_result_waits_app = /** @type {(inputs: Cover_Result_Waits_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: aplikácia siete nefunguje. Môže ju skontrolovať správca.`)
+};
+
+export const cover_result_waits_channel = /** @type {(inputs: Cover_Result_Waits_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: kanál treba znova pripojiť.`)
+};
+
+export const cover_result_waits_network = /** @type {(inputs: Cover_Result_Waits_NetworkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: sieť obrázok neprevzala.`)
+};
+
+export const cover_result_waits_processing = /** @type {(inputs: Cover_Result_Waits_ProcessingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: sieť video ešte spracúva.`)
+};
+
+export const cover_result_waits_quota = /** @type {(inputs: Cover_Result_Waits_QuotaInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: limit siete je vyčerpaný.`)
+};
+
+export const cover_result_waits_unclear = /** @type {(inputs: Cover_Result_Waits_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: odpoveď bola nejasná, preto Kronaut pošle ten istý obrázok znova.`)
 };
 
 export const decided_approve = /** @type {(inputs: Decided_ApproveInputs) => LocalizedString} */ (i) => {
@@ -497,6 +738,26 @@ export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs
 
 export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nenaplánovaný`)
+};
+
+export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
+	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač odmietol kľúč API.`);
+	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač ho odmietol.`);
+	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač dostal priveľa požiadaviek.`);
+	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač nebol dostupný.`);
+	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač neodpovedal včas.`);
+	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: adresa skracovača nie je povolená.`);
+	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač už má pod týmto označením iný odkaz.`);
+	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: odpovedi skracovača sa nedalo porozumieť.`);
+	return /** @type {LocalizedString} */ (`Odkaz sa neskrátil.`)
+};
+
+export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skráti sa pri uverejnení`)
+};
+
+export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skrátené odkazy`)
 };
 
 export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {

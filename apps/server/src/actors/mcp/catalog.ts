@@ -148,7 +148,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_publish_status',
     description:
-      "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected.",
+      "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected. coverResult says how the cover of a live video went on a network that takes it only afterwards; while it is waiting, Kronaut tries by itself. After not_set or unclear it has stopped, and a person needs to look at the video on the network.",
     route: 'posts.get',
     keyed: 'none',
     readOnly: true,

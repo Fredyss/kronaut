@@ -1,4 +1,4 @@
-import { type ValidationIssue, validate, validateSettings } from '@kronaut/compose';
+import { type IssueCode, type ValidationIssue, validate, validateSettings } from '@kronaut/compose';
 import type { PostTypeSpec, PublishItem } from '@kronaut/core';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import {
@@ -6,6 +6,9 @@ import {
   publishItems,
   type ResolvedDestination,
 } from '../../records/frozen-content/snapshot.ts';
+import { setsCoverLater } from '../../records/video-covers/covers.ts';
+
+const COVER_ISSUES: ReadonlySet<IssueCode> = new Set(['cover_type_unsupported', 'cover_too_large']);
 
 export interface Checked {
   readonly kind: 'checked';
@@ -31,11 +34,15 @@ export function checkInput({
 }: InputToCheck): Checked | { readonly kind: 'fail'; readonly issue: string } {
   const { manifest } = entry;
   const fail = (issue: string) => ({ kind: 'fail', issue }) as const;
+  const postType = manifest.postTypes.find((spec) => spec.id === publishType);
+  // Such a cover has a result of its own, so it never keeps the video back.
+  const passes = (code: IssueCode) =>
+    acked.has(code) ||
+    (COVER_ISSUES.has(code) && postType !== undefined && setsCoverLater(postType));
   const unacked = (issues: readonly ValidationIssue[]) =>
-    issues.find((candidate) => !acked.has(candidate.code))?.code;
+    issues.find(({ code }) => !passes(code))?.code;
   const issue = unacked(validate(manifest, publishType, draftItems(resolved), capabilities));
   if (issue !== undefined) return fail(issue);
-  const postType = manifest.postTypes.find((spec) => spec.id === publishType);
   if (postType === undefined) return fail('unknown_post_type');
   const settings = manifest.settings.safeParse(resolved.destination.settings);
   if (!settings.success) return fail('settings_invalid');

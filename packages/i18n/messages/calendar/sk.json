@@ -315,6 +315,8 @@
   "calendar_more_channels": "+{count}",
   "calendar_waiting": "Čaká",
   "calendar_waiting_approval": "Čaká na schválenie",
+  "calendar_cover_not_set": "Titulný obrázok chýba",
+  "calendar_cover_unclear": "Skontrolujte titulný obrázok",
   "calendar_approved_unscheduled": "Schválený, nenaplánovaný",
   "calendar_channel_network": "{channel} na sieti {network}",
   "calendar_channel_state": "{channel}: {state}",

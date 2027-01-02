@@ -1,6 +1,7 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
 import * as z from 'zod';
+import type { OnBrandMoved } from '../../access/channels/brand.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { iso } from '../../base/http/time.ts';
@@ -75,7 +76,7 @@ function brandDto(row: BrandRow) {
   });
 }
 
-export function brandRoutes(): BoundRoute[] {
+export function brandRoutes(onMoved: OnBrandMoved): BoundRoute[] {
   return [
     bindRoute(brandListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -95,7 +96,7 @@ export function brandRoutes(): BoundRoute[] {
         brandId: pathId('brand', params.brandId),
       };
       ctx.authorize('brands:write', { workspaceId: ref.workspaceId });
-      const row = await ctx.tenant((trx) => updateBrand(trx, ctx, ref, body));
+      const row = await ctx.tenant((trx) => updateBrand(trx, ctx, ref, { ...body, onMoved }));
       return { body: brandDto(row) };
     }),
   ];

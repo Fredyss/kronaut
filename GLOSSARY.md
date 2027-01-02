@@ -58,7 +58,7 @@
 
 **Kept video:** a video a person marked so that it is never cleared.
 
-**Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. Avoid: thumbnail, which is the small picture Kronaut shows of a file. Some decisions also call the permission of a standing approval its cover; that has nothing to do with a picture, and code says video cover for this one.
+**Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. A network that takes it only after the video is live has a result for it: waiting, set, not set, unclear or stopped. Avoid: thumbnail, which is the small picture Kronaut shows of a file. Some decisions also call the permission of a standing approval its cover; that has nothing to do with a picture, and code says video cover for this one.
 
 **Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
 

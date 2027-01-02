@@ -36,6 +36,7 @@ const HOSTS: Readonly<Record<string, string>> = {
   telegram: 'api.telegram.org',
   tiktok: 'open.tiktokapis.com',
   x_com: 'api.x.com',
+  youtube: 'www.googleapis.com',
 };
 const BOT_ID = '444444';
 // A name that the app shows, where a network can repeat what it got too.
@@ -57,6 +58,10 @@ const MORE: Readonly<Record<string, object>> = {
     data: { creator_nickname: ECHO, privacy_level_options: ['SELF_ONLY'] },
     error: { code: 'ok' },
   },
+  'GET https://www.googleapis.com/youtube/v3/videos': {
+    items: [{ status: { uploadStatus: 'processed' } }],
+  },
+  'POST https://www.googleapis.com/upload/youtube/v3/thumbnails/set': {},
 };
 
 export const sent: Sent[] = [];

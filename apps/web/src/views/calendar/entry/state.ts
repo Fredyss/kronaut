@@ -33,6 +33,12 @@ const BY_URGENCY: readonly State[] = [
   'canceled',
 ];
 
+// Only what a person has to look at: a cover they stopped themselves has no mark.
+const COVER_MARKS: Readonly<Record<string, (() => string) | undefined>> = {
+  not_set: calendarText.calendar_cover_not_set,
+  unclear: calendarText.calendar_cover_unclear,
+};
+
 function toneOf(state: State): Tone {
   if (state === 'failed' || state === 'blocked') return 'failed';
   if (NEEDS_PERSON.has(state)) return 'waiting';
@@ -64,8 +70,14 @@ function stateOf(
   if (channel !== undefined && channel.status !== 'active') {
     return said('waiting', statusLabel(channel.status));
   }
+  const tone = toneOf(state);
+  // The video can be live while the rest of the post is canceled, waits or goes on.
+  const coverMark = COVER_MARKS[destination.coverResult?.state ?? ''];
+  if (coverMark !== undefined && tone !== 'failed' && tone !== 'waiting') {
+    return said('waiting', coverMark());
+  }
   const obvious = state === 'scheduled' && destination.publishedAt === null;
-  return said(toneOf(state), destinationLabel(destination), obvious);
+  return said(tone, destinationLabel(destination), obvious);
 }
 
 export interface DestinationState {
@@ -83,7 +95,8 @@ export function destinationStates(entry: Entry, channels: Channels): readonly De
 const TONES: readonly Tone[] = ['failed', 'waiting', 'quiet', 'approved'];
 
 function urgency({ destination, state }: DestinationState): number {
-  const quietly = destination.state === 'canceled' ? TONES.length : TONES.indexOf(state.tone);
+  const dropped = destination.state === 'canceled' && state.tone === 'quiet';
+  const quietly = dropped ? TONES.length : TONES.indexOf(state.tone);
   return quietly * BY_URGENCY.length + BY_URGENCY.indexOf(destination.state);
 }
 

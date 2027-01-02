@@ -544,7 +544,7 @@ export const settings_email_failures = /** @type {(inputs: Settings_Email_Failur
 };
 
 export const settings_email_failures_hint = /** @type {(inputs: Settings_Email_Failures_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Posts that fail, stop partway or need you to post manually`)
+	return /** @type {LocalizedString} */ (`Posts that fail, stop partway or need you to post manually, and video covers that couldn't be set`)
 };
 
 export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInputs) => LocalizedString} */ () => {

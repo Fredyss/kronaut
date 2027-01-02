@@ -21,6 +21,7 @@ const POST: EmailItem = {
   accountLabel: 'Shop',
   postId: 'pst_abc',
   excerpt: 'Ahoj svet',
+  videoUrl: null,
 };
 
 const CHANNEL: EmailItem = {
@@ -30,6 +31,7 @@ const CHANNEL: EmailItem = {
   accountLabel: null,
   postId: null,
   excerpt: null,
+  videoUrl: null,
 };
 
 function build(item: EmailItem, locale = 'en') {
@@ -79,6 +81,24 @@ describe('buildNotificationEmail', () => {
         `-- \n${enMail.email_footer({ workspace: 'Acme' })}\n${enMail.email_manage({ url: MANAGE })}`,
       ].join('\n\n')}\n`,
     );
+  });
+
+  it('leads to the live video of a cover that is not set, where it is known', () => {
+    const videoUrl = 'https://v.example.test/vid-1';
+    const item = { ...POST, kind: 'cover.not_set', reason: 'cover_picture_refused' };
+    const email = build({ ...item, videoUrl });
+    expect(email.subject).toBe(en.notification_cover_not_set({ account: 'Shop' }));
+    expect(email.text).toContain(en.reason_cover_picture_refused({}));
+    expect(email.text).toContain(enMail.email_video({ url: videoUrl }));
+    expect(build(item).text).not.toContain('Look at the video');
+  });
+
+  it("doesn't say to set a cover by hand where the network allows none", () => {
+    const url = 'https://v.example.test/vid-1';
+    const reason = 'cover_not_allowed';
+    const { text } = build({ ...POST, kind: 'cover.not_set', reason, videoUrl: url });
+    expect(text).toContain(enMail.email_video_only({ url }));
+    expect(text).not.toContain('by hand');
   });
 
   it('omits the excerpt and links the inbox when the post is not visible', () => {

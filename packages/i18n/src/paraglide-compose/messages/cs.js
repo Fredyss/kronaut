@@ -30,6 +30,7 @@
 /** @typedef {{}} Compose_Copy_BehindInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{}} Compose_Cover_AiInputs */
+/** @typedef {{}} Compose_Cover_Ai_HintInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
@@ -149,6 +150,7 @@
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
 /** @typedef {{}} Compose_Video_AgainInputs */
+/** @typedef {{}} Compose_Video_Ai_HintInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
@@ -321,6 +323,10 @@ export const compose_copy_unchanged = /** @type {(inputs: Compose_Copy_Unchanged
 
 export const compose_cover_ai = /** @type {(inputs: Compose_Cover_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Úvodní obrázek je vytvořený pomocí AI`)
+};
+
+export const compose_cover_ai_hint = /** @type {(inputs: Compose_Cover_Ai_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Instagram a YouTube označí příspěvek jako vytvořený pomocí AI, když použijí tento úvodní obrázek.`)
 };
 
 export const compose_cover_by_hand_on = /** @type {(inputs: Compose_Cover_By_Hand_OnInputs) => LocalizedString} */ (i) => {
@@ -805,6 +811,10 @@ export const compose_use_default = /** @type {(inputs: Compose_Use_DefaultInputs
 
 export const compose_video_again = /** @type {(inputs: Compose_Video_AgainInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přidat video znovu`)
+};
+
+export const compose_video_ai_hint = /** @type {(inputs: Compose_Video_Ai_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Instagram, Facebook, TikTok a YouTube ho označí jako vytvořené pomocí AI. Ostatní sítě takové označení nemají.`)
 };
 
 export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_LabelInputs) => LocalizedString} */ () => {

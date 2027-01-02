@@ -1,4 +1,31 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Approval_ApproveInputs */
+/** @typedef {{}} Approval_Changed_AfterInputs */
+/** @typedef {{}} Approval_Changes_RequestedInputs */
+/** @typedef {{}} Approval_Error_ClosedInputs */
+/** @typedef {{}} Approval_Not_ApproverInputs */
+/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
+/** @typedef {{}} Approval_RejectInputs */
+/** @typedef {{}} Approval_Request_AgainInputs */
+/** @typedef {{}} Approval_Request_ChangesInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
+/** @typedef {{}} Approval_SelfInputs */
+/** @typedef {{}} Approval_State_ApprovedInputs */
+/** @typedef {{}} Approval_State_OpenInputs */
+/** @typedef {{}} Approval_State_RejectedInputs */
+/** @typedef {{}} Approval_State_RevokedInputs */
+/** @typedef {{}} Approval_State_VoidedInputs */
+/** @typedef {{}} Approval_State_WithdrawnInputs */
+/** @typedef {{}} Approval_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
+/** @typedef {{}} Approval_Void_ContentInputs */
+/** @typedef {{}} Approval_Void_DestinationsInputs */
+/** @typedef {{}} Approval_Void_PolicyInputs */
+/** @typedef {{}} Approval_Void_Post_DeletedInputs */
+/** @typedef {{}} Approval_Void_ScheduleInputs */
+/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
@@ -34,6 +61,25 @@
 /** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_OverInputs */
+/** @typedef {{}} Cover_Result_SetInputs */
+/** @typedef {{}} Cover_Result_StopInputs */
+/** @typedef {{}} Cover_Result_Stop_BodyInputs */
+/** @typedef {{}} Cover_Result_Stop_KeepInputs */
+/** @typedef {{}} Cover_Result_Stop_TitleInputs */
+/** @typedef {{}} Cover_Result_StoppedInputs */
+/** @typedef {{}} Cover_Result_Stopped_UnclearInputs */
+/** @typedef {{}} Cover_Result_StoppingInputs */
+/** @typedef {{}} Cover_Result_TitleInputs */
+/** @typedef {{}} Cover_Result_UnclearInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Cover_Result_WaitingInputs */
+/** @typedef {{}} Cover_Result_Waits_AppInputs */
+/** @typedef {{}} Cover_Result_Waits_ChannelInputs */
+/** @typedef {{}} Cover_Result_Waits_NetworkInputs */
+/** @typedef {{}} Cover_Result_Waits_ProcessingInputs */
+/** @typedef {{}} Cover_Result_Waits_QuotaInputs */
+/** @typedef {{}} Cover_Result_Waits_UnclearInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
@@ -92,6 +138,9 @@
 /** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
 /** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
+/** @typedef {{}} Post_Short_Link_PendingInputs */
+/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
@@ -117,6 +166,118 @@
 /** @typedef {{}} Video_Sound_OnInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approve`)
+};
+
+export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This post changed after it was approved: request approval again.`)
+};
+
+export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Changes requested`)
+};
+
+export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This request was already decided. The latest state is shown.`)
+};
+
+export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't decide approvals in this workspace.`)
+};
+
+export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approval`);
+	return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approvals`)
+};
+
+export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Reject`)
+};
+
+export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Request approval again`)
+};
+
+export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ask for changes`)
+};
+
+export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Requested by an API key on ${i?.when}`)
+};
+
+export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Requested by another member on ${i?.when}`)
+};
+
+export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Requested by you on ${i?.when}`)
+};
+
+export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't decide your own approval request.`)
+};
+
+export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approved`)
+};
+
+export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Waiting for approval`)
+};
+
+export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Rejected`)
+};
+
+export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoked`)
+};
+
+export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No longer valid`)
+};
+
+export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Withdrawn`)
+};
+
+export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approval`)
+};
+
+export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minute`);
+	return /** @type {LocalizedString} */ (`± ${i?.count} minutes`)
+};
+
+export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The content changed after the request.`)
+};
+
+export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The channels changed after the request.`)
+};
+
+export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The approval rules changed.`)
+};
+
+export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The post was deleted.`)
+};
+
+export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The time changed after the request.`)
+};
+
+export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Withdraw`)
+};
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your note is added to the comments under this post. People with a review link to the post can read it too.`)
@@ -256,6 +417,82 @@ export const content_empty = /** @type {(inputs: Content_EmptyInputs) => Localiz
 
 export const content_label = /** @type {(inputs: Content_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`What goes out on ${i?.channel}`)
+};
+
+export const cover_result_not_set = /** @type {(inputs: Cover_Result_Not_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The cover isn't set.`)
+};
+
+export const cover_result_over = /** @type {(inputs: Cover_Result_OverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The time for setting the cover is over. The result isn't recorded yet.`)
+};
+
+export const cover_result_set = /** @type {(inputs: Cover_Result_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The cover is set.`)
+};
+
+export const cover_result_stop = /** @type {(inputs: Cover_Result_StopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stop setting the cover`)
+};
+
+export const cover_result_stop_body = /** @type {(inputs: Cover_Result_Stop_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Do this when you have set a picture on the network yourself, so that Kronaut doesn't replace it. The video stays live. You can't start it again.`)
+};
+
+export const cover_result_stop_keep = /** @type {(inputs: Cover_Result_Stop_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep trying`)
+};
+
+export const cover_result_stop_title = /** @type {(inputs: Cover_Result_Stop_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stop setting the cover?`)
+};
+
+export const cover_result_stopped = /** @type {(inputs: Cover_Result_StoppedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut no longer sets the cover.`)
+};
+
+export const cover_result_stopped_unclear = /** @type {(inputs: Cover_Result_Stopped_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut no longer sets the cover. One answer was unclear, so it may be set already.`)
+};
+
+export const cover_result_stopping = /** @type {(inputs: Cover_Result_StoppingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut stops after the try that is under way.`)
+};
+
+export const cover_result_title = /** @type {(inputs: Cover_Result_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cover`)
+};
+
+export const cover_result_unclear = /** @type {(inputs: Cover_Result_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The cover may be missing. Please look at the video.`)
+};
+
+export const cover_result_waiting = /** @type {(inputs: Cover_Result_WaitingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut sets the cover once the video is ready. It tries until ${i?.when}.`)
+};
+
+export const cover_result_waits_app = /** @type {(inputs: Cover_Result_Waits_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the network app isn't working. An administrator can check it.`)
+};
+
+export const cover_result_waits_channel = /** @type {(inputs: Cover_Result_Waits_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the channel needs to be connected again.`)
+};
+
+export const cover_result_waits_network = /** @type {(inputs: Cover_Result_Waits_NetworkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the network couldn't take the picture.`)
+};
+
+export const cover_result_waits_processing = /** @type {(inputs: Cover_Result_Waits_ProcessingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the network is still processing the video.`)
+};
+
+export const cover_result_waits_quota = /** @type {(inputs: Cover_Result_Waits_QuotaInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the network's limit was used up.`)
+};
+
+export const cover_result_waits_unclear = /** @type {(inputs: Cover_Result_Waits_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last try: the answer was unclear, so Kronaut sends the same picture again.`)
 };
 
 export const decided_approve = /** @type {(inputs: Decided_ApproveInputs) => LocalizedString} */ (i) => {
@@ -493,6 +730,26 @@ export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs
 
 export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Not scheduled`)
+};
+
+export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
+	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused the API key.`);
+	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused this link.`);
+	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Not shortened: the shortener got too many requests.`);
+	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Not shortened: the shortener couldn't be reached.`);
+	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Not shortened: the shortener took too long to answer.`);
+	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Not shortened: the shortener's address isn't allowed.`);
+	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Not shortened: the shortener already has a different link under this ID.`);
+	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Not shortened: the shortener's answer couldn't be read.`);
+	return /** @type {LocalizedString} */ (`Not shortened.`)
+};
+
+export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Will be shortened when published`)
+};
+
+export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Short links`)
 };
 
 export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {

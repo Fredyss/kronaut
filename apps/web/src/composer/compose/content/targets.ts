@@ -32,8 +32,8 @@ export function limitTargets(state: ContentsState): LimitTarget[] {
   });
 }
 
-function useOf(state: ContentsState, { channel, media }: LimitTarget) {
-  return videoCoverUse(postTypeFor(channel, media), state.byHand(channel));
+function useOf(state: ContentsState, { channel, media, video }: LimitTarget) {
+  return videoCoverUse(postTypeFor(channel, media), state.byHand(channel), video ?? undefined);
 }
 
 export function coverChannels(state: ContentsState, targets: readonly LimitTarget[]) {

@@ -77,7 +77,7 @@ export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     bindLiveOptions(deps),
     bindSignature(),
     bindShortenLinks(),
-    bindBrand(),
+    bindBrand(deps.onBrandMoved),
     ...selectionRoutes(deps),
     ...workspaceAppRoutes(deps),
     ...botTokenRoutes(deps),

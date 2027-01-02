@@ -42,6 +42,8 @@
   ],
   "compose_ai_generated_label": "Image {position} is AI-generated",
   "compose_ai_generated_hint": "Instagram marks it as made with AI. The other networks have no such label.",
+  "compose_cover_ai_hint": "Instagram and YouTube mark the post as made with AI when they use this cover.",
+  "compose_video_ai_hint": "Instagram, Facebook, TikTok and YouTube mark it as made with AI. The other networks have no such label.",
   "compose_image_move_up": "Move image {position} earlier",
   "compose_image_move_down": "Move image {position} later",
   "compose_video_hint": "Or one MP4, QuickTime or WebM video up to {max}.",

@@ -5,16 +5,13 @@ import { faultOf } from '../../base/broker/provider-fault.ts';
 import { withoutSecrets } from '../../base/broker/secrets.ts';
 import { canRefresh } from '../../base/providers/expiry.ts';
 import { inWorkspace } from '../../broker-steps/network/deps.ts';
-import { flagAccount, flagApp } from '../../broker-steps/refresh/incidents.ts';
-import { refreshCredential } from '../../broker-steps/refresh/refresh.ts';
 import { makeLinks } from '../../broker-steps/shorten/make-links.ts';
 import { type BeginResult, type Begun, begin, type RunAnswer, type RunInput } from './begin.ts';
 import { type RunContext, runContext } from './context.ts';
 import type { PublishRunDeps } from './deps.ts';
 import { flagRefused, type Live, saveLive, saveRefusal } from './record.ts';
+import { renew } from './renew.ts';
 import { withTries } from './tries.ts';
-
-type RefreshAnswer = Extract<RunAnswer, { kind: 'failed' }>['refresh'];
 
 const SETTLED: RunAnswer = { kind: 'settled' };
 const LINKS_MS = 10_000;
@@ -73,33 +70,6 @@ async function saveOutcome(
   return SETTLED;
 }
 
-async function refresh(deps: PublishRunDeps, begun: Begun): Promise<RefreshAnswer> {
-  const { workspaceId } = begun.part;
-  const { id, version } = begun.call.fence;
-  const target = { workspaceId, credentialId: id, expectedVersion: version };
-  const outcome = await refreshCredential(deps, target, 'wait');
-  const { accountId, attemptId: correlationId, providerAppId } = begun;
-  if (outcome.kind === 'refreshed') return 'refreshed';
-  if (outcome.kind === 'app') {
-    const { code } = outcome;
-    await inWorkspace(deps, workspaceId, (trx) =>
-      flagApp(trx, { workspaceId, providerAppId, code, correlationId }),
-    );
-    return 'app';
-  }
-  if (outcome.kind !== 'rejected') return 'later';
-  await inWorkspace(deps, workspaceId, (trx) =>
-    flagAccount(trx, {
-      workspaceId,
-      socialAccountId: accountId,
-      fence: { id, version: outcome.fromVersion },
-      incident: outcome.lost ? 'refresh_token_lost' : 'auth_revoked',
-      correlationId,
-    }),
-  );
-  return outcome.lost ? 'lost' : 'rejected';
-}
-
 async function settleError(
   deps: PublishRunDeps,
   begun: Begun,
@@ -122,7 +92,7 @@ async function settleError(
     return { kind: 'settled', error: faultOf(error) };
   }
   if (error.kind === 'auth_expired' && !failure.afterRefresh && canRefresh(begun.content.entry)) {
-    return { kind: 'failed', error: faultOf(error), refresh: await refresh(deps, begun) };
+    return { kind: 'failed', error: faultOf(error), refresh: await renew(deps, flagTarget(begun)) };
   }
   await inWorkspace(deps, workspaceId, (trx) => flagRefused(trx, flagTarget(begun), error));
   return { kind: 'failed', error: faultOf(error) };
@@ -191,7 +161,7 @@ async function runPart(
   if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
   const early = tokenIsOver(deps, begun);
   if (early) {
-    const renewed = await refresh(deps, begun);
+    const renewed = await renew(deps, flagTarget(begun));
     if (renewed !== 'refreshed') {
       return { kind: 'failed', error: faultOf({ kind: 'auth_expired' }), refresh: renewed };
     }

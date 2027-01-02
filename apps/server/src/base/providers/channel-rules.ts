@@ -72,6 +72,12 @@ export const PostTypeRulesSchema = z.object({
             .describe(
               'The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.',
             ),
+          tall: z
+            .object({ maxDurationMs: z.number().int(), shows: z.array(RatioSchema) })
+            .nullable()
+            .describe(
+              "The same for a video that isn't wider than high and no longer than maxDurationMs; null when the network makes no difference.",
+            ),
         })
         .nullable()
         .describe(
@@ -108,8 +114,16 @@ function mediaRules(media: MediaLimits) {
 
 function coverRules(cover: CoverLimits | undefined) {
   if (cover === undefined) return null;
-  const { mimes, maxBytes, shows } = cover;
-  return { mimes: [...mimes], maxBytes, shows: shows.map((part) => ({ ...part })) };
+  const { mimes, maxBytes, shows, tall } = cover;
+  return {
+    mimes: [...mimes],
+    maxBytes,
+    shows: shows.map((part) => ({ ...part })),
+    tall:
+      tall === undefined
+        ? null
+        : { maxDurationMs: tall.maxDurationMs, shows: tall.shows.map((part) => ({ ...part })) },
+  };
 }
 
 interface CoverTarget {
@@ -118,13 +132,32 @@ interface CoverTarget {
   readonly capabilities: unknown;
 }
 
-export function coverUse(entry: ProviderEntry | undefined, target: CoverTarget): CoverUse {
+interface VideoShape {
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationMs: number | null;
+}
+
+const isTall = ({ width, height, durationMs }: VideoShape, longest: number): boolean =>
+  width !== null &&
+  height !== null &&
+  durationMs !== null &&
+  width <= height &&
+  durationMs <= longest;
+
+export function coverUse(
+  entry: ProviderEntry | undefined,
+  target: CoverTarget,
+): (video: VideoShape) => CoverUse {
   const postType =
     entry && accountPostType(entry.manifest, target.publishType, target.capabilities);
   const rules = coverRules(postType?.media.video?.cover);
-  const shows = rules?.shows ?? [];
-  if (target.deliveryMode === 'reminder') return { setBy: 'person', shows };
-  return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
+  const setBy = rules === null ? 'nobody' : 'kronaut';
+  const tall = rules?.tall ?? null;
+  return (video) => ({
+    setBy: target.deliveryMode === 'reminder' ? 'person' : setBy,
+    shows: tall !== null && isTall(video, tall.maxDurationMs) ? tall.shows : (rules?.shows ?? []),
+  });
 }
 
 function videoRules(video: VideoLimits | undefined) {

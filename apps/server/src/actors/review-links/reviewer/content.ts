@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
-import { type CoverUse, coverUse } from '../../../base/providers/channel-rules.ts';
+import { coverUse } from '../../../base/providers/channel-rules.ts';
 import { signedDoc } from '../../../records/frozen-content/snapshot.ts';
 import type { AssetPreviews } from '../../media/preview.ts';
 import { loadOpenRequests, type OpenRequest, ReviewRequestSchema } from './content-approval.ts';
@@ -125,7 +125,7 @@ interface Shown {
   readonly items: readonly ItemRow[];
   readonly media: ReadonlyMap<string, readonly StoredMedia[]>;
   readonly signature: unknown;
-  readonly cover: CoverUse;
+  readonly cover: ReturnType<typeof coverUse>;
 }
 
 // An approval binds the text with the channel's signature, so the reviewer reads it with the signature too.

@@ -9,6 +9,7 @@ import {
   youtubeCredentials,
 } from './oauth.ts';
 import { publishVideo, verifyUpload } from './publish.ts';
+import { setThumbnail } from './thumbnail.ts';
 
 export const youtubeRuntime: ProviderRuntime<YoutubeCredentials, YoutubeSettings> = {
   id: 'youtube',
@@ -28,6 +29,8 @@ export const youtubeRuntime: ProviderRuntime<YoutubeCredentials, YoutubeSettings
   publish: publishVideo,
 
   verify: verifyUpload,
+
+  setCover: setThumbnail,
 
   analytics: videoAnalytics,
 

@@ -4,8 +4,11 @@ import * as z from 'zod';
 import { bumpPost, destinationRef } from '../../access/post-access/locks.ts';
 import { ExpectedVersion } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
+import { setsCoverLater } from '../../records/video-covers/covers.ts';
+import { coverOfUnfoundVideo } from '../../records/video-covers/unfound.ts';
 import { transition } from '../../steps/publish/transition.ts';
 import { NO_ERROR } from '../../steps/publish/unfrozen.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
@@ -29,7 +32,7 @@ const markPublishedRoute = defineRoute({
   tags: ['destinations'],
 });
 
-export function markPublishedRoutes(): BoundRoute[] {
+export function markPublishedRoutes({ providers }: PostRouteDeps): BoundRoute[] {
   return [
     bindRoute(markPublishedRoute, async ({ params, body }, ctx) => {
       const post = await ctx.tenant(async (trx) => {
@@ -60,6 +63,12 @@ export function markPublishedRoutes(): BoundRoute[] {
           .where('destination_id', '=', row.id)
           .where('state', 'in', ['pending', 'sending', 'unconfirmed'])
           .execute();
+        const postType = providers
+          .get(row.provider)
+          ?.manifest.postTypes.find(({ id }) => id === row.publish_type);
+        if (postType !== undefined && setsCoverLater(postType)) {
+          await coverOfUnfoundVideo(trx, { workspaceId, destinationId: row.id });
+        }
         await auditResolution(trx, ctx, target, {
           action: 'destination.marked_published',
           row,

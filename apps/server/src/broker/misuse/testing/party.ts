@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { encodePublicId } from '@kronaut/core';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -13,7 +13,7 @@ import {
 import { claimDelivery } from '../../../identity/webhooks/delivery/claim.ts';
 import { MASTODON_HOST } from '../../channels/testing.ts';
 import { answersFor, botTokenOf, DUB_HOST, keepSecret, REEL_ID, UNANSWERED } from './network.ts';
-import { ask, instance, rows } from './rig.ts';
+import { ask, files, instance, rows } from './rig.ts';
 
 const CODE = 'CODE_one_time_authorization';
 const CONNECTED = ['mastodon', 'x_com', 'tiktok', 'facebook', 'telegram'] as const;
@@ -225,6 +225,36 @@ export async function reelInDoubt(who: Party): Promise<Post> {
      where destination_id = ${post.destinationId} and state = 'open' returning state`);
   if (part === undefined) throw new Error('the send has a result');
   return post;
+}
+
+async function storedPicture({ workspaceId }: Person) {
+  const bytes = randomBytes(16);
+  const sha256 = createHash('sha256').update(bytes).digest();
+  const key = randomBytes(32).toString('hex');
+  await files.store.put(key, bytes, sha256);
+  const [row] = await rows(sql<{ id: string }>`
+    insert into media_assets (workspace_id, kind, state, storage_key, sha256, mime, bytes)
+    values (${workspaceId}, 'image', 'ready', ${key}, ${sha256}, 'image/png', ${bytes.length})
+    returning id`);
+  const file = { assetId: row?.id ?? '', sha256: sha256.toString('hex'), mime: 'image/png' };
+  return { ...file, bytes: bytes.length, aiGenerated: false };
+}
+
+// The records of a live video whose cover is due. Its post went to another network, which the broker doesn't look at.
+export async function videoWithoutCover(who: Party): Promise<{ readonly destinationId: string }> {
+  const { accountId } = await connected(who, 'youtube');
+  const { destinationId } = await sentPost(who, who.channels.mastodon);
+  const media = JSON.stringify([{ cover: await storedPicture(who) }]);
+  await rows(sql`
+    update destination_sends
+       set social_account_id = ${accountId}, provider = 'youtube', publish_type = 'video',
+           media = ${media}::jsonb
+     where destination_id = ${destinationId}`);
+  await rows(sql`
+    insert into destination_covers (workspace_id, destination_id, send_id, sent_at, state)
+    select workspace_id, destination_id, send_id, opened_at, 'waiting'
+      from destination_sends where destination_id = ${destinationId}`);
+  return { destinationId };
 }
 
 export async function expireToken(credentialId: string): Promise<void> {

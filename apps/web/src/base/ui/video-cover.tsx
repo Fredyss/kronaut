@@ -14,12 +14,34 @@ export interface VideoCoverUse {
 }
 
 interface CoverRules {
-  readonly video: { readonly cover: { readonly shows: readonly Ratio[] } | null } | null;
+  readonly video: {
+    readonly cover: {
+      readonly shows: readonly Ratio[];
+      readonly tall: { readonly maxDurationMs: number; readonly shows: readonly Ratio[] } | null;
+    } | null;
+  } | null;
 }
 
-export function videoCoverUse(postType: CoverRules | undefined, byHand: boolean): VideoCoverUse {
+interface VideoShape {
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationMs: number | null;
+}
+
+function isTall({ width, height, durationMs }: VideoShape, longest: number): boolean {
+  if (width === null || height === null || durationMs === null) return false;
+  return width <= height && durationMs <= longest;
+}
+
+export function videoCoverUse(
+  postType: CoverRules | undefined,
+  byHand: boolean,
+  video: VideoShape | undefined,
+): VideoCoverUse {
   const rules = postType?.video?.cover ?? null;
-  const shows = rules?.shows ?? [];
+  const tall = rules?.tall ?? null;
+  const isShort = tall !== null && video !== undefined && isTall(video, tall.maxDurationMs);
+  const shows = isShort ? tall.shows : (rules?.shows ?? []);
   if (byHand) return { setBy: 'person', shows };
   if (postType === undefined) return { setBy: 'unknown', shows };
   return { setBy: rules === null ? 'nobody' : 'kronaut', shows };

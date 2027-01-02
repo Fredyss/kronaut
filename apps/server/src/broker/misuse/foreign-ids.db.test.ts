@@ -30,6 +30,7 @@ import {
   shortenerOf,
   signedRequest,
   storedShortener,
+  videoWithoutCover,
 } from './testing/party.ts';
 import {
   appSecretOf,
@@ -311,6 +312,17 @@ const FOREIGN: Cases = {
       },
       answer: { kind: 'settled' },
       ownAnswer: { kind: 'unclear', message: expect.any(String) },
+    },
+  ],
+  'publish.cover': [
+    {
+      what: 'a video of another workspace',
+      asks: async ({ me, other }) => {
+        const { destinationId } = await videoWithoutCover(other);
+        return byBoth(me, other, ({ workspaceId }) => ({ workspaceId, destinationId }));
+      },
+      answer: { kind: 'done' },
+      ownAnswer: { kind: 'done' },
     },
   ],
   'totp.start': 'names only the person it is for',

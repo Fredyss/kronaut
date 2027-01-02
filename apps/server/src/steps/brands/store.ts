@@ -3,7 +3,7 @@ import type { AccessScope } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditActor } from '../../access/audit/write.ts';
-import { clearChannelBrands } from '../../access/channels/brand.ts';
+import { clearChannelBrands, type OnBrandMoved } from '../../access/channels/brand.ts';
 import { accountInScope, brandInScope } from '../../access/post-access/reads.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
@@ -156,7 +156,11 @@ export async function createBrand(
 }
 
 // A disconnected channel keeps its brand, so a reconnect would bring it back under an archived brand.
-async function releaseChannels(trx: TenantDb, { workspaceId, brandId }: BrandRef): Promise<number> {
+async function releaseChannels(
+  trx: TenantDb,
+  { workspaceId, brandId }: BrandRef,
+  onMoved: OnBrandMoved,
+): Promise<number> {
   const channels = await trx
     .selectFrom('social_accounts')
     .select(['id', 'status'])
@@ -172,6 +176,7 @@ async function releaseChannels(trx: TenantDb, { workspaceId, brandId }: BrandRef
     trx,
     workspaceId,
     channels.map((channel) => channel.id),
+    onMoved,
   );
   return channels.length;
 }
@@ -192,14 +197,14 @@ export async function updateBrand(
   trx: TenantDb,
   ctx: RequestContext,
   ref: BrandRef,
-  body: BrandChange,
+  body: BrandChange & { readonly onMoved: OnBrandMoved },
 ) {
   const current = await lockBrand(trx, ref);
   const name = body.name === undefined ? current.name : brandName(body.name);
   const wasArchived = current.archived_at !== null;
   const archived = body.archived ?? wasArchived;
   if (name === current.name && archived === wasArchived) return await readBrand(trx, ref);
-  const released = archived && !wasArchived ? await releaseChannels(trx, ref) : 0;
+  const released = archived && !wasArchived ? await releaseChannels(trx, ref, body.onMoved) : 0;
   await uniquely(() =>
     trx
       .updateTable('brands')

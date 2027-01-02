@@ -9,44 +9,17 @@
 /** @typedef {{}} Analytics_TitleInputs */
 /** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
-/** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
-/** @typedef {{}} Approval_Changed_AfterInputs */
-/** @typedef {{}} Approval_Changes_RequestedInputs */
-/** @typedef {{}} Approval_Error_ClosedInputs */
 /** @typedef {{}} Approval_Error_WaitingInputs */
-/** @typedef {{}} Approval_Not_ApproverInputs */
 /** @typedef {{}} Approval_Note_LabelInputs */
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
-/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
 /** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
 /** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
-/** @typedef {{}} Approval_RejectInputs */
-/** @typedef {{}} Approval_Request_AgainInputs */
-/** @typedef {{}} Approval_Request_ChangesInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
 /** @typedef {{}} Approval_Schedule_ApprovedInputs */
-/** @typedef {{}} Approval_SelfInputs */
-/** @typedef {{}} Approval_State_ApprovedInputs */
-/** @typedef {{}} Approval_State_OpenInputs */
-/** @typedef {{}} Approval_State_RejectedInputs */
-/** @typedef {{}} Approval_State_RevokedInputs */
-/** @typedef {{}} Approval_State_VoidedInputs */
-/** @typedef {{}} Approval_State_WithdrawnInputs */
-/** @typedef {{}} Approval_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
-/** @typedef {{}} Approval_Void_ContentInputs */
-/** @typedef {{}} Approval_Void_DestinationsInputs */
-/** @typedef {{}} Approval_Void_PolicyInputs */
-/** @typedef {{}} Approval_Void_Post_DeletedInputs */
-/** @typedef {{}} Approval_Void_ScheduleInputs */
-/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
 /** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
@@ -281,10 +254,13 @@
 /** @typedef {{}} Notification_Approval_RequestedInputs */
 /** @typedef {{}} Notification_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Awaiting_ManualInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_Not_SetInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_UnclearInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_ExpiringInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_FailedInputs */
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
+/** @typedef {{}} Notification_Open_VideoInputs */
 /** @typedef {{}} Notification_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
@@ -333,9 +309,6 @@
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -370,6 +343,18 @@
 /** @typedef {{}} Reason_App_Credentials_InvalidInputs */
 /** @typedef {{}} Reason_Async_Give_UpInputs */
 /** @typedef {{}} Reason_Attempts_ExhaustedInputs */
+/** @typedef {{}} Reason_Cover_File_ChangedInputs */
+/** @typedef {{}} Reason_Cover_Not_AllowedInputs */
+/** @typedef {{}} Reason_Cover_Picture_RefusedInputs */
+/** @typedef {{}} Reason_Cover_RestoredInputs */
+/** @typedef {{}} Reason_Cover_Right_EndedInputs */
+/** @typedef {{}} Reason_Cover_Time_UpInputs */
+/** @typedef {{}} Reason_Cover_Tries_UsedInputs */
+/** @typedef {{}} Reason_Cover_Video_FailedInputs */
+/** @typedef {{}} Reason_Cover_Video_GoneInputs */
+/** @typedef {{}} Reason_Cover_Video_RejectedInputs */
+/** @typedef {{}} Reason_Cover_Video_UnknownInputs */
+/** @typedef {{}} Reason_Cover_Workspace_ClosedInputs */
 /** @typedef {{}} Reason_Entitlement_ExceededInputs */
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
@@ -549,32 +534,12 @@ export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Kronaut`)
 };
 
-export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approve`)
-};
-
 export const approval_bound = /** @type {(inputs: Approval_BoundInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`For ${i?.when} (${i?.tz})`)
 };
 
-export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This post changed after it was approved: request approval again.`)
-};
-
-export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Changes requested`)
-};
-
-export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This request was already decided. The latest state is shown.`)
-};
-
 export const approval_error_waiting = /** @type {(inputs: Approval_Error_WaitingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post is already waiting for approval.`)
-};
-
-export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can't decide approvals in this workspace.`)
 };
 
 export const approval_note_label = /** @type {(inputs: Approval_Note_LabelInputs) => LocalizedString} */ () => {
@@ -583,12 +548,6 @@ export const approval_note_label = /** @type {(inputs: Approval_Note_LabelInputs
 
 export const approval_outside_schedule = /** @type {(inputs: Approval_Outside_ScheduleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That time is outside the approved window. Pick an approved time or request approval again.`)
-};
-
-export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approval`);
-	return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approvals`)
 };
 
 export const approval_reauth_body = /** @type {(inputs: Approval_Reauth_BodyInputs) => LocalizedString} */ () => {
@@ -615,94 +574,8 @@ export const approval_reauth_title = /** @type {(inputs: Approval_Reauth_TitleIn
 	return /** @type {LocalizedString} */ (`Confirm your password`)
 };
 
-export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Reject`)
-};
-
-export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Request approval again`)
-};
-
-export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ask for changes`)
-};
-
-export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by an API key on ${i?.when}`)
-};
-
-export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by another member on ${i?.when}`)
-};
-
-export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by you on ${i?.when}`)
-};
-
 export const approval_schedule_approved = /** @type {(inputs: Approval_Schedule_ApprovedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Schedule as approved`)
-};
-
-export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can't decide your own approval request.`)
-};
-
-export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approved`)
-};
-
-export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Waiting for approval`)
-};
-
-export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Rejected`)
-};
-
-export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Revoked`)
-};
-
-export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No longer valid`)
-};
-
-export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Withdrawn`)
-};
-
-export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approval`)
-};
-
-export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minute`);
-	return /** @type {LocalizedString} */ (`± ${i?.count} minutes`)
-};
-
-export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The content changed after the request.`)
-};
-
-export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The channels changed after the request.`)
-};
-
-export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The approval rules changed.`)
-};
-
-export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The post was deleted.`)
-};
-
-export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The time changed after the request.`)
-};
-
-export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Withdraw`)
 };
 
 export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {
@@ -1056,7 +929,7 @@ export const cover_part = /** @type {(inputs: Cover_PartInputs) => LocalizedStri
 };
 
 export const cover_parts = /** @type {(inputs: Cover_PartsInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`What ${i?.network} shows of it:`)
+	return /** @type {LocalizedString} */ (`How ${i?.network} cuts a cover:`)
 };
 
 export const cover_title = /** @type {(inputs: Cover_TitleInputs) => LocalizedString} */ () => {
@@ -1653,6 +1526,14 @@ export const notification_awaiting_manual = /** @type {(inputs: Notification_Awa
 	return /** @type {LocalizedString} */ (`Ready for you to post on ${i?.account}`)
 };
 
+export const notification_cover_not_set = /** @type {(inputs: Notification_Cover_Not_SetInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The cover of the video on ${i?.account} isn't set`)
+};
+
+export const notification_cover_unclear = /** @type {(inputs: Notification_Cover_UnclearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Please check the cover of the video on ${i?.account}`)
+};
+
 export const notification_expiring = /** @type {(inputs: Notification_ExpiringInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.account} needs reconnecting soon`)
 };
@@ -1667,6 +1548,10 @@ export const notification_generic = /** @type {(inputs: Notification_GenericInpu
 
 export const notification_needs_reauth = /** @type {(inputs: Notification_Needs_ReauthInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.account} needs reconnecting`)
+};
+
+export const notification_open_video = /** @type {(inputs: Notification_Open_VideoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open the video`)
 };
 
 export const notification_rejected = /** @type {(inputs: Notification_RejectedInputs) => LocalizedString} */ () => {
@@ -1871,26 +1756,6 @@ export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) =>
 	return /** @type {LocalizedString} */ (`Due ${i?.when}`)
 };
 
-export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
-	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused the API key.`);
-	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused this link.`);
-	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Not shortened: the shortener got too many requests.`);
-	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Not shortened: the shortener couldn't be reached.`);
-	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Not shortened: the shortener took too long to answer.`);
-	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Not shortened: the shortener's address isn't allowed.`);
-	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Not shortened: the shortener already has a different link under this ID.`);
-	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Not shortened: the shortener's answer couldn't be read.`);
-	return /** @type {LocalizedString} */ (`Not shortened.`)
-};
-
-export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Will be shortened when published`)
-};
-
-export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Short links`)
-};
-
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Canceled`)
 };
@@ -2025,6 +1890,54 @@ export const reason_async_give_up = /** @type {(inputs: Reason_Async_Give_UpInpu
 
 export const reason_attempts_exhausted = /** @type {(inputs: Reason_Attempts_ExhaustedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`It failed after several tries.`)
+};
+
+export const reason_cover_file_changed = /** @type {(inputs: Reason_Cover_File_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file of the cover is missing or damaged.`)
+};
+
+export const reason_cover_not_allowed = /** @type {(inputs: Reason_Cover_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number.`)
+};
+
+export const reason_cover_picture_refused = /** @type {(inputs: Reason_Cover_Picture_RefusedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network doesn't accept this picture.`)
+};
+
+export const reason_cover_restored = /** @type {(inputs: Reason_Cover_RestoredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut was restored from a backup, and the backup doesn't know what became of the cover.`)
+};
+
+export const reason_cover_right_ended = /** @type {(inputs: Reason_Cover_Right_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The permission or the approval for this post ended before the cover was set.`)
+};
+
+export const reason_cover_time_up = /** @type {(inputs: Reason_Cover_Time_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut tried to set the cover for 24 hours and stopped.`)
+};
+
+export const reason_cover_tries_used = /** @type {(inputs: Reason_Cover_Tries_UsedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut tried to set the cover 10 times and stopped.`)
+};
+
+export const reason_cover_video_failed = /** @type {(inputs: Reason_Cover_Video_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network couldn't process the video, so nobody can watch it.`)
+};
+
+export const reason_cover_video_gone = /** @type {(inputs: Reason_Cover_Video_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video is no longer on the network.`)
+};
+
+export const reason_cover_video_rejected = /** @type {(inputs: Reason_Cover_Video_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network rejected the video, so nobody can watch it.`)
+};
+
+export const reason_cover_video_unknown = /** @type {(inputs: Reason_Cover_Video_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut never found the video, so it couldn't set the cover.`)
+};
+
+export const reason_cover_workspace_closed = /** @type {(inputs: Reason_Cover_Workspace_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The workspace was closed before the cover was set.`)
 };
 
 export const reason_entitlement_exceeded = /** @type {(inputs: Reason_Entitlement_ExceededInputs) => LocalizedString} */ () => {

@@ -168,5 +168,92 @@
   ],
   "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.",
   "evergreen_copies": "Posledné kópie",
-  "evergreen_copy": "{channel}, {when}"
+  "evergreen_copy": "{channel}, {when}",
+  "cover_result_title": "Titulný obrázok",
+  "cover_result_waiting": "Kronaut nastaví titulný obrázok, keď bude video pripravené. Skúša to do {when}.",
+  "cover_result_over": "Čas na nastavenie titulného obrázka uplynul. Výsledok ešte nie je zapísaný.",
+  "cover_result_stopping": "Kronaut skončí po pokuse, ktorý práve prebieha.",
+  "cover_result_set": "Titulný obrázok je nastavený.",
+  "cover_result_not_set": "Titulný obrázok nie je nastavený.",
+  "cover_result_unclear": "Titulný obrázok možno chýba. Pozrite sa na video.",
+  "cover_result_stopped": "Kronaut už titulný obrázok nenastavuje.",
+  "cover_result_stopped_unclear": "Kronaut už titulný obrázok nenastavuje. Jedna odpoveď bola nejasná, takže už môže byť nastavený.",
+  "cover_result_waits_processing": "Posledný pokus: sieť video ešte spracúva.",
+  "cover_result_waits_network": "Posledný pokus: sieť obrázok neprevzala.",
+  "cover_result_waits_quota": "Posledný pokus: limit siete je vyčerpaný.",
+  "cover_result_waits_unclear": "Posledný pokus: odpoveď bola nejasná, preto Kronaut pošle ten istý obrázok znova.",
+  "cover_result_waits_channel": "Posledný pokus: kanál treba znova pripojiť.",
+  "cover_result_waits_app": "Posledný pokus: aplikácia siete nefunguje. Môže ju skontrolovať správca.",
+  "cover_result_stop": "Prestať nastavovať titulný obrázok",
+  "cover_result_stop_title": "Prestať nastavovať titulný obrázok?",
+  "cover_result_stop_body": "Urobte to, keď ste obrázok v sieti nastavili sami, aby ho Kronaut neprepísal. Video zostane zverejnené. Znova sa to spustiť nedá.",
+  "cover_result_stop_keep": "Skúšať ďalej",
+  "post_short_links_title": "Skrátené odkazy",
+  "post_short_link_pending": "Skráti sa pri uverejnení",
+  "post_short_link_failed": [
+    {
+      "declarations": ["input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=unauthorized": "Odkaz sa neskrátil: skracovač odmietol kľúč API.",
+        "kind=refused": "Odkaz sa neskrátil: skracovač ho odmietol.",
+        "kind=rate_limited": "Odkaz sa neskrátil: skracovač dostal priveľa požiadaviek.",
+        "kind=unavailable": "Odkaz sa neskrátil: skracovač nebol dostupný.",
+        "kind=timed_out": "Odkaz sa neskrátil: skracovač neodpovedal včas.",
+        "kind=url_blocked": "Odkaz sa neskrátil: adresa skracovača nie je povolená.",
+        "kind=conflict": "Odkaz sa neskrátil: skracovač už má pod týmto označením iný odkaz.",
+        "kind=invalid_response": "Odkaz sa neskrátil: odpovedi skracovača sa nedalo porozumieť.",
+        "kind=*": "Odkaz sa neskrátil."
+      }
+    }
+  ],
+  "approval_title": "Schválenie",
+  "approval_state_open": "Čaká na schválenie",
+  "approval_state_approved": "Schválené",
+  "approval_state_rejected": "Zamietnuté",
+  "approval_state_voided": "Už neplatí",
+  "approval_state_withdrawn": "Stiahnuté",
+  "approval_state_revoked": "Odvolané",
+  "approval_void_content": "Obsah sa po žiadosti zmenil.",
+  "approval_void_destinations": "Kanály sa po žiadosti zmenili.",
+  "approval_void_schedule": "Čas sa po žiadosti zmenil.",
+  "approval_void_policy": "Pravidlá schvaľovania sa zmenili.",
+  "approval_requested_by_you": "Žiadosť od vás, {when}",
+  "approval_requested_by_member": "Žiadosť od iného člena, {when}",
+  "approval_requested_by_key": "Žiadosť od API kľúča, {when}",
+  "approval_tolerance": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "± {count} minúta",
+        "countPlural=few": "± {count} minúty",
+        "countPlural=many": "± {count} minúty",
+        "countPlural=*": "± {count} minút"
+      }
+    }
+  ],
+  "approval_progress": [
+    {
+      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{approved} z {count} potrebného schválenia",
+        "countPlural=few": "{approved} z {count} potrebných schválení",
+        "countPlural=many": "{approved} z {count} potrebného schválenia",
+        "countPlural=*": "{approved} z {count} potrebných schválení"
+      }
+    }
+  ],
+  "approval_changes_requested": "Vyžiadané úpravy",
+  "approval_approve": "Schváliť",
+  "approval_reject": "Zamietnuť",
+  "approval_request_changes": "Vyžiadať úpravy",
+  "approval_withdraw": "Stiahnuť žiadosť",
+  "approval_request_again": "Znova požiadať o schválenie",
+  "approval_changed_after": "Príspevok sa po schválení zmenil: požiadajte o schválenie znova.",
+  "approval_not_approver": "V tomto pracovnom priestore nemôžete rozhodovať o schváleniach.",
+  "approval_self": "O vlastnej žiadosti nemôžete rozhodnúť.",
+  "approval_error_closed": "O žiadosti už bolo rozhodnuté. Zobrazuje sa aktuálny stav.",
+  "approval_void_post_deleted": "Príspevok bol odstránený."
 }

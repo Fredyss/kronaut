@@ -30,14 +30,15 @@ interface MainCoverProps {
 }
 
 function MainCover({ workspaceId, version, assets }: MainCoverProps) {
-  const cover = version.items[0]?.media.find((media) => media.cover)?.cover;
-  if (!cover) return null;
-  const asset = assets.get(cover.mediaId);
+  const video = version.items[0]?.media.find((media) => media.cover);
+  if (!video?.cover) return null;
+  const asset = assets.get(video.cover.mediaId);
   const url = asset?.previewUrl ?? null;
   const network = version.provider === null ? null : providerUi(version.provider).name();
+  const use = version.coverUse(assets.get(video.mediaId));
   return (
     <div className="flex flex-col items-start gap-2">
-      <VideoCover picture={{ kind: 'image', url }} use={version.cover} network={network} />
+      <VideoCover picture={{ kind: 'image', url }} use={use} network={network} />
       {asset === undefined ? null : (
         <DownloadButton
           workspaceId={workspaceId}

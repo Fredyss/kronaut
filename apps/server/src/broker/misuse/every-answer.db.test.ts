@@ -22,6 +22,7 @@ import {
   shortenerOf,
   signedRequest,
   storedShortener,
+  videoWithoutCover,
 } from './testing/party.ts';
 import {
   answers,
@@ -187,6 +188,11 @@ const STEPS: Steps = {
       return { workspaceId };
     },
     answer: { read: 1 },
+  },
+  'publish.cover': {
+    sends: true,
+    input: async (me) => ({ workspaceId: me.workspaceId, ...(await videoWithoutCover(me)) }),
+    answer: { kind: 'done' },
   },
   'analytics.post': {
     sends: true,

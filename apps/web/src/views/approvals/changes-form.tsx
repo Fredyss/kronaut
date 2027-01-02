@@ -63,7 +63,7 @@ export function ChangesForm({ busy, saveNote, onSend, onClose }: ChangesFormProp
           {m.inbox_confirm_back()}
         </Button>
         <Button type="submit" disabled={pending}>
-          {m.approval_request_changes()}
+          {postText.approval_request_changes()}
         </Button>
       </div>
     </form>

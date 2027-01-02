@@ -14,16 +14,16 @@ const DOT: Partial<Record<ApprovalRequest['state'], string>> = {
 type Decision = ApprovalRequest['decisions'][number]['decision'];
 
 function decisionLabel(decision: Decision): string {
-  if (decision === 'approve') return m.approval_state_approved();
-  if (decision === 'reject') return m.approval_state_rejected();
-  return m.approval_changes_requested();
+  if (decision === 'approve') return postText.approval_state_approved();
+  if (decision === 'reject') return postText.approval_state_rejected();
+  return postText.approval_changes_requested();
 }
 
 function requesterLine(request: ApprovalRequest, meId: string, when: string): string {
-  if (request.requestedBy.kind === 'grant') return m.approval_requested_by_key({ when });
+  if (request.requestedBy.kind === 'grant') return postText.approval_requested_by_key({ when });
   return request.requestedBy.id === meId
-    ? m.approval_requested_by_you({ when })
-    : m.approval_requested_by_member({ when });
+    ? postText.approval_requested_by_you({ when })
+    : postText.approval_requested_by_member({ when });
 }
 
 // A request can cover some of the channels only, so the post's own state doesn't tell whether these went on.
@@ -47,7 +47,7 @@ function BoundLine({ request }: { readonly request: ApprovalRequest }) {
   return (
     <p className="text-sm">
       {m.approval_bound({ when: wall(slot.local), tz: slot.tz })}
-      {slot.tolerance === 0 ? null : ` ${m.approval_tolerance({ count: slot.tolerance })}`}
+      {slot.tolerance === 0 ? null : ` ${postText.approval_tolerance({ count: slot.tolerance })}`}
     </p>
   );
 }
@@ -83,7 +83,7 @@ function StateLine({ request }: { readonly request: ApprovalRequest }) {
         <span>{stateLabel(request.state)}</span>
       </span>
       <span className="text-muted-foreground">
-        {m.approval_progress({ approved, count: request.requiredApprovals })}
+        {postText.approval_progress({ approved, count: request.requiredApprovals })}
       </span>
     </div>
   );

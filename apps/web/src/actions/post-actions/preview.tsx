@@ -24,18 +24,24 @@ function mainItem(post: Post, variant: number | null): Item | undefined {
 interface Thumb {
   readonly url: string | null;
   readonly video: boolean;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationMs: number | null;
 }
 
 function useThumbs(workspaceId: string, post: Post): ReadonlyMap<string, Thumb> {
   const client = useApiClient();
   const assets = useQuery(postMediaQuery(client, workspaceId, post)).data ?? [];
   return new Map(
-    assets.map((asset) => [asset.id, { url: asset.previewUrl, video: asset.kind === 'video' }]),
+    assets.map(({ id, previewUrl, kind, width, height, durationMs }) => [
+      id,
+      { url: previewUrl, video: kind === 'video', width, height, durationMs },
+    ]),
   );
 }
 
 function coverOf(
-  { cover }: Item['media'][number],
+  { mediaId, cover }: Item['media'][number],
   destination: Post['destinations'][number],
   channel: Channel,
   thumbs: ReadonlyMap<string, Thumb>,
@@ -44,7 +50,7 @@ function coverOf(
   const postType = channel.postTypes.find(({ id }) => id === destination.publishType);
   return {
     picture: { kind: 'image', url: thumbs.get(cover.mediaId)?.url ?? null },
-    use: videoCoverUse(postType, destination.deliveryMode === 'reminder'),
+    use: videoCoverUse(postType, destination.deliveryMode === 'reminder', thumbs.get(mediaId)),
   };
 }
 

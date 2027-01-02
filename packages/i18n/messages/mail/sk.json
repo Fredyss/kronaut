@@ -1,6 +1,8 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "email_post": "Príspevok: {excerpt}",
+  "email_video": "Pozrite sa na video. Ak titulný obrázok chýba, môžete ho tam nastaviť ručne: {url}",
+  "email_video_only": "Otvoriť video: {url}",
   "email_open": "Otvoriť v Kronaute: {url}",
   "email_footer": "Tento e-mail vám posielame, lebo patríte do pracovného priestoru {workspace} v Kronaute.",
   "email_manage": "Vyberte si, ktoré e-maily chcete dostávať: {url}",

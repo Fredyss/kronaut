@@ -50,6 +50,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'destinations.mark_published': 'destination.marked_published',
     'destinations.send_again': 'destination.resent',
   },
+  'actors/destinations/live-cover.db.test.ts': {
+    'destinations.stop_cover': 'destination.cover_stopped',
+  },
   'actors/destinations/return-to-draft.db.test.ts': {
     'destinations.return_to_draft': 'destination.returned_to_draft',
   },

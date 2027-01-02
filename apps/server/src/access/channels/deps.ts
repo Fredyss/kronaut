@@ -3,6 +3,7 @@ import type { Temporal } from 'temporal-polyfill';
 import type { BrokerClient } from '../../base/broker/client.ts';
 import type { HttpKeys } from '../../base/http/pipeline/kernel.ts';
 import type { ProviderEntry, ProviderRegistry } from '../../base/providers/providers.ts';
+import type { OnBrandMoved } from './brand.ts';
 
 export interface ChannelRouteDeps {
   readonly db: Database;
@@ -10,6 +11,7 @@ export interface ChannelRouteDeps {
   readonly broker: BrokerClient;
   readonly providers: ProviderRegistry;
   readonly publicBaseUrl: string;
+  readonly onBrandMoved: OnBrandMoved;
   clock(): Temporal.Instant;
 }
 

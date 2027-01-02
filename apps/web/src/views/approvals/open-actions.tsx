@@ -3,7 +3,6 @@ import { Button } from '@kronaut/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { m } from '../../base/locale/i18n.ts';
 import { ConsentPanels } from '../../base/providers/tiktok/consent-panels.tsx';
 import { m as postText } from '../../i18n/post.ts';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
@@ -71,7 +70,7 @@ function DecisionButtons({ busy, back, approvable, onPick }: ButtonsProps) {
         disabled={busy}
         onClick={() => onPick('reject')}
       >
-        {m.approval_reject()}
+        {postText.approval_reject()}
       </Button>
       <Button
         type="button"
@@ -81,7 +80,7 @@ function DecisionButtons({ busy, back, approvable, onPick }: ButtonsProps) {
         autoFocus={back}
         onClick={() => onPick('request_changes')}
       >
-        {m.approval_request_changes()}
+        {postText.approval_request_changes()}
       </Button>
       <Button
         type="button"
@@ -89,7 +88,7 @@ function DecisionButtons({ busy, back, approvable, onPick }: ButtonsProps) {
         disabled={busy || !approvable}
         onClick={() => onPick('approve')}
       >
-        {m.approval_approve()}
+        {postText.approval_approve()}
       </Button>
     </div>
   );
@@ -170,7 +169,7 @@ export function WithdrawAction({
     <div className="flex flex-col gap-2">
       <div>
         <Button size="sm" variant="outline" disabled={action.isPending} onClick={withdraw}>
-          {m.approval_withdraw()}
+          {postText.approval_withdraw()}
         </Button>
       </div>
       <ErrorLine error={action.error} />

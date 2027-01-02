@@ -32,6 +32,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Copy_BehindInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{}} Compose_Cover_AiInputs */
+/** @typedef {{}} Compose_Cover_Ai_HintInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
@@ -151,6 +152,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
 /** @typedef {{}} Compose_Video_AgainInputs */
+/** @typedef {{}} Compose_Video_Ai_HintInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
@@ -659,6 +661,21 @@ export const compose_cover_ai = /** @type {((inputs?: Compose_Cover_AiInputs, op
 	if (locale === "sk") return __sk.compose_cover_ai(inputs)
 	if (locale === "cs") return __cs.compose_cover_ai(inputs)
 	return __en.compose_cover_ai(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Instagram and YouTube mark the post as made with AI when they use this cover." |
+*
+* @param {Compose_Cover_Ai_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_cover_ai_hint = /** @type {((inputs?: Compose_Cover_Ai_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Cover_Ai_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_cover_ai_hint(inputs)
+	if (locale === "cs") return __cs.compose_cover_ai_hint(inputs)
+	return __en.compose_cover_ai_hint(inputs)
 });
 /**
 * | output |
@@ -2446,6 +2463,21 @@ export const compose_video_again = /** @type {((inputs?: Compose_Video_AgainInpu
 	if (locale === "sk") return __sk.compose_video_again(inputs)
 	if (locale === "cs") return __cs.compose_video_again(inputs)
 	return __en.compose_video_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Instagram, Facebook, TikTok and YouTube mark it as made with AI. The other networks have no such label." |
+*
+* @param {Compose_Video_Ai_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_ai_hint = /** @type {((inputs?: Compose_Video_Ai_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Ai_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_ai_hint(inputs)
+	if (locale === "cs") return __cs.compose_video_ai_hint(inputs)
+	return __en.compose_video_ai_hint(inputs)
 });
 /**
 * | output |

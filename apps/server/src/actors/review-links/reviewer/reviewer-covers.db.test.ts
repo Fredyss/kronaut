@@ -38,6 +38,7 @@ it('shows the reviewer the cover on every channel and says who sets it there', a
   const instagram = await insertAccount('Instagram', workspaceId, 'instagram');
   const byHand = await insertAccount('By hand', workspaceId, 'instagram');
   const threads = await insertAccount('Threads', workspaceId, 'threads');
+  const youtube = await insertAccount('YouTube', workspaceId, 'youtube');
   const clip = await insertFile({ kind: 'video', mime: 'video/mp4' });
   const picture = await image();
   const post = await create(maker.auth, {
@@ -46,6 +47,7 @@ it('shows the reviewer the cover on every channel and says who sets it there', a
       { accountId: instagram, publishType: 'reel' },
       { accountId: byHand, publishType: 'reel', deliveryMode: 'reminder' },
       { accountId: threads, publishType: 'video' },
+      { accountId: youtube, publishType: 'video' },
     ],
   });
   const link = await makeLink(maker.auth, [post.id]);
@@ -64,6 +66,7 @@ it('shows the reviewer the cover on every channel and says who sets it there', a
   expect(covers).toEqual({
     Instagram: { ...cover, use: { setBy: 'kronaut', shows: SHOWN } },
     'By hand': { ...cover, use: { setBy: 'person', shows: SHOWN } },
+    YouTube: { ...cover, use: { setBy: 'kronaut', shows: [{ width: 9, height: 16 }] } },
     Threads: { ...cover, use: { setBy: 'nobody', shows: [] } },
   });
 });

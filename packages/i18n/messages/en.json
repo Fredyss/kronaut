@@ -329,6 +329,18 @@
   "reason_refresh_token_lost": "The channel's sign-in was lost. Reconnect it.",
   "reason_restore_quarantine": "Held back after a restore. Check it before sending.",
   "reason_account_out_of_scope": "You no longer have access to this channel.",
+  "reason_cover_time_up": "Kronaut tried to set the cover for 24 hours and stopped.",
+  "reason_cover_tries_used": "Kronaut tried to set the cover 10 times and stopped.",
+  "reason_cover_not_allowed": "The network didn't allow this cover. On YouTube, the usual reason is that the channel has no verified phone number.",
+  "reason_cover_picture_refused": "The network doesn't accept this picture.",
+  "reason_cover_video_failed": "The network couldn't process the video, so nobody can watch it.",
+  "reason_cover_video_rejected": "The network rejected the video, so nobody can watch it.",
+  "reason_cover_video_gone": "The video is no longer on the network.",
+  "reason_cover_file_changed": "The file of the cover is missing or damaged.",
+  "reason_cover_video_unknown": "Kronaut never found the video, so it couldn't set the cover.",
+  "reason_cover_workspace_closed": "The workspace was closed before the cover was set.",
+  "reason_cover_right_ended": "The permission or the approval for this post ended before the cover was set.",
+  "reason_cover_restored": "Kronaut was restored from a backup, and the backup doesn't know what became of the cover.",
   "reason_generic": "It needs your attention.",
   "notifications_title": "Notifications",
   "notifications_button": [
@@ -350,6 +362,9 @@
   "notification_unconfirmed": "Not sure it was posted to {account}",
   "notification_rest_stopped": "The post on {account} is live, but its remaining replies or comment were stopped",
   "notification_awaiting_manual": "Ready for you to post on {account}",
+  "notification_cover_not_set": "The cover of the video on {account} isn't set",
+  "notification_cover_unclear": "Please check the cover of the video on {account}",
+  "notification_open_video": "Open the video",
   "notification_needs_reauth": "{account} needs reconnecting",
   "notification_expiring": "{account} needs reconnecting soon",
   "notification_approval_requested": "A post is waiting for your approval",
@@ -364,53 +379,9 @@
   "notification_review_rejected": "A reviewer rejected a post for {account}",
   "notification_review_changes_requested": "A reviewer asked for changes to a post for {account}",
   "notification_generic": "Something needs your attention",
-  "approval_title": "Approval",
-  "approval_state_open": "Waiting for approval",
-  "approval_state_approved": "Approved",
-  "approval_state_rejected": "Rejected",
-  "approval_state_voided": "No longer valid",
-  "approval_state_withdrawn": "Withdrawn",
-  "approval_state_revoked": "Revoked",
-  "approval_void_content": "The content changed after the request.",
-  "approval_void_destinations": "The channels changed after the request.",
-  "approval_void_schedule": "The time changed after the request.",
-  "approval_void_policy": "The approval rules changed.",
-  "approval_requested_by_you": "Requested by you on {when}",
-  "approval_requested_by_member": "Requested by another member on {when}",
-  "approval_requested_by_key": "Requested by an API key on {when}",
   "approval_bound": "For {when} ({tz})",
-  "approval_tolerance": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "± {count} minute",
-        "countPlural=*": "± {count} minutes"
-      }
-    }
-  ],
-  "approval_progress": [
-    {
-      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{approved} of {count} approval",
-        "countPlural=*": "{approved} of {count} approvals"
-      }
-    }
-  ],
-  "approval_changes_requested": "Changes requested",
-  "approval_approve": "Approve",
-  "approval_reject": "Reject",
-  "approval_request_changes": "Ask for changes",
-  "approval_withdraw": "Withdraw",
   "approval_schedule_approved": "Schedule as approved",
-  "approval_request_again": "Request approval again",
-  "approval_changed_after": "This post changed after it was approved: request approval again.",
   "approval_outside_schedule": "That time is outside the approved window. Pick an approved time or request approval again.",
-  "approval_not_approver": "You can't decide approvals in this workspace.",
-  "approval_self": "You can't decide your own approval request.",
-  "approval_error_closed": "This request was already decided. The latest state is shown.",
   "approval_error_waiting": "This post is already waiting for approval.",
   "approval_note_label": "Note for approvers (optional)",
   "approval_reauth_title": "Confirm your password",
@@ -509,7 +480,6 @@
   "analytics_not_reported": "not reported",
   "analytics_as_of": "As of {when}",
   "analytics_watch_late": "YouTube reports watch time 2 to 3 days late, so it can leave out the newest views.",
-  "approval_void_post_deleted": "The post was deleted.",
   "close": "Close",
   "post_action_stats": "Stats",
   "post_action_duplicate": "Duplicate",
@@ -582,25 +552,6 @@
   "issue_business_account_required": "Pinterest lets Kronaut publish only for business accounts. Switch this Pinterest account to a business account, then connect it again.",
   "issue_board_gone": "This Pinterest board is gone, or Kronaut can no longer post to it. Connect the channel again to refresh its boards, then choose another board.",
   "issue_credits_depleted": "Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.",
-  "post_short_links_title": "Short links",
-  "post_short_link_pending": "Will be shortened when published",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
-        "kind=refused": "Not shortened: the shortener refused this link.",
-        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
-        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
-        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
-        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
-        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
-        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
-        "kind=*": "Not shortened."
-      }
-    }
-  ],
   "brand_filter": "Filter by brand",
   "brand_filter_all": "All brands",
   "brand_filter_gone": "Selected brand",
@@ -708,7 +659,7 @@
   "no_workspace_body": "You aren't a member of any open workspace. If you own one that was closed in the last 7 days, you can undo that in your account settings.",
   "no_workspace_account": "Account settings",
   "cover_title": "Cover",
-  "cover_parts": "What {network} shows of it:",
+  "cover_parts": "How {network} cuts a cover:",
   "cover_part": "Cover cut to {ratio}",
   "cover_unused": "{network} gets the video without this cover.",
   "cover_by_hand": "This post is published by hand in {network}, and the cover is set there too.",

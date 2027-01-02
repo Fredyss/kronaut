@@ -26,11 +26,19 @@ const channelBrandRoute = defineRoute({
   tags: ['channels'],
 });
 
+// Told in the same transaction, once the channels have their new brand and the posts are locked.
+export type OnBrandMoved = (
+  trx: TenantDb,
+  workspaceId: string,
+  accountIds: readonly string[],
+) => Promise<void>;
+
 interface BrandChange {
   readonly ref: ChannelRef;
   readonly brandId: string | null;
   readonly userId: string;
   readonly requestId: string;
+  readonly onMoved: OnBrandMoved;
 }
 
 function brandIdOf(value: string | null): string | null {
@@ -68,7 +76,8 @@ async function lockChannel(trx: TenantDb, { workspaceId, accountId }: ChannelRef
   return account;
 }
 
-async function unfinishedPosts(
+// Posts with a video cover that still waits are locked with them, so that all are taken in one order.
+async function lockUnfinished(
   trx: TenantDb,
   workspaceId: string,
   accountIds: readonly string[],
@@ -77,9 +86,9 @@ async function unfinishedPosts(
   const rows = await trx
     .selectFrom('posts as p')
     .select('p.id')
+    .select((eb) => eb('p.publish_summary', 'not in', SETTLED).as('unfinished'))
     .where('p.workspace_id', '=', workspaceId)
     .where('p.deleted_at', 'is', null)
-    .where('p.publish_summary', 'not in', SETTLED)
     .where((eb) =>
       eb.exists(
         eb
@@ -90,16 +99,35 @@ async function unfinishedPosts(
           .where('d.social_account_id', 'in', accountIds),
       ),
     )
+    .where((eb) =>
+      eb.or([
+        eb('p.publish_summary', 'not in', SETTLED),
+        eb.exists(
+          eb
+            .selectFrom('post_destinations as d')
+            .innerJoin('destination_covers as c', (join) =>
+              join
+                .onRef('c.workspace_id', '=', 'd.workspace_id')
+                .onRef('c.destination_id', '=', 'd.id'),
+            )
+            .select('d.id')
+            .whereRef('d.workspace_id', '=', 'p.workspace_id')
+            .whereRef('d.post_id', '=', 'p.id')
+            .where('c.state', '=', 'waiting'),
+        ),
+      ]),
+    )
     .orderBy('p.id')
     .forNoKeyUpdate()
     .execute();
-  return rows.map((row) => row.id);
+  return rows.filter((row) => row.unfinished).map((row) => row.id);
 }
 
 export async function clearChannelBrands(
   trx: TenantDb,
   workspaceId: string,
   accountIds: readonly string[],
+  onMoved: OnBrandMoved,
 ): Promise<void> {
   if (accountIds.length === 0) return;
   await trx
@@ -108,7 +136,8 @@ export async function clearChannelBrands(
     .where('workspace_id', '=', workspaceId)
     .where('id', 'in', accountIds)
     .execute();
-  await recomputePostBrand(trx, workspaceId, await unfinishedPosts(trx, workspaceId, accountIds));
+  await recomputePostBrand(trx, workspaceId, await lockUnfinished(trx, workspaceId, accountIds));
+  await onMoved(trx, workspaceId, accountIds);
 }
 
 function publicBrand(brandId: string | null): string | null {
@@ -126,7 +155,8 @@ async function setBrand(trx: TenantDb, change: BrandChange): Promise<void> {
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', accountId)
     .execute();
-  await recomputePostBrand(trx, workspaceId, await unfinishedPosts(trx, workspaceId, [accountId]));
+  await recomputePostBrand(trx, workspaceId, await lockUnfinished(trx, workspaceId, [accountId]));
+  await change.onMoved(trx, workspaceId, [accountId]);
   await trx
     .insertInto('audit_events')
     .values({
@@ -150,7 +180,7 @@ async function setBrand(trx: TenantDb, change: BrandChange): Promise<void> {
     .execute();
 }
 
-export function bindBrand() {
+export function bindBrand(onMoved: OnBrandMoved) {
   return bindRoute(channelBrandRoute, async ({ params, body }, ctx) => {
     const workspaceId = decodePublicId('workspace', params.workspaceId);
     if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
@@ -163,6 +193,7 @@ export function bindBrand() {
       brandId: brandIdOf(body.brandId),
       userId: ctx.session.userId,
       requestId: ctx.requestId,
+      onMoved,
     };
     await ctx.tenant((trx) => setBrand(trx, change));
     return { body: { brandId: body.brandId } };

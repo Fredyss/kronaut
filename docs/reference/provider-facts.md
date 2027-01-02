@@ -402,6 +402,12 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
   - `status`: `privacyStatus` `public | unlisted | private`; `publishAt` only while private and never published; `selfDeclaredMadeForKids`; `containsSyntheticMedia` (the realistic altered or synthetic content disclosure); `embeddable`, `license`, `publicStatsViewable`. `notifySubscribers` is a query parameter, default true.
   - The made-for-kids fields change only when the request sets them (Y3, 2026-10-15); otherwise the channel's default applies.
 - **Shorts** (Y12). There's no API flag. A square or vertical video up to 3 minutes becomes a Short; 16:9 stays long-form.
+- **Thumbnail** (Y22, checked 2026-12-30). `POST https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=<id>` with the picture as the body. It can't go with the upload of the video.
+  - JPEG or PNG, up to 50 MiB; over 2 MiB a single-part multipart upload gets 400 `invalidImage` (Y7, checked 2027-01-01), so Kronaut sends the picture alone as the body. `youtube.upload` is enough as a scope. A call costs 50 units of the shared daily bucket (Y1).
+  - Only channels with a verified phone number may set one (Y23). YouTube also limits the thumbnails of a channel per day and names no number.
+  - **Size** (Y24, checked 2027-01-01): YouTube recommends 16:9 for a video, at least 640 pixels wide, and 9:16 for a Short; it names no cut for another ratio. On a vertical video, its home, explore and subscription pages replace a 16:9 picture with a 4:5 one that YouTube makes itself. Kronaut shows the cut to 9:16 for a Short and the whole picture otherwise.
+  - **Shorts:** YouTube may accept the picture before processing has finished and drop it without an error, and the API doesn't say which video is a Short. So Kronaut asks `videos.list part=processingDetails,status` (1 unit) first and sends the picture once `processingDetails.processingStatus` is `succeeded`. Its values are `processing | succeeded | failed | terminated`; when it is missing, `uploadStatus` `processed` counts.
+  - **Errors:** 400 `invalidImage` and `mediaBodyRequired`, 403 `forbidden`, 404 `videoNotFound`, 413 `uploadTooLarge`, 429 `uploadRateLimitExceeded`; `quotaExceeded` and `rateLimitExceeded` as for any method. The 403 `forbidden` has more causes than the phone number (Y7, checked 2027-01-01): custom thumbnails are paused for the channel's security, the type of video takes none, or a thumbnail test is running on the video. The answer doesn't say which. A second call replaces the first picture.
 - **After upload** (Y4). `status.uploadStatus` is `uploaded | processed | failed | rejected | deleted`, so a video can be `rejected` or `failed` after its id is returned.
   - `failureReason`: `codec`, `conversion`, `emptyFile`, `invalidFile`, `tooSmall`, `uploadAborted`.
   - `rejectionReason`: `claim`, `copyright`, `duplicate`, `inappropriate`, `legal`, `length`, `termsOfUse`, `trademark`, `uploaderAccountClosed`, `uploaderAccountSuspended`.
@@ -872,6 +878,9 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y19 https://developers.google.com/youtube/analytics/revision_history
 - Y20 https://developers.google.com/youtube/v3/docs/core_errors
 - Y21 https://developers.google.com/youtube/terms/derived-metrics-policy
+- Y22 https://developers.google.com/youtube/v3/docs/thumbnails/set
+- Y23 https://support.google.com/youtube/answer/9890437
+- Y24 https://support.google.com/youtube/answer/72431
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server

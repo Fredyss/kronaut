@@ -423,6 +423,26 @@ export interface DestinationConsents {
   workspace_id: string;
 }
 
+export interface DestinationCovers {
+  created_at: Generated<Timestamp>;
+  destination_id: string;
+  doubt: Generated<boolean>;
+  ends_as: string | null;
+  next_at: Generated<Timestamp>;
+  reason: string | null;
+  send_id: string | null;
+  sent_at: Timestamp;
+  settled_at: Timestamp | null;
+  state: string;
+  told_at: Timestamp | null;
+  tries: Generated<number>;
+  try_at: Timestamp | null;
+  try_id: string | null;
+  updated_at: Generated<Timestamp>;
+  waits_for: string | null;
+  workspace_id: string;
+}
+
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
@@ -591,6 +611,7 @@ export interface InstanceState {
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;
   restore_id: string | null;
+  restored_at: Timestamp | null;
   singleton: Generated<boolean>;
   updated_at: Generated<Timestamp>;
 }
@@ -1425,6 +1446,7 @@ export interface DB {
   cron_runs: CronRuns;
   deletion_receipts: DeletionReceipts;
   destination_consents: DestinationConsents;
+  destination_covers: DestinationCovers;
   destination_items: DestinationItems;
   destination_media: DestinationMedia;
   destination_metric_pulls: DestinationMetricPulls;

@@ -95,7 +95,7 @@ describe('post stage', () => {
         ),
       },
     );
-    expect(await screen.findByText('What Instagram shows of it:')).toBeDefined();
+    expect(await screen.findByText('How Instagram cuts a cover:')).toBeDefined();
     const parts = screen.getAllByRole('img', { name: /^Cover cut to/ });
     expect(parts.map((part) => [part.getAttribute('alt'), part.getAttribute('src')])).toEqual([
       ['Cover cut to 9:16', 'https://media.test/img_1.jpg'],
@@ -109,6 +109,28 @@ describe('post stage', () => {
     fireEvent.click(screen.getByRole('button', { name: /By hand/ }));
     expect(await screen.findByText(/^This post is published by hand in Instagram/)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Download: Cover' })).toBeDefined();
+  });
+
+  it.each([
+    ['the middle part', 'a Short', 60_000, 'Cover cut to 9:16'],
+    ['the whole cover', 'a long vertical video', 600_000, 'Cover'],
+  ])('shows %s on YouTube for %s', async (_, __, durationMs, name) => {
+    const media = [
+      { mediaId: 'vid_1', position: 0, altText: null, cover: { mediaId: 'img_1', atMs: null } },
+    ];
+    mount(
+      {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'youtube', { publishType: 'video' })],
+      },
+      {
+        ...asset('vid_1', 'video', { durationMs }),
+        ...asset('img_1', 'image'),
+        ...CHANNELS(channelOf('youtube')),
+      },
+    );
+    const parts = await screen.findAllByRole('img', { name: /^Cover/ });
+    expect(parts.map((part) => part.getAttribute('alt'))).toEqual([name]);
   });
 
   it("shows the cover without a note while the channel isn't known, and says when its address is over", async () => {

@@ -23,6 +23,18 @@ const REASONS = {
   refresh_token_lost: 'reason_refresh_token_lost',
   restore_quarantine: 'reason_restore_quarantine',
   account_out_of_scope: 'reason_account_out_of_scope',
+  cover_time_up: 'reason_cover_time_up',
+  cover_tries_used: 'reason_cover_tries_used',
+  cover_not_allowed: 'reason_cover_not_allowed',
+  cover_picture_refused: 'reason_cover_picture_refused',
+  cover_video_failed: 'reason_cover_video_failed',
+  cover_video_rejected: 'reason_cover_video_rejected',
+  cover_video_gone: 'reason_cover_video_gone',
+  cover_file_changed: 'reason_cover_file_changed',
+  cover_video_unknown: 'reason_cover_video_unknown',
+  cover_workspace_closed: 'reason_cover_workspace_closed',
+  cover_right_ended: 'reason_cover_right_ended',
+  cover_restored: 'reason_cover_restored',
 } as const satisfies Readonly<Record<string, keyof Catalog>>;
 
 const LINES = {
@@ -30,6 +42,8 @@ const LINES = {
   'destination.unconfirmed': 'notification_unconfirmed',
   'destination.blocked': 'notification_rest_stopped',
   'destination.awaiting_manual': 'notification_awaiting_manual',
+  'cover.not_set': 'notification_cover_not_set',
+  'cover.unclear': 'notification_cover_unclear',
   'channel.needs_reauth': 'notification_needs_reauth',
   'channel.expiring': 'notification_expiring',
   'post.approval_requested': 'notification_approval_requested',

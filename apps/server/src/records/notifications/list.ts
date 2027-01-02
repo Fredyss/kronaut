@@ -29,6 +29,10 @@ const NotificationSchema = z.object({
   accountLabel: z.string().nullable(),
   accountHandle: z.string().nullable(),
   excerpt: z.string().nullable(),
+  videoUrl: z
+    .url()
+    .nullable()
+    .describe('The live video, for a notification about its cover, where Kronaut knows it.'),
 });
 
 const NotificationListSchema = z.object({
@@ -81,6 +85,7 @@ const PayloadSchema = z.object({
   socialAccountId: z.uuid(),
   state: z.string().optional(),
   reason: z.string().nullable(),
+  url: z.string().optional(),
 });
 
 async function loadRows(trx: TenantDb, owner: Owner, filter: ListFilter) {
@@ -149,6 +154,7 @@ export async function notificationItems(
       accountLabel: row.display_name === '' ? null : row.display_name,
       accountHandle: row.handle,
       excerpt: row.post_id === null ? null : (excerptFor.get(row.post_id) ?? null),
+      videoUrl: payload.url ?? null,
     });
   });
   return items;

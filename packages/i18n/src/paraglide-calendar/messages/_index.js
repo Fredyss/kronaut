@@ -15,6 +15,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Copy_CancelInputs */
 /** @typedef {{}} Calendar_Copy_HintInputs */
 /** @typedef {{}} Calendar_Copy_TitleInputs */
+/** @typedef {{}} Calendar_Cover_Not_SetInputs */
+/** @typedef {{}} Calendar_Cover_UnclearInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
 /** @typedef {{}} Calendar_CustomizedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Calendar_Customized_ForInputs */
@@ -381,6 +383,36 @@ export const calendar_copy_title = /** @type {((inputs?: Calendar_Copy_TitleInpu
 	if (locale === "sk") return __sk.calendar_copy_title(inputs)
 	if (locale === "cs") return __cs.calendar_copy_title(inputs)
 	return __en.calendar_copy_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cover not set" |
+*
+* @param {Calendar_Cover_Not_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_cover_not_set = /** @type {((inputs?: Calendar_Cover_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Cover_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_cover_not_set(inputs)
+	if (locale === "cs") return __cs.calendar_cover_not_set(inputs)
+	return __en.calendar_cover_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Check the cover" |
+*
+* @param {Calendar_Cover_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_cover_unclear = /** @type {((inputs?: Calendar_Cover_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Cover_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_cover_unclear(inputs)
+	if (locale === "cs") return __cs.calendar_cover_unclear(inputs)
+	return __en.calendar_cover_unclear(inputs)
 });
 /**
 * | output |

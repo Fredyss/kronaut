@@ -3147,6 +3147,16 @@ export type ChannelsListResponses = {
                             height: number;
                             width: number;
                         }>;
+                        /**
+                         * The same for a video that isn't wider than high and no longer than maxDurationMs; null when the network makes no difference.
+                         */
+                        tall: {
+                            maxDurationMs: number;
+                            shows: Array<{
+                                height: number;
+                                width: number;
+                            }>;
+                        } | null;
                     } | null;
                     maxBytes: number;
                     maxDurationMs: number;
@@ -5415,6 +5425,10 @@ export type NotificationsListResponses = {
             reason: string | null;
             socialAccountId: string;
             state: string | null;
+            /**
+             * The live video, for a notification about its cover, where Kronaut knows it.
+             */
+            videoUrl: string | null;
         }>;
         unread: number;
     };
@@ -5699,6 +5713,32 @@ export type PostsListResponses = {
             destinations: Array<{
                 accountId: string;
                 /**
+                 * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+                 */
+                coverResult: {
+                    /**
+                     * Whether it is unclear if the cover was set, after an answer or during a try.
+                     */
+                    maybeSet: boolean;
+                    /**
+                     * Why it ended without being set.
+                     */
+                    reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                    state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                    /**
+                     * Whether it ends after the try that is under way, unless that one sets it.
+                     */
+                    stopping: boolean;
+                    /**
+                     * Kronaut stops trying at this time.
+                     */
+                    until: string;
+                    /**
+                     * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                     */
+                    waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+                } | null;
+                /**
                  * True when this destination has its own version instead of the shared content.
                  */
                 customized: boolean;
@@ -5853,6 +5893,32 @@ export type PostsCreateResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -6025,6 +6091,32 @@ export type PostsGetResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -6238,6 +6330,32 @@ export type PostsUpdateResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -6499,6 +6617,32 @@ export type PostsRequestApprovalResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -6645,6 +6789,32 @@ export type PostsCancelResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -6888,6 +7058,32 @@ export type DestinationsCancelResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -7035,6 +7231,32 @@ export type DestinationsMarkPublishedResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -7182,6 +7404,32 @@ export type DestinationsReturnToDraftResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -7345,6 +7593,32 @@ export type DestinationsSendAgainResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -7450,6 +7724,177 @@ export type DestinationsSendAgainResponses = {
 
 export type DestinationsSendAgainResponse = DestinationsSendAgainResponses[keyof DestinationsSendAgainResponses];
 
+export type DestinationsStopCoverData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        postId: string;
+        destinationId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/stop-cover';
+};
+
+export type DestinationsStopCoverErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type DestinationsStopCoverError = DestinationsStopCoverErrors[keyof DestinationsStopCoverErrors];
+
+export type DestinationsStopCoverResponses = {
+    /**
+     * OK
+     */
+    200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request was made at. Equal to the post's version, nothing has happened since; lower, the post was edited, scheduled, unscheduled or canceled since. Only an edit that changes the content or the destinations voids the approval: scheduling then answers approval_required, and a new request is needed.
+         */
+        approval: {
+            postVersion: number;
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
+        createdAt: string;
+        destinations: Array<{
+            accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
+            deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
+            id: string;
+            lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
+            provider: string;
+            publishType: string;
+            publishedAt: string | null;
+            remoteUrl: string | null;
+            scheduledAt: string | null;
+            settings: {
+                [key: string]: unknown;
+            };
+            signature: {
+                [key: string]: unknown;
+            } | null;
+            signatureHeld: boolean;
+            skipSignature: boolean;
+            sourceGroupId: string | null;
+            standingApprovalId: string | null;
+            state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
+            stateReason: string | null;
+            variant: number | null;
+            version: number;
+        }>;
+        evergreen: 'active' | 'removed' | null;
+        id: string;
+        items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
+            doc: {
+                [key: string]: unknown;
+            };
+            media: Array<{
+                altText: string | null;
+                /**
+                 * The picture people see before they play this video, on networks that take one.
+                 */
+                cover: {
+                    /**
+                     * The moment of the video that the picture was taken from; null for another image.
+                     */
+                    atMs: number | null;
+                    mediaId: string;
+                } | null;
+                mediaId: string;
+                position: number;
+            }>;
+            position: number;
+            role: 'main' | 'thread' | 'comment';
+        }>;
+        publishSummary: 'draft' | 'in_review' | 'scheduled' | 'in_progress' | 'needs_action' | 'completed_all' | 'completed_partial' | 'completed_failed' | 'canceled';
+        scheduleLocal: string | null;
+        scheduleMode: 'unscheduled' | 'asap' | 'instant' | 'local_per_destination';
+        scheduleTz: string | null;
+        seriesId: string | null;
+        tags: Array<{
+            color: 'slate' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet';
+            id: string;
+            name: string;
+        }>;
+        title: string | null;
+        updatedAt: string;
+        variants: Array<{
+            items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
+                doc: {
+                    [key: string]: unknown;
+                };
+                media: Array<{
+                    altText: string | null;
+                    /**
+                     * The picture people see before they play this video, on networks that take one.
+                     */
+                    cover: {
+                        /**
+                         * The moment of the video that the picture was taken from; null for another image.
+                         */
+                        atMs: number | null;
+                        mediaId: string;
+                    } | null;
+                    mediaId: string;
+                    position: number;
+                }>;
+                position: number;
+                role: 'main' | 'thread' | 'comment';
+            }>;
+        }>;
+        version: number;
+    };
+};
+
+export type DestinationsStopCoverResponse = DestinationsStopCoverResponses[keyof DestinationsStopCoverResponses];
+
 export type PostsDuplicateData = {
     body?: never;
     headers: {
@@ -7489,6 +7934,32 @@ export type PostsDuplicateResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -7847,6 +8318,32 @@ export type PostsRescheduleResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -8025,6 +8522,32 @@ export type PostsScheduleResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.
@@ -8286,6 +8809,32 @@ export type PostsUnscheduleResponses = {
         createdAt: string;
         destinations: Array<{
             accountId: string;
+            /**
+             * The result of the video's cover on a network that takes it only once the video is live (ADR-0129); null when there is none. It never changes the destination's state.
+             */
+            coverResult: {
+                /**
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
+                 */
+                maybeSet: boolean;
+                /**
+                 * Why it ended without being set.
+                 */
+                reason: 'not_allowed' | 'picture_refused' | 'video_failed' | 'video_rejected' | 'video_gone' | 'restored' | 'person' | 'post_deleted' | 'time_up' | 'tries_used' | 'file_changed' | 'video_unknown' | 'workspace_closed' | 'right_ended' | null;
+                state: 'waiting' | 'set' | 'not_set' | 'unclear' | 'stopped';
+                /**
+                 * Whether it ends after the try that is under way, unless that one sets it.
+                 */
+                stopping: boolean;
+                /**
+                 * Kronaut stops trying at this time.
+                 */
+                until: string;
+                /**
+                 * What the last try ran into; null before the first one, while a try is under way and once it ended.
+                 */
+                waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
+            } | null;
             deliveryMode: 'auto' | 'reminder';
             /**
              * When the last schedule call froze this destination for publishing; null while it is a draft.

@@ -15,7 +15,13 @@ export { drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts'
 export { BrandImageError } from './brand-image/reply.ts';
 export { fileExtension } from './file-extension.ts';
 export type { ByteRange, MediaStore } from './local-store.ts';
-export { createLocalStore, MediaHashError, MediaSizeError, readObject } from './local-store.ts';
+export {
+  createLocalStore,
+  MediaHashError,
+  MediaMissingError,
+  MediaSizeError,
+  readObject,
+} from './local-store.ts';
 export { removeFilesBefore } from './old-files.ts';
 export { ReencodeError, reencodeImage } from './reencode.ts';
 export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode-protocol.ts';

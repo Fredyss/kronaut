@@ -109,10 +109,12 @@ export async function workspacePolicy(
   return policyOf(row);
 }
 
+// A canceled destination doesn't count, except the one named here: its video can be live and its cover still open.
 export async function postPolicies(
   trx: TenantDb,
   workspaceId: string,
   postIds: readonly string[],
+  destinationId: string | null = null,
 ): Promise<Map<string, EffectivePolicy>> {
   if (postIds.length === 0) return new Map();
   const destinations = await trx
@@ -124,7 +126,7 @@ export async function postPolicies(
     .distinct()
     .where('d.workspace_id', '=', workspaceId)
     .where('d.post_id', 'in', postIds)
-    .where('d.state', '<>', 'canceled')
+    .where((eb) => eb.or([eb('d.state', '<>', 'canceled'), eb('d.id', '=', destinationId)]))
     .execute();
   const brandIds = destinations.map((row) => row.brand_id).filter((brandId) => brandId !== null);
   const rows = await trx
@@ -146,8 +148,10 @@ export async function postPolicy(
   trx: TenantDb,
   workspaceId: string,
   postId: string,
+  destinationId?: string,
 ): Promise<EffectivePolicy> {
-  return (await postPolicies(trx, workspaceId, [postId])).get(postId) ?? STRICTEST_POLICY;
+  const policies = await postPolicies(trx, workspaceId, [postId], destinationId);
+  return policies.get(postId) ?? STRICTEST_POLICY;
 }
 
 export function policySnapshot(policy: EffectivePolicy): string {

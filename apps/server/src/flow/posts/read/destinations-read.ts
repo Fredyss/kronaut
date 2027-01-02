@@ -1,6 +1,7 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { iso } from '../../../base/http/time.ts';
+import { loadCoverResults } from './cover-result.ts';
 
 function destinationRows(trx: TenantDb, workspaceId: string, postId: string) {
   return trx
@@ -73,6 +74,8 @@ export async function loadDestinations(
   hideGroups: boolean,
 ) {
   const destinations = await destinationRows(trx, workspaceId, postId);
+  const ids = destinations.map((d) => d.id);
+  const covers = await loadCoverResults(trx, workspaceId, ids);
   return destinations.map((d) => ({
     variantId: d.is_default === false ? d.variant_id : null,
     id: encodePublicId('destination', d.id),
@@ -88,6 +91,7 @@ export async function loadDestinations(
     remoteUrl: d.remote_url,
     publishedAt: iso(d.published_at),
     nextPartAt: iso(nextPartAt(d)),
+    coverResult: covers.get(d.id) ?? null,
     frozenAt: iso(d.frozen_at),
     lastErrorCode: d.last_error_code,
     skipSignature: d.skip_signature,

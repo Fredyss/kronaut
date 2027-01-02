@@ -12,6 +12,7 @@ function destination(publishType: string, variant: number | null): Destination {
     ...{ lastErrorCode: null, skipSignature: false, sourceGroupId: null },
     ...{ signature: null, signatureHeld: false, standingApprovalId: null },
     nextPartAt: null,
+    coverResult: null,
   };
 }
 

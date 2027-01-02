@@ -162,5 +162,88 @@
   ],
   "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
   "evergreen_copies": "Recent copies",
-  "evergreen_copy": "{channel}, {when}"
+  "evergreen_copy": "{channel}, {when}",
+  "cover_result_title": "Cover",
+  "cover_result_waiting": "Kronaut sets the cover once the video is ready. It tries until {when}.",
+  "cover_result_over": "The time for setting the cover is over. The result isn't recorded yet.",
+  "cover_result_stopping": "Kronaut stops after the try that is under way.",
+  "cover_result_set": "The cover is set.",
+  "cover_result_not_set": "The cover isn't set.",
+  "cover_result_unclear": "The cover may be missing. Please look at the video.",
+  "cover_result_stopped": "Kronaut no longer sets the cover.",
+  "cover_result_stopped_unclear": "Kronaut no longer sets the cover. One answer was unclear, so it may be set already.",
+  "cover_result_waits_processing": "Last try: the network is still processing the video.",
+  "cover_result_waits_network": "Last try: the network couldn't take the picture.",
+  "cover_result_waits_quota": "Last try: the network's limit was used up.",
+  "cover_result_waits_unclear": "Last try: the answer was unclear, so Kronaut sends the same picture again.",
+  "cover_result_waits_channel": "Last try: the channel needs to be connected again.",
+  "cover_result_waits_app": "Last try: the network app isn't working. An administrator can check it.",
+  "cover_result_stop": "Stop setting the cover",
+  "cover_result_stop_title": "Stop setting the cover?",
+  "cover_result_stop_body": "Do this when you have set a picture on the network yourself, so that Kronaut doesn't replace it. The video stays live. You can't start it again.",
+  "cover_result_stop_keep": "Keep trying",
+  "post_short_links_title": "Short links",
+  "post_short_link_pending": "Will be shortened when published",
+  "post_short_link_failed": [
+    {
+      "declarations": ["input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
+        "kind=refused": "Not shortened: the shortener refused this link.",
+        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
+        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
+        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
+        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
+        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
+        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
+        "kind=*": "Not shortened."
+      }
+    }
+  ],
+  "approval_title": "Approval",
+  "approval_state_open": "Waiting for approval",
+  "approval_state_approved": "Approved",
+  "approval_state_rejected": "Rejected",
+  "approval_state_voided": "No longer valid",
+  "approval_state_withdrawn": "Withdrawn",
+  "approval_state_revoked": "Revoked",
+  "approval_void_content": "The content changed after the request.",
+  "approval_void_destinations": "The channels changed after the request.",
+  "approval_void_schedule": "The time changed after the request.",
+  "approval_void_policy": "The approval rules changed.",
+  "approval_requested_by_you": "Requested by you on {when}",
+  "approval_requested_by_member": "Requested by another member on {when}",
+  "approval_requested_by_key": "Requested by an API key on {when}",
+  "approval_tolerance": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "± {count} minute",
+        "countPlural=*": "± {count} minutes"
+      }
+    }
+  ],
+  "approval_progress": [
+    {
+      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{approved} of {count} approval",
+        "countPlural=*": "{approved} of {count} approvals"
+      }
+    }
+  ],
+  "approval_changes_requested": "Changes requested",
+  "approval_approve": "Approve",
+  "approval_reject": "Reject",
+  "approval_request_changes": "Ask for changes",
+  "approval_withdraw": "Withdraw",
+  "approval_request_again": "Request approval again",
+  "approval_changed_after": "This post changed after it was approved: request approval again.",
+  "approval_not_approver": "You can't decide approvals in this workspace.",
+  "approval_self": "You can't decide your own approval request.",
+  "approval_error_closed": "This request was already decided. The latest state is shown.",
+  "approval_void_post_deleted": "The post was deleted."
 }

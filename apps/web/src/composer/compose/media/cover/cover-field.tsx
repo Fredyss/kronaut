@@ -177,7 +177,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
       {image === null ? null : (
         <AiField
           label={composeText.compose_cover_ai()}
-          hint={composeText.compose_ai_generated_hint()}
+          hint={composeText.compose_cover_ai_hint()}
           checked={image.aiGenerated}
           disabled={disabled || image.file === null}
           onChange={(value) => setAi(image.id, value)}

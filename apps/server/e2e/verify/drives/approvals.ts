@@ -50,8 +50,8 @@ export const approvals: Drive = {
           .fill(reply(ctx));
         await page.getByRole('button', { name: en.compose_request_approval({}) }).click();
         await expect(page).toHaveURL(/\/posts\/[^/]+$/);
-        await expect(page.getByRole('heading', { name: en.approval_title({}) })).toBeVisible();
-        await expect(page.getByRole('main')).toContainText(en.approval_state_open({}));
+        await expect(page.getByRole('heading', { name: postEn.approval_title({}) })).toBeVisible();
+        await expect(page.getByRole('main')).toContainText(postEn.approval_state_open({}));
       },
     },
     {
@@ -74,8 +74,8 @@ export const approvals: Drive = {
     {
       name: 'Approve it on the post page and read that it is not scheduled yet',
       run: async (page, ctx) => {
-        await page.getByRole('button', { name: en.approval_approve({}) }).click();
-        await expect(page.getByRole('main')).toContainText(en.approval_state_approved({}));
+        await page.getByRole('button', { name: postEn.approval_approve({}) }).click();
+        await expect(page.getByRole('main')).toContainText(postEn.approval_state_approved({}));
         await expect(decided(page, ctx)).toContainText(postEn.decided_unscheduled({}));
       },
     },

@@ -3,6 +3,8 @@ import { ProviderFaultSchema } from './provider-fault.ts';
 import { action, Id, NETWORK_DEADLINE_MS } from './spec.ts';
 
 const RUN_DEADLINE_MS = 30 * 60_000;
+// Longer than one try and the renewal of a token that expired before it.
+const COVER_DEADLINE_MS = 4 * 60_000;
 const MAX_PART_MEDIA = 35;
 
 const Position = z.int().min(0).max(99);
@@ -73,5 +75,11 @@ export const PUBLISH_ACTIONS = {
       }),
     ]),
     deadlineMs: NETWORK_DEADLINE_MS,
+  }),
+  // One try to set the cover of a live video (ADR-0129), if it is due and may still be set.
+  'publish.cover': action({
+    input: z.strictObject({ workspaceId: Id, destinationId: Id }),
+    answer: z.strictObject({ kind: z.literal('done') }),
+    deadlineMs: COVER_DEADLINE_MS,
   }),
 } as const;

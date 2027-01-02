@@ -30,12 +30,15 @@ import { answersFor, echoingNetwork, keepSecret, secrets, sent } from './network
 const SERVER_APPS = {
   facebook: { clientId: '1234567890', host: 'graph.facebook.com' },
   tiktok: { clientId: 'tiktokclient1234', host: 'open.tiktokapis.com' },
+  youtube: { clientId: '1234-abc.apps.googleusercontent.com', host: 'oauth2.googleapis.com' },
 } as const;
 
 export const answers: string[] = [];
 export let client: BrokerClient;
 export let instance: Hono;
 let brokerDb: Database | undefined;
+// Where the broker finds the files of the library.
+export const files = testFiles();
 
 const unused = () => Promise.reject(new Error('not used'));
 const fakeRuntime: ProviderRuntime = {
@@ -73,13 +76,13 @@ export async function startMisuse(test: FixtureUrls): Promise<void> {
     providers: createProviderRegistry(manifests, runtimes, ({ id }) => echoingNetwork(id)),
     publicBaseUrl: BASE,
     logger,
-    files: testFiles(),
+    files,
     webhookHttp: echoingNetwork('webhook'),
     shortenerHttp: echoingNetwork('shortener'),
   });
   client = createBrokerClient(recording(inProcess(createDispatch(handlers, logger))));
   instance = instanceWith(client);
-  for (const provider of ['facebook', 'tiktok'] as const) {
+  for (const provider of ['facebook', 'tiktok', 'youtube'] as const) {
     const { clientId } = SERVER_APPS[provider];
     await registerSecretApp(keyDeps(), provider, clientId, appSecretOf(provider));
   }
@@ -160,6 +163,7 @@ export function forget(): void {
 const TABLES = [
   'account_credentials',
   'channel_connects',
+  'destination_covers',
   'destination_sends',
   'link_shorteners',
   'provider_apps',

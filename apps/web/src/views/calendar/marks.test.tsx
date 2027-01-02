@@ -105,6 +105,54 @@ warmUp(async () => {
   await card(/Already out/);
 });
 
+describe('a live video without its cover', () => {
+  const video = (cover: string, state = 'published') =>
+    post('post_1', 'Already out', '2026-09-29T07:30:00.000Z', {
+      state,
+      publishedAt: '2026-09-29T07:30:00.000Z',
+      coverResult: { state: cover },
+    });
+
+  it.each([
+    ['not_set', 'Cover not set'],
+    ['unclear', 'Check the cover'],
+  ])('is marked when it is %s', async (state, mark) => {
+    mount([video(state)]);
+    expect((await card(/Already out/)).textContent).toContain(mark);
+  });
+
+  it.each(['canceled', 'scheduled', 'publishing', 'verifying', 'retry_wait'])(
+    'is marked when the rest of its post is %s',
+    async (state) => {
+      mount([video('not_set', state)]);
+      expect((await card(/Already out/)).textContent).toContain('Cover not set');
+    },
+  );
+
+  it.each([
+    ['failed', /failed/i],
+    ['blocked', /blocked/i],
+    ['unconfirmed', /not confirmed/i],
+  ])('leaves the word to a post that is %s', async (state, word) => {
+    mount([video('not_set', state)]);
+    const text = (await card(/Already out/)).textContent;
+    expect(text).toMatch(word);
+    expect(text).not.toMatch(/cover/i);
+  });
+
+  it('shows on a canceled channel before another one that went well', async () => {
+    const entry = video('not_set', 'canceled');
+    const fine = { ...OUT.destinations[0], id: 'dest_2' };
+    mount([{ ...entry, destinations: [fine, ...entry.destinations] }]);
+    expect((await card(/Already out/)).textContent).toContain('Cover not set');
+  });
+
+  it.each(['waiting', 'set', 'stopped'])('is not marked when it is %s', async (state) => {
+    mount([video(state)]);
+    expect((await card(/Already out/)).textContent).not.toMatch(/cover/i);
+  });
+});
+
 describe('notes on a card', () => {
   const NEAR = [
     post('post_1', 'First one', '2026-10-02T07:30:00.000Z'),

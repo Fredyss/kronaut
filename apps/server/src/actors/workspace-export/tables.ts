@@ -296,6 +296,12 @@ const PUBLISHING: readonly ExportedTable[] = [
      settled_at remote_id remote_url anchor created_at updated_at`,
     { left: { 'internal state': 'provider_state run_id send_id attempt_id' } },
   ),
+  exported(
+    'destination_covers',
+    `workspace_id destination_id sent_at state reason waits_for doubt tries settled_at created_at
+     updated_at`,
+    { left: { 'internal state': 'send_id next_at try_id try_at ends_as told_at' } },
+  ),
   exported('destination_media', 'workspace_id destination_id media_asset_id'),
   exported(
     'publish_attempts',
