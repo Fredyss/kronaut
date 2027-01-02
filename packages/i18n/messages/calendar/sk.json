@@ -281,6 +281,7 @@
   "calendar_share_expiry_hint": "Najviac 90 dní odo dneška.",
   "calendar_share_submit": "Vytvoriť odkaz",
   "calendar_share_cancel": "Zrušiť",
+  "calendar_share_password": "Na vytvorenie odkazu, cez ktorý sa dá schvaľovať, treba zadať heslo.",
   "calendar_share_email_missing": "Zadajte jeho e-mail.",
   "calendar_share_email_invalid": "Toto nie je e-mailová adresa.",
   "calendar_share_expiry_range": "Vyberte deň od dneška najviac 90 dní dopredu.",

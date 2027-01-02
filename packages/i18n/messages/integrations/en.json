@@ -252,6 +252,7 @@
   "integrations_api_keys_revoked": "API key revoked",
   "integrations_standing_grant": "Grant standing approval",
   "integrations_standing_submit": "Grant",
+  "integrations_standing_password": "Granting a standing approval needs your password.",
   "integrations_standing_explanation": "Posts this key writes for this channel, scheduled before the end date, go out without an approval of each one, up to the daily cap. Revoke it to stop them.",
   "integrations_standing_channel": "Channel",
   "integrations_standing_choose": "Choose a channel",
