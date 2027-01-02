@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLocalStore } from '@kronaut/media';
-import { Decrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { Decrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -47,7 +47,7 @@ beforeEach(async () => {
   backupDir = join(work, 'backups');
   mediaDir = join(work, 'media');
   await mkdir(backupDir);
-  identity = await generateIdentity();
+  identity = await generateX25519Identity();
   recipient = await identityToRecipient(identity);
   logs = [];
 });
@@ -316,7 +316,7 @@ describe('media copies', () => {
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     const first = await night(0);
-    const newIdentity = await generateIdentity();
+    const newIdentity = await generateX25519Identity();
     const newRecipient = await identityToRecipient(newIdentity);
     const second = await night(1, new Map(), { to: newRecipient });
     expect(await opens(sourceFor(newIdentity, newRecipient), only(second.copies))).toBe(true);

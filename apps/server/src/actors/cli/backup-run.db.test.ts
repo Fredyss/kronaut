@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { generateIdentity, identityToRecipient } from 'age-encryption';
+import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -76,7 +76,7 @@ describe('kronaut backup run', () => {
     await mkdir(join(dir, DELETIONS_FILE));
     const deletionLog = join(dir, 'live.jsonl');
     await writeFile(deletionLog, '{"a":1}\n');
-    const recipient = await identityToRecipient(await generateIdentity());
+    const recipient = await identityToRecipient(await generateX25519Identity());
     const deps = { migrationUrl: test.ownerUrl, recipient, mediaDir: join(dir, 'none'), pg };
     await expect(runBackup({ ...deps, deletionLog, now: NOW, logger }, dir)).rejects.toThrow(
       'EISDIR',
@@ -117,7 +117,7 @@ describe('kronaut backup run', () => {
       'notes.txt',
     ];
     for (const name of existing) await writeFile(join(dir, name), '');
-    const identity = await generateIdentity();
+    const identity = await generateX25519Identity();
     const path = await runBackup(
       {
         migrationUrl: test.ownerUrl,

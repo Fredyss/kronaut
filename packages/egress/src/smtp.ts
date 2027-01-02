@@ -37,7 +37,7 @@ export interface OutgoingMail extends MailMessage {
 }
 
 export interface MailTransport {
-  sendMail(mail: OutgoingMail): Promise<{ readonly rejected?: readonly unknown[] }>;
+  sendMail(mail: OutgoingMail): Promise<{ readonly rejected?: readonly unknown[] | undefined }>;
   close(): void;
 }
 
@@ -52,10 +52,14 @@ const SOCKET_TIMEOUT_MS = 30_000;
 const MAX_ADDRESS_LENGTH = 254;
 const ADDRESS =
   /^[^\s@<>()[\]\\,;:"]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9-]{2,63}$/;
+const REFUSED_BY_NODEMAILER = /^\.|[\p{Cc}\p{Cf}]/u;
+const INVALID_SENDER = /^Invalid sender\b/;
 const RECIPIENT_CODES: ReadonlySet<string> = new Set(['EENVELOPE', 'EMESSAGE']);
 
 export function isMailAddress(value: string): boolean {
-  return value.length <= MAX_ADDRESS_LENGTH && ADDRESS.test(value);
+  return (
+    value.length <= MAX_ADDRESS_LENGTH && ADDRESS.test(value) && !REFUSED_BY_NODEMAILER.test(value)
+  );
 }
 
 export function transportOptions(config: SmtpConfig): SMTPPool.Options {
@@ -100,6 +104,7 @@ export function classifySmtpError(error: unknown): SendResult {
   const { code, responseCode, command } = smtpFailure(error);
   if (code === null || !RECIPIENT_CODES.has(code)) return 'transient';
   if (command !== null && /^MAIL FROM\b/i.test(command)) return 'transient';
+  if (error instanceof Error && INVALID_SENDER.test(error.message)) return 'transient';
   if (responseCode === null) return code === 'EENVELOPE' ? 'rejected' : 'transient';
   return responseCode >= 500 && responseCode < 600 ? 'rejected' : 'transient';
 }

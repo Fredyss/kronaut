@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
-import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { Decrypter, Encrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { copyMedia, hasCopy, opens, stageCopies } from './media-copies.ts';
@@ -200,7 +200,7 @@ describe('stageCopies', () => {
   });
 
   it('counts a copy as good when only closing it fails', async () => {
-    const identity = await generateIdentity();
+    const identity = await generateX25519Identity();
     const recipient = await identityToRecipient(identity);
     const encrypter = backupEncrypter(recipient);
     const staging = await stageCopies(dir, pino({ level: 'silent' }));
