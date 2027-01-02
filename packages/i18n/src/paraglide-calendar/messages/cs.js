@@ -134,6 +134,7 @@
 /** @typedef {{}} Calendar_Share_Not_FoundInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
 /** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_PasswordInputs */
 /** @typedef {{}} Calendar_Share_Ready_TitleInputs */
 /** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
@@ -756,6 +757,10 @@ export const calendar_share_not_invited = /** @type {(inputs: Calendar_Share_Not
 
 export const calendar_share_once = /** @type {(inputs: Calendar_Share_OnceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odkaz se zobrazí jen teď. Zrušit ho můžete v Nastavení, část Odkazy k posouzení.`)
+};
+
+export const calendar_share_password = /** @type {(inputs: Calendar_Share_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K vytvoření odkazu, přes který se dá schvalovat, je potřeba zadat heslo.`)
 };
 
 export const calendar_share_ready_title = /** @type {(inputs: Calendar_Share_Ready_TitleInputs) => LocalizedString} */ () => {

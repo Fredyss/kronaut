@@ -264,6 +264,7 @@
   "integrations_api_keys_revoked": "API klíč je zrušený",
   "integrations_standing_grant": "Udělit trvalé schválení",
   "integrations_standing_submit": "Udělit",
+  "integrations_standing_password": "K udělení trvalého schválení je potřeba zadat heslo.",
   "integrations_standing_explanation": "Příspěvky, které tento klíč napíše pro tento kanál a které jsou naplánované před datem ukončení, vyjdou bez schválení každého z nich, až do denního limitu. Zastavíte je zrušením schválení.",
   "integrations_standing_channel": "Kanál",
   "integrations_standing_choose": "Vyberte kanál",

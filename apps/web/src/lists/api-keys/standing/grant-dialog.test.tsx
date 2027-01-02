@@ -331,6 +331,7 @@ describe('API key standing approvals', () => {
     fill(dialog, { channel: 'acct_a', cap: '4' });
     submit(dialog);
     await screen.findByRole('dialog', { name: 'Confirm your password' });
+    await screen.findByText('Granting a standing approval needs your password.');
     expect(within(dialog).queryByRole('alert')).toBeNull();
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));

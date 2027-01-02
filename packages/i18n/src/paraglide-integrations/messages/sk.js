@@ -180,6 +180,7 @@
 /** @typedef {{}} Integrations_Standing_ExplanationInputs */
 /** @typedef {{}} Integrations_Standing_GrantInputs */
 /** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PasswordInputs */
 /** @typedef {{}} Integrations_Standing_PolicyInputs */
 /** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
@@ -1011,6 +1012,10 @@ export const integrations_standing_grant = /** @type {(inputs: Integrations_Stan
 
 export const integrations_standing_granted = /** @type {(inputs: Integrations_Standing_GrantedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Trvalé schválenie je udelené.`)
+};
+
+export const integrations_standing_password = /** @type {(inputs: Integrations_Standing_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na udelenie trvalého schválenia treba zadať heslo.`)
 };
 
 export const integrations_standing_policy = /** @type {(inputs: Integrations_Standing_PolicyInputs) => LocalizedString} */ () => {

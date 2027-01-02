@@ -255,6 +255,7 @@
   "calendar_share_expiry_hint": "At most 90 days from today.",
   "calendar_share_submit": "Make link",
   "calendar_share_cancel": "Cancel",
+  "calendar_share_password": "Making a link that lets someone approve needs your password.",
   "calendar_share_email_missing": "Enter their email.",
   "calendar_share_email_invalid": "This isn't an email address.",
   "calendar_share_expiry_range": "Pick a day from today up to 90 days ahead.",

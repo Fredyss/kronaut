@@ -233,6 +233,7 @@ export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDi
       </form>
       {form.password === null ? null : (
         <PasswordDialog
+          body={calendarText.calendar_share_password()}
           pending={form.password.pending}
           error={form.password.error}
           onConfirm={form.password.confirm}

@@ -118,6 +118,7 @@ export function GrantStandingDialog({ workspaceId, apiKey, onClose }: GrantStand
       </form>
       {form.password === null ? null : (
         <PasswordDialog
+          body={integrationsText.integrations_standing_password()}
           pending={form.password.pending}
           error={form.password.error}
           onConfirm={form.password.confirm}
