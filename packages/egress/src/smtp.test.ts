@@ -109,6 +109,30 @@ describe('isMailAddress', () => {
   });
 });
 
+const NODEMAILER_REFUSES = ['.a@example.com', 'a\u0001b@example.com', 'a\u200bb@example.com'];
+
+describe('what nodemailer itself refuses', () => {
+  const transport = nodemailer.createTransport({ jsonTransport: true });
+
+  it.each(NODEMAILER_REFUSES)('is no mail address: %j', (address) => {
+    expect(isMailAddress(address)).toBe(false);
+  });
+
+  it('is no mail address when nodemailer would write to another one', () => {
+    expect(isMailAddress('\u202ea@example.com')).toBe(false);
+  });
+
+  it.each(NODEMAILER_REFUSES)('is not held against the recipient as a sender: %j', async (from) => {
+    await expect(transport.sendMail({ ...MESSAGE, from })).rejects.toThrow(/^Invalid sender/);
+    expect(await createMailer({ ...CONFIG, from }, { transport }).send(MESSAGE)).toBe('transient');
+  });
+
+  it.each(NODEMAILER_REFUSES)('is a refused recipient as a recipient: %j', async (to) => {
+    const sent = transport.sendMail({ ...MESSAGE, from: CONFIG.from, to });
+    expect(classifySmtpError(await sent.catch((error: unknown) => error))).toBe('rejected');
+  });
+});
+
 describe('createMailer', () => {
   it('sends from the configured address', async () => {
     const sendMail = vi.fn(() => Promise.resolve({ rejected: [] }));
