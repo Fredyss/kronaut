@@ -383,6 +383,15 @@ describe('channels beside the calendar', () => {
     ]);
   });
 
+  it('names a channel without a name by its network, once, in the named list', async () => {
+    mount('week', { channels: [{ ...THREADS, displayName: '', handle: null }] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the channel list' }));
+    const panel = screen.getByRole('complementary', { name: 'Channels' });
+    const link = await within(panel).findByRole('link', { name: /Threads/ });
+    expect(within(link).getAllByText('Threads')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the channel list' }));
+  });
+
   it('opens the named list and remembers it', async () => {
     mount('week', {});
     fireEvent.click(await screen.findByRole('button', { name: 'Show the channel list' }));

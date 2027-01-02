@@ -2,7 +2,7 @@ import { CheckField } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { activeBrands, brandsQuery } from '../../records/brands/queries.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
@@ -40,7 +40,7 @@ function ReachPickers({ workspaceId, reach, error, onChange }: ReachPickersProps
         items={channels.map((channel) => ({
           id: channel.id,
           name: channel.displayName,
-          hint: providerUi(channel.provider).name(),
+          hint: networkBeside(channel.displayName, channel.provider),
         }))}
         checked={reach.accountIds}
         onChange={(accountIds) => onChange({ ...reach, accountIds })}

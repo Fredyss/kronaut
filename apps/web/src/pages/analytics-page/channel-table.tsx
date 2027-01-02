@@ -1,5 +1,5 @@
 import { useNumberFormat, useSignedFormat } from '../../base/locale/format.ts';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
 import { byEngagements, type ChannelSummary, followerChange, latestFollowers } from './derive.ts';
 import { Value } from './value.tsx';
@@ -46,7 +46,7 @@ export function ChannelTable({ channels, names }: ChannelTableProps) {
                 <td className="py-2 pr-3">
                   <span className="font-medium">{names.get(row.channelId)}</span>
                   <span className="block text-muted-foreground text-xs">
-                    {providerUi(row.provider).name()}
+                    {networkBeside(names.get(row.channelId) ?? '', row.provider)}
                   </span>
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums">{number(row.destinations)}</td>

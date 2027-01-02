@@ -96,6 +96,26 @@ const textOf = (article: HTMLElement) => article.querySelector('p')?.textContent
 warmComposer();
 
 describe('composer previews', () => {
+  it('names a channel called after its network once, in the switch and at its text limit', async () => {
+    const named = channel('acct_1', 'mastodon', 'Mastodon');
+    const longer = channel('acct_2', 'mastodon', 'Studio');
+    const postTypes = longer.postTypes.map((type) => ({
+      ...type,
+      text: [{ counting: 'graphemes', max: 900 }],
+    }));
+    mount((call) =>
+      call.path.endsWith('/channels')
+        ? Response.json({ items: [named, { ...longer, postTypes }] })
+        : undefined,
+    );
+    await select('^Mastodon', '^Studio');
+    write(paragraph('Hi'));
+    expect(await screen.findByRole('button', { name: 'Studio (Mastodon)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Mastodon' })).toBeDefined();
+    expect(await screen.findByText('Studio (Mastodon) 2/900')).toBeDefined();
+    expect(screen.getByText(/^Mastodon 2\//)).toBeDefined();
+  });
+
   it('shows the published text on a short-feed, a pro-feed and a media-grid card', async () => {
     const { router, mutations } = start();
     await screen.findByLabelText('Text');

@@ -3,7 +3,7 @@ import { useId } from 'react';
 export interface CheckItem<T extends string = string> {
   readonly id: T;
   readonly name: string;
-  readonly hint?: string;
+  readonly hint?: string | null;
   readonly disabled?: boolean;
 }
 
@@ -37,7 +37,7 @@ export function CheckList<T extends string>({
             />
             <label htmlFor={id} className="wrap-anywhere text-sm">
               {item.name}
-              {item.hint === undefined ? null : (
+              {(item.hint ?? null) === null ? null : (
                 <span className="text-muted-foreground"> {item.hint}</span>
               )}
             </label>

@@ -2,7 +2,7 @@ import { Button, CheckList, Modal } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { channelsKey, channelsQuery } from '../../records/channels/queries.ts';
@@ -31,7 +31,7 @@ function Channels({ workspaceId, group }: Omit<MembersDialogProps, 'onClose'>) {
       items={channels.data.map((channel) => ({
         id: channel.id,
         name: channel.displayName,
-        hint: providerUi(channel.provider).name(),
+        hint: networkBeside(channel.displayName, channel.provider),
       }))}
       checked={new Set(group.channelIds)}
       onToggle={(channelId, on) => member.mutate({ groupId: group.id, channelId, member: on })}

@@ -86,3 +86,8 @@ export function providerUi(id: string): ProviderUi {
   const known = Object.hasOwn(PROVIDERS, id) ? PROVIDERS[id] : undefined;
   return known ?? { name: () => id, badge: 'bg-muted-foreground' };
 }
+
+export function networkBeside(name: string, provider: string): string | null {
+  const network = providerUi(provider).name();
+  return name === network ? null : network;
+}

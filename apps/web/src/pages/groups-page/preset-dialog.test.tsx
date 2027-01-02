@@ -40,9 +40,11 @@ interface Setup {
   readonly refuse?: { readonly code: string; readonly details: readonly unknown[] };
   readonly removed?: string;
   readonly held?: Promise<void>;
+  readonly channels?: readonly unknown[];
 }
 
-async function openPreset({ group = {}, texts = TEXTS, refuse, removed, held }: Setup = {}) {
+async function openPreset(setup: Setup = {}) {
+  const { group = {}, texts = TEXTS, refuse, removed, held, channels = CHANNELS } = setup;
   let stored: Group = { ...GROUP, ...group };
   const writes: [string, unknown][] = [];
   const write = async (request: Request, path: string) => {
@@ -72,7 +74,7 @@ async function openPreset({ group = {}, texts = TEXTS, refuse, removed, held }: 
   const reads: Readonly<Record<string, () => unknown>> = {
     '/v1/me': () => ME,
     '/v1/workspaces/ws_1/groups': () => ({ items: [stored] }),
-    '/v1/workspaces/ws_1/channels': () => ({ items: CHANNELS }),
+    '/v1/workspaces/ws_1/channels': () => ({ items: channels }),
     '/v1/workspaces/ws_1/saved-texts': () => ({ items: texts }),
   };
   const fetch = async (raw: Request | URL | string) => {
@@ -148,6 +150,16 @@ describe('group preset dialog', () => {
     expect(await dialog.findByRole('group', { name: 'Pins Pinterest' })).toBeDefined();
     expect(dialog.getAllByRole('group').length).toBe(3);
     expect(dialog.queryByRole('group', { name: 'Outside YouTube' })).toBeNull();
+  });
+
+  it('names a channel without a name by its network, once, here and among the members', async () => {
+    const { dialog } = await openPreset({ channels: [channel('acct_tube', 'youtube', '')] });
+    const preset = await dialog.findByRole('group', { name: 'YouTube' });
+    expect(preset.querySelector('p')?.textContent?.trim()).toBe('YouTube');
+    cleanup();
+    await openPreset({ channels: [channel('acct_tube', 'youtube', '')] });
+    fireEvent.click(screen.getByRole('button', { name: 'Channels of group Launch' }));
+    expect(await screen.findByRole('checkbox', { name: 'YouTube' })).toBeDefined();
   });
 
   it('sends only the changed setting, so it can’t undo a change the page has not seen', async () => {

@@ -2,7 +2,7 @@ import { cn } from '@kronaut/ui';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { PickedImage } from '../content/contents.ts';
 import type { AspectRange } from './aspect.ts';
@@ -47,7 +47,9 @@ function Header({ channel }: { readonly channel: Channel }) {
             <span className="truncate text-muted-foreground">{channel.handle}</span>
           )}
         </span>
-        <span className="text-muted-foreground text-xs">{providerUi(channel.provider).name()}</span>
+        <span className="text-muted-foreground text-xs">
+          {networkBeside(channel.displayName, channel.provider)}
+        </span>
       </span>
     </header>
   );

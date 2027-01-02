@@ -44,6 +44,13 @@ describe('network previews', () => {
     },
   );
 
+  it('names a channel called after its network once', () => {
+    const named = { ...channel('acct_1', 'instagram', 'Instagram'), preview: 'pro-feed' };
+    show('pro-feed', { channel: named as unknown as Channel });
+    const card = screen.getByRole('article', { name: 'Instagram' });
+    expect(within(card).getAllByText('Instagram')).toHaveLength(1);
+  });
+
   it('shows only the picture of a video whose file is gone', () => {
     show('pro-feed', { video: null, poster: 'blob:cover' });
     const picture = screen.getByRole('img', { name: 'Video preview' });

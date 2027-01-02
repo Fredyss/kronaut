@@ -1,6 +1,6 @@
 import { Label, Select, Switch } from '@kronaut/ui';
 import { type ComponentType, useId } from 'react';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { type PresetSettings, presetSettings } from '../../records/groups/preset-settings.ts';
@@ -173,12 +173,14 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
   if (Fields === undefined) return null;
   const stored = presetSettings(group, channel.id);
   const settings = save.isPending ? { ...stored, ...save.variables } : stored;
+  const network = networkBeside(channel.displayName, channel.provider);
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-xl bg-secondary p-4">
-      <legend className="sr-only">{`${channel.displayName} ${providerUi(channel.provider).name()}`}</legend>
+      <legend className="sr-only">
+        {[channel.displayName, network].filter((part) => part !== null).join(' ')}
+      </legend>
       <p aria-hidden="true" className="text-sm">
-        {channel.displayName}{' '}
-        <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
+        {channel.displayName} <span className="text-muted-foreground">{network}</span>
       </p>
       <Fields
         channel={channel}

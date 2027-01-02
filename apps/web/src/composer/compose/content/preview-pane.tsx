@@ -1,12 +1,11 @@
 import { Segmented } from '@kronaut/ui';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
-import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
-import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { loadPreview } from '../load.ts';
+import { channelOnNetwork } from './channel-label.ts';
 import { previewTargets } from './targets.ts';
 import type { ContentsState } from './use-contents.ts';
 
@@ -56,10 +55,7 @@ export function PreviewPane({ state }: { readonly state: ContentsState }) {
             label={composeText.compose_preview_channel()}
             segments={targets.map(({ channel }) => ({
               value: channel.id,
-              label: m.compose_limit_channel({
-                channel: channel.displayName,
-                network: providerUi(channel.provider).name(),
-              }),
+              label: channelOnNetwork(channel.displayName, channel.provider),
               pressed: channel.id === shown?.channel.id,
               icon: segmentIcon(
                 channel,
