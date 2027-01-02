@@ -43,6 +43,9 @@ beforeAll(async () => {
     [{ ...fake.runtime, id: PROVIDER }],
     () => ({}) as HttpClient,
   );
+  await asOwner((trx) =>
+    sql`alter role kronaut_broker_login set deadlock_timeout = '5s'`.execute(trx),
+  );
   broker = startTestBroker(test.brokerUrl, { keyring, providers, logger });
   deps = fixture.publishWith({ providers });
 });
@@ -153,7 +156,8 @@ async function linksOf(destinationId: string) {
 }
 
 // A person's save holds one destination, the deletion waits for it, and then the save goes on.
-// Of two that block each other, Postgres ends the one that looks first. The person waits longer, so that is the run.
+// Of two that block each other, Postgres ends the one that looks for it first, and each looks once. The person
+// looks after a minute and the run after 5 seconds, so it is the run if the person's second lock comes by then.
 function whileSaving<T>(destinationId: string, run: () => Promise<T>, next: RawBuilder<unknown>) {
   let saving: TenantDb | undefined;
   return whileHeld(
