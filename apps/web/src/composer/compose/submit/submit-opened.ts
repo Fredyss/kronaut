@@ -7,7 +7,7 @@ import { needsApproval } from '../../../records/posts/refusal.ts';
 import { rescheduleBody, reschedulePost } from '../../../records/posts/reschedule.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
-import { keyedWrite, refresh, type SaveSession } from './save-session.ts';
+import { keyedWrite, MAKES_DRAFT, refresh, type SaveSession } from './save-session.ts';
 import { SubmitError, type SubmitStep, type SubmitTarget, savedTargets } from './submit-error.ts';
 
 type Targets = readonly SubmitTarget[];
@@ -22,8 +22,11 @@ export async function unschedule(s: SaveSession, post: Post, accounts: Targets):
   try {
     const data = await keyedWrite(
       s,
-      'unschedule',
-      JSON.stringify({ postId: post.id, body }),
+      {
+        slot: 'unschedule',
+        fingerprint: JSON.stringify({ postId: post.id, body }),
+        makes: MAKES_DRAFT,
+      },
       async (keyed) => {
         const headers = idempotency(keyed);
         return (await postsUnschedule({ client: s.client, path, body, headers })).data;
@@ -60,7 +63,7 @@ function voided(before: Post, after: Post): boolean {
 }
 
 function tagStep(s: SaveSession, post: Post, when: ComposeWhen): SubmitStep {
-  if (s.opened || s.lost !== null || isScheduled(post)) return 'tags_opened';
+  if (s.opened || s.lost.length > 0 || isScheduled(post)) return 'tags_opened';
   return when.mode === 'draft' ? 'tags' : 'tags_unscheduled';
 }
 
@@ -80,8 +83,7 @@ export async function saveTags(
   try {
     const data = await keyedWrite(
       s,
-      'tags',
-      JSON.stringify({ postId: post.id, body }),
+      { slot: 'tags', fingerprint: JSON.stringify({ postId: post.id, body }) },
       async (keyed) => {
         const headers = idempotency(keyed);
         return (await postsTagsReplace({ client: s.client, path, body, headers })).data;
@@ -97,16 +99,19 @@ export async function saveTags(
   }
 }
 
-function toMinute(local: string): string {
-  return Temporal.PlainDateTime.from(local).toString({ smallestUnit: 'minute' });
+// The server moves a time that a clock change skips, so the post holds another one than the form.
+function toMinute(local: string, tz: string): string {
+  const exists = Temporal.PlainDateTime.from(local).toZonedDateTime(tz).toPlainDateTime();
+  return exists.toString({ smallestUnit: 'minute' });
 }
 
 export function sameWhen(post: Post, when: ScheduleWhen): boolean {
   if (when.mode === 'asap') return post.scheduleMode === 'asap';
   if (when.mode === 'queue') return post.scheduleMode === 'local_per_destination';
   if (post.scheduleMode !== 'instant' || post.scheduleLocal === null) return false;
-  const sameTime = toMinute(post.scheduleLocal) === toMinute(when.scheduleLocal);
-  return sameTime && post.scheduleTz === when.scheduleTz;
+  const { scheduleLocal, scheduleTz } = when;
+  if (post.scheduleTz !== scheduleTz) return false;
+  return toMinute(post.scheduleLocal, scheduleTz) === toMinute(scheduleLocal, scheduleTz);
 }
 
 export function keepsSlot(post: Post, mode: ComposeWhen['mode']): boolean {
@@ -129,8 +134,11 @@ async function reschedule(s: SaveSession, post: Post, move: Move): Promise<Post>
   try {
     return await keyedWrite(
       s,
-      'schedule',
-      JSON.stringify({ postId: post.id, reschedule: body }),
+      {
+        slot: 'schedule',
+        fingerprint: JSON.stringify({ postId: post.id, reschedule: body }),
+        makes: { versions: 2, is: (moved) => isScheduled(moved) && sameWhen(moved, move.when) },
+      },
       (keyed) => reschedulePost({ ...write, headers: idempotency(keyed), attempts: 1 }),
     );
   } catch (error) {
@@ -141,7 +149,7 @@ async function reschedule(s: SaveSession, post: Post, move: Move): Promise<Post>
 
 // An opened post without a fixed time can't be given a new consent by a move, so it stays as it is.
 function isAsChosen(s: SaveSession, post: Post, when: ScheduleWhen, input: ComposeInput): boolean {
-  if (s.lost !== null || !sameWhen(post, when)) return false;
+  if (s.lost.length > 0 || !sameWhen(post, when)) return false;
   if (when.mode !== 'instant' && s.opened) return true;
   if (when.mode === 'instant' && when.repeat !== undefined) return false;
   return consentBody(post, input.consent, 'scheduled').consent === undefined;

@@ -15,14 +15,19 @@ const at = (scheduleLocal: string) => ({
 const MONDAY = at('2999-03-04T09:30');
 const TUESDAY = at('2999-03-05T09:30');
 const ASAP: ComposeWhen = { mode: 'asap' };
+const { mode: _, ...MONDAY_TIME } = MONDAY;
+
+function openedDraft(fields: object = {}) {
+  const server = fakeServer();
+  Object.assign(server.post, { text: 'Hello', ...fields });
+  const fingerprint = formFingerprint(input('Hello'));
+  const start = { post: asPost(structuredClone(server.post)), fingerprint };
+  return { ...server, submit: createSubmitter(server.client, 'ws_1', start) };
+}
 
 describe('an opened post whose schedule got no answer', () => {
   async function openedAfterLost(fate: Lost, when: ComposeWhen, fields: object = {}) {
-    const server = fakeServer();
-    Object.assign(server.post, { text: 'Hello', ...fields });
-    const fingerprint = formFingerprint(input('Hello'));
-    const start = { post: asPost(structuredClone(server.post)), fingerprint };
-    const submit = createSubmitter(server.client, 'ws_1', start);
+    const { submit, ...server } = openedDraft(fields);
     server.lose.schedule = fate;
     await submit(input('Hello', { when })).catch(() => undefined);
     server.steps.length = 0;
@@ -42,11 +47,36 @@ describe('an opened post whose schedule got no answer', () => {
     expect(steps).toEqual(['read', 'unschedule']);
   });
 
-  it('does not pass for a draft when someone else edited and scheduled it', async () => {
+  it.each([
+    ['edited and scheduled it', 2, MONDAY],
+    ['scheduled it for another time', 1, TUESDAY],
+  ])('does not pass for a draft when someone else %s', async (_, versions, { mode, ...time }) => {
     const { submit, post } = await openedAfterLost('never arrived', MONDAY);
-    Object.assign(post, { version: post.version + 2, publishSummary: 'scheduled' });
+    const theirs = { ...time, scheduleMode: mode, publishSummary: 'scheduled' };
+    const { destinations } = opened('scheduled');
+    Object.assign(post, { ...theirs, destinations, version: post.version + versions });
     const error = await submit(input('Hello', { when: DRAFT })).catch((e: unknown) => e);
     expect(error).toMatchObject({ cause: { code: 'version_conflict' } });
+    expect(post).toMatchObject(theirs);
+  });
+
+  it('is not called a draft now after a refused edit, because it was one all along', async () => {
+    const { submit, refuse } = await openedAfterLost('never arrived', MONDAY);
+    await submit(input('Hello', { when: DRAFT }));
+    refuse.edit = 422;
+    const error = await submit(input('Edited', { when: DRAFT })).catch((e: unknown) => e);
+    expect(error).toMatchObject({ step: 'update', nowDraft: false });
+  });
+
+  it('does not take an edit by someone else for its own empty one', async () => {
+    const { submit, post, lose } = await openedAfterLost('never arrived', MONDAY);
+    lose.edit = 'never arrived';
+    await submit(input('Hello', { when: DRAFT })).catch(() => undefined);
+    Object.assign(post, { version: post.version + 1, text: 'by someone else' });
+    for (const text of ['Hello', 'Edited']) {
+      await submit(input(text, { when: DRAFT })).catch(() => undefined);
+    }
+    expect(post.text).toBe('by someone else');
   });
 
   it('keeps its canceled channel, and is no draft to a schedule that arrives later', async () => {
@@ -60,14 +90,49 @@ describe('an opened post whose schedule got no answer', () => {
     expect(post).toMatchObject({ publishSummary: 'draft', destinations: [own, canceled] });
   });
 
-  it('sends the same empty edit again when that got no answer either', async () => {
+  it('knows its own empty edit when that got no answer either', async () => {
     const { submit, steps, post, lose } = await openedAfterLost('never arrived', MONDAY);
     lose.edit = 'committed';
     const error = await submit(input('Hello', { when: DRAFT })).catch((e: unknown) => e);
     expect(error).toMatchObject({ step: 'update' });
     await submit(input('Hello', { when: DRAFT }));
-    expect(steps).toEqual(['read', 'edit', 'edit']);
+    expect(steps).toEqual(['read', 'edit', 'read']);
     expect(post).toMatchObject({ text: 'Hello', version: 2 });
+    await submit(input('Edited', { when: DRAFT }));
+    expect(post.version).toBe(3);
+  });
+
+  it.each([
+    ['late', 'edit'],
+    ['committed', 'unschedule'],
+  ] as const)('is known again after its edit was answered late too: %s', async (fate, step) => {
+    const { submit, steps, post, lose, arrive } = openedDraft();
+    lose.edit = 'committed';
+    lose.schedule = fate;
+    for (const _ of [1, 2]) await submit(input('Edited', { when: MONDAY })).catch(() => undefined);
+    steps.length = 0;
+    await submit(input('Edited', { when: DRAFT }));
+    expect(steps).toEqual(['read', step]);
+    arrive();
+    expect(post.publishSummary).toBe('draft');
+  });
+
+  it('is taken back when the server moved its time out of a clock change', async () => {
+    const { submit, steps, post } = await openedAfterLost('committed', at('2035-03-25T02:30'));
+    post.scheduleLocal = '2035-03-25T03:30:00';
+    await submit(input('Hello', { when: DRAFT }));
+    expect(steps).toEqual(['read', 'unschedule']);
+  });
+
+  it('is taken back when the first of two lost schedules went through', async () => {
+    const { submit, steps, post, lose, arrive } = await openedAfterLost('late', MONDAY);
+    lose.schedule = 'late';
+    await submit(input('Hello', { when: TUESDAY })).catch(() => undefined);
+    arrive();
+    expect(post).toMatchObject(MONDAY_TIME);
+    steps.length = 0;
+    await submit(input('Hello', { when: DRAFT }));
+    expect(steps).toEqual(['read', 'unschedule']);
   });
 
   it('is not written again when its schedule was refused and nothing changed', async () => {
@@ -100,6 +165,34 @@ describe('an opened post whose schedule got no answer', () => {
     expect(error).toMatchObject({ step, outdated: false, cause: { code: 'version_conflict' } });
     expect(post.text).toBe('by someone else');
   });
+});
+
+describe('an opened post whose edit got no answer', () => {
+  async function editedAfterLost(fate: Lost) {
+    const { submit, ...server } = openedDraft();
+    server.lose.edit = fate;
+    await submit(input('Edited', { when: MONDAY })).catch(() => undefined);
+    server.steps.length = 0;
+    return { ...server, keep: () => submit(input('Edited', { when: DRAFT })) };
+  }
+
+  it.each(['committed', 'never arrived'] as const)('is kept as a draft: %s', async (fate) => {
+    const { keep, post, steps } = await editedAfterLost(fate);
+    await keep();
+    expect(steps).toEqual(['read', 'edit']);
+    expect(post).toMatchObject({ publishSummary: 'draft', version: 2 });
+    expect(post.text).toContain('Edited');
+  });
+
+  it.each([{ text: 'by someone else' }, { publishSummary: 'scheduled' }])(
+    'is not called a draft by the first answer once someone else made it %o',
+    async (theirs) => {
+      const { keep, post } = await editedAfterLost('committed');
+      Object.assign(post, { ...theirs, version: post.version + 1 });
+      await expect(keep()).rejects.toMatchObject({ cause: { code: 'version_conflict' } });
+      expect(post).toMatchObject(theirs);
+    },
+  );
 });
 
 function openedScheduled() {
@@ -164,14 +257,68 @@ describe('an opened scheduled post', () => {
     },
   );
 
-  it('keeps the time that someone else gave it', async () => {
-    const { save, post, refuse } = openedScheduled();
-    refuse.reschedule = 422;
+  it.each(
+    [MONDAY, DRAFT].flatMap((when) => [
+      [when, { refuse: 422 }] as const,
+      [when, { lose: 'never arrived' }] as const,
+    ]),
+  )('keeps the time that someone else gave it: %o after %o', async (when, first) => {
+    const { save, post, refuse, lose } = openedScheduled();
+    if ('refuse' in first) refuse.reschedule = first.refuse;
+    else lose.reschedule = first.lose;
     await save('Hello', TUESDAY);
     const theirs = { scheduleLocal: '2999-03-06T09:30', version: post.version + 2 };
     Object.assign(post, theirs);
-    expect(await save('Hello', MONDAY)).toMatchObject({ cause: { code: 'version_conflict' } });
+    expect(await save('Hello', when)).toMatchObject({ cause: { code: 'version_conflict' } });
     expect(post).toMatchObject(theirs);
+  });
+
+  it('stays as someone else left it when they took it out of the schedule', async () => {
+    const { save, post, lose } = openedScheduled();
+    lose.reschedule = 'never arrived';
+    await save('Hello', TUESDAY);
+    const destinations = post.destinations.map((d) => ({ ...d, state: 'draft' }));
+    const theirs = { publishSummary: 'draft', version: post.version + 1 };
+    Object.assign(post, { ...theirs, destinations });
+    expect(await save('Edited', DRAFT)).toMatchObject({ cause: { code: 'version_conflict' } });
+    expect(post).toMatchObject({ ...theirs, text: 'Hello' });
+  });
+
+  it.each([
+    ['committed', ['read', 'schedule']],
+    ['never arrived', ['read', 'reschedule']],
+  ] as const)(
+    'gets the time it had after taking it back got no answer: %s',
+    async (fate, steps) => {
+      const { save, post, lose, steps: sent } = openedScheduled();
+      lose.unschedule = fate;
+      await save('Hello', DRAFT);
+      sent.length = 0;
+      await save('Hello', MONDAY);
+      expect(sent).toEqual(steps);
+      expect(post).toMatchObject({ publishSummary: 'scheduled', ...MONDAY_TIME });
+    },
+  );
+
+  it('is not called a draft by the first answer once someone else scheduled it', async () => {
+    const { save, post, lose } = openedScheduled();
+    lose.unschedule = 'committed';
+    await save('Hello', DRAFT);
+    const { destinations } = opened('scheduled');
+    const theirs = { publishSummary: 'scheduled', version: post.version + 1 };
+    Object.assign(post, { ...theirs, destinations });
+    expect(await save('Hello', DRAFT)).toMatchObject({
+      offSchedule: false,
+      cause: { code: 'version_conflict' },
+    });
+  });
+
+  it('is called a draft once it reads as one after taking it back got no answer', async () => {
+    const { save, lose, refuse } = openedScheduled();
+    lose.unschedule = 'committed';
+    expect(await save('Hello', DRAFT)).toMatchObject({ nowDraft: false, offSchedule: false });
+    refuse.schedule = 422;
+    expect(await save('Hello', MONDAY)).toMatchObject({ step: 'schedule', nowDraft: true });
   });
 
   it.each([
@@ -221,6 +368,28 @@ describe('an opened scheduled post', () => {
     post.version += 1;
     refuse.edit = 429;
     expect(await save('Edited again', DRAFT)).toMatchObject({ nowDraft: false, offSchedule: true });
+  });
+});
+
+describe('an opened post whose approval request got no answer', () => {
+  it.each([
+    [MONDAY.scheduleLocal, 'in_review', 'draft'],
+    ['2999-03-06T09:30', 'in_review', 'in_review'],
+    [MONDAY.scheduleLocal, 'scheduled', 'scheduled'],
+  ])('edits what stands for %s, %s, only when it is its own', async (time, found, left) => {
+    const server = fakeServer();
+    Object.assign(server.post, { text: 'Hello' });
+    const fingerprint = formFingerprint(input('Hello'));
+    const start = { post: asPost(structuredClone(server.post)), fingerprint };
+    const submit = createSubmitter(server.client, 'ws_1', start);
+    server.lose.request = 'never arrived';
+    const asked = { when: MONDAY, request: { note: 'please' } };
+    await submit(input('Hello', asked)).catch(() => undefined);
+    const request = { ...MONDAY, scheduleMode: 'instant', scheduleLocal: time };
+    const { destinations } = opened(found === 'scheduled' ? 'scheduled' : 'draft');
+    Object.assign(server.post, { ...request, destinations, publishSummary: found, version: 2 });
+    await submit(input('Edited', { when: DRAFT })).catch(() => undefined);
+    expect(server.post.publishSummary).toBe(left);
   });
 });
 

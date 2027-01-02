@@ -181,6 +181,19 @@ describe('composer dialog', () => {
     },
   );
 
+  it('shows the post as it is now when the answer to the save was older', async () => {
+    const posts = [stored(POST_ID, 'draft')];
+    start(`/posts/${POST_ID}`, posts, ({ method }) => {
+      if (method !== 'PATCH') return undefined;
+      posts[0] = stored(POST_ID, 'draft', 'By someone else');
+      return Response.json(stored(POST_ID, 'draft', 'Changed'));
+    });
+    fireEvent.click(await screen.findByRole('link', { name: 'Edit' }));
+    await saveEdit();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findAllByText('By someone else')).not.toHaveLength(0);
+  });
+
   it('ignores Close during a save, then closes once when it finishes', async () => {
     const draft = stored(POST_ID, 'draft');
     const response = Promise.withResolvers<Response>();

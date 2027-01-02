@@ -69,8 +69,9 @@ function usePublish(
   const run = useMutation({
     mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
     onSuccess: async (post) => {
-      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
+      // In this order, because the answer to a request that was sent again can be older than the post.
       queryClient.setQueryData(postKey(workspaceId, post.id), post);
+      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
       if (onDone !== undefined) return onDone(post);
       await navigate({ to: '/posts/$postId', params: { postId: post.id } });
     },

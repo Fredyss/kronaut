@@ -4,7 +4,8 @@ import type { Post } from '../../../records/posts/queries.ts';
 import { approvalBody } from './approval-body.ts';
 import type { ComposeInput, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
-import { keyedWrite, type SaveSession } from './save-session.ts';
+import { keyedWrite, type SaveSession, type Write } from './save-session.ts';
+import { isScheduled, sameWhen } from './submit-opened.ts';
 
 export type FinishInput = Pick<ComposeInput, 'request' | 'consent' | 'acknowledgeDuplicate'> & {
   readonly when: ScheduleWhen;
@@ -28,10 +29,21 @@ export function finishFingerprint(post: Post, input: FinishInput): string {
   );
 }
 
+// A request keeps the time it asks for on the post, and one for the queue or for now has none.
+function isFinished(post: Post, { request, when }: FinishInput): boolean {
+  if (request === null) return isScheduled(post) && sameWhen(post, when);
+  return post.publishSummary === 'in_review' && (when.mode !== 'instant' || sameWhen(post, when));
+}
+
 export function finish(s: SaveSession, post: Post, input: FinishInput): Promise<Post> {
   const { request, when } = input;
   const path = { workspaceId: s.workspaceId, postId: post.id };
-  return keyedWrite(s, 'schedule', finishFingerprint(post, input), async (keyed) => {
+  const write: Write = {
+    slot: 'schedule',
+    fingerprint: finishFingerprint(post, input),
+    makes: { versions: 1, is: (read) => isFinished(read, input) },
+  };
+  return keyedWrite(s, write, async (keyed) => {
     const headers = idempotency(keyed);
     if (request === null) {
       const body = scheduleBody(post, input);

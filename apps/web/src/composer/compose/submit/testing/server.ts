@@ -17,7 +17,8 @@ const SCHEDULE_MODES: Record<string, string> = {
 function newPost() {
   const unscheduled = { scheduleMode: 'unscheduled', scheduleLocal: '', scheduleTz: '' };
   const post = { ...opened('draft', 1), ...unscheduled, text: '' };
-  return Object.defineProperty(post, 'items', { enumerable: true, get: () => post.text });
+  const items = () => (post.text.startsWith('[') ? JSON.parse(post.text) : post.text);
+  return Object.defineProperty(post, 'items', { enumerable: true, get: items });
 }
 
 type FakePost = ReturnType<typeof newPost>;
@@ -92,6 +93,15 @@ function stepOf(request: Request): Step | 'read' | 'tags' {
   return last === 'approval-requests' ? 'request' : (last as Step | 'tags');
 }
 
+// The server keeps the answer to a key in a column that sorts the names, the shortest first.
+function replayed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(replayed);
+  if (typeof value !== 'object' || value === null) return value;
+  const entries = Object.entries(value);
+  entries.sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1));
+  return Object.fromEntries(entries.map(([name, item]) => [name, replayed(item)]));
+}
+
 // One post that changes as the server changes it: a version for each write, a refusal for each state that doesn't
 // allow it, and the first answer again for a key that was already used.
 export function fakeServer() {
@@ -111,7 +121,7 @@ export function fakeServer() {
   };
   const answer = (step: Step, body: Body, key: string | null): Response => {
     const known = answers.get(key);
-    if (known !== undefined) return Response.json(known);
+    if (known !== undefined) return Response.json(replayed(known));
     const code = refusalOf(post, step, body);
     if (code !== null) return refused(code, 409);
     perform(post, step, body);

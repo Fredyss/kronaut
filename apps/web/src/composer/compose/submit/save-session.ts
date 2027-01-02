@@ -28,6 +28,25 @@ export interface SavedDraft {
 
 type Slot = 'update' | 'tags' | 'unschedule' | 'schedule';
 
+// What tells from a post that was read that this write went through: its version, counted from the one it was sent for,
+// and the state and time it asked for.
+interface Outcome {
+  readonly versions: number;
+  readonly is: (post: Post) => boolean;
+}
+
+export const MAKES_DRAFT: Outcome = {
+  versions: 1,
+  is: ({ publishSummary }) => publishSummary === 'draft',
+};
+
+// An edit that changes the content has no outcome here, because the server stores it in another form than it was sent.
+export interface Write {
+  readonly slot: Slot;
+  readonly fingerprint: string;
+  readonly makes?: Outcome;
+}
+
 export interface SaveSession {
   readonly client: Client;
   readonly workspaceId: string;
@@ -42,7 +61,8 @@ export interface SaveSession {
   refusedMove: string | null;
   // The copy of the post here is out of date: its state refused a write, or someone else changed it.
   stale: boolean;
-  lost: { readonly slot: Slot; readonly fingerprint: string } | null;
+  // All were sent for the version of the copy here, so at most one of them goes through.
+  lost: readonly Write[];
   reached: boolean;
 }
 
@@ -66,39 +86,39 @@ export function openSession(client: Client, workspaceId: string, opened?: Opened
     unscheduled: false,
     refusedMove: null,
     stale: false,
-    lost: null,
+    lost: [],
     reached: false,
   };
 }
 
-// An edit doesn't take the place of a schedule that may still go through. Tags have no version, so they are sent again.
-function markLost(s: SaveSession, slot: Slot, fingerprint: string): void {
+// Tags have no version, so they are sent again.
+function markLost(s: SaveSession, write: Write): void {
   s.reached = true;
-  if (slot === 'tags') s.savedTags = null;
-  else if (slot !== 'update' || s.lost === null) s.lost = { slot, fingerprint };
+  if (write.slot === 'tags') s.savedTags = null;
+  else s.lost = [...s.lost, write];
 }
 
 // A failed write keeps its key, so the next save of the same request replays it. One that got no answer may still be
 // running until the post has a newer version than it asked for.
 export async function keyedWrite<T>(
   s: SaveSession,
-  slot: Slot,
-  fingerprint: string,
+  write: Write,
   call: (keyed: Keyed) => Promise<T>,
 ): Promise<T> {
+  const { slot, fingerprint } = write;
   const keyed = keyFor(s.keys[slot], fingerprint);
   s.keys[slot] = keyed;
   try {
     const result = await call(keyed);
     s.keys[slot] = null;
     if (slot !== 'tags') {
-      s.lost = null;
+      s.lost = [];
       s.stale = false;
     }
     s.reached = true;
     return result;
   } catch (error) {
-    if (isAmbiguous(error)) markLost(s, slot, fingerprint);
+    if (isAmbiguous(error)) markLost(s, write);
     throw error;
   }
 }

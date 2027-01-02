@@ -173,7 +173,8 @@ describe('keeping a draft after a schedule that may have committed', () => {
   it('reads the post first and unschedules what committed', async () => {
     const { submit, sent, lines } = harness('draft', ({ line }) => {
       if (line.endsWith('/schedule')) return timedOut();
-      return line.startsWith('GET') ? Response.json(opened('scheduled', 4)) : undefined;
+      const post = { ...opened('scheduled', 4), scheduleMode: 'asap' };
+      return line.startsWith('GET') ? Response.json(post) : undefined;
     });
     await submit(input('Hello')).catch(() => undefined);
     await submit(input('Hello', { when: { mode: 'draft' } }));

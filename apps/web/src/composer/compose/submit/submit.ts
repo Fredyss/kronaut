@@ -12,12 +12,14 @@ import { finish } from './finish.ts';
 import {
   keptPost,
   keyedWrite,
+  MAKES_DRAFT,
   type OpenedPost,
   openSession,
   type PendingCreate,
   refresh,
   type SaveSession,
   sendDraft,
+  type Write,
 } from './save-session.ts';
 import { canChange, settlePending } from './settle.ts';
 import {
@@ -115,20 +117,18 @@ async function patchDraft(
   next: NextDraft<Partial<DraftBody>>,
 ): Promise<Post> {
   let post = current;
+  const isEmpty = Object.keys(next.body).length === 0;
   for (let attempt = 0; ; attempt++) {
     const patch = { expectedVersion: post.version, ...next.body };
     const path = { workspaceId: s.workspaceId, postId: post.id };
+    const fingerprint = JSON.stringify({ postId: post.id, patch });
+    const write: Write = { slot: 'update', fingerprint, ...(isEmpty && { makes: MAKES_DRAFT }) };
     try {
-      const data = await keyedWrite(
-        s,
-        'update',
-        JSON.stringify({ postId: post.id, patch }),
-        async (keyed) => {
-          const headers = idempotency(keyed);
-          const send = () => postsUpdate({ client: s.client, path, body: patch, headers });
-          return (await sendDraft(s, next.body, send)).data;
-        },
-      );
+      const data = await keyedWrite(s, write, async (keyed) => {
+        const headers = idempotency(keyed);
+        const send = () => postsUpdate({ client: s.client, path, body: patch, headers });
+        return (await sendDraft(s, next.body, send)).data;
+      });
       s.draft = { fingerprint: next.fingerprint, post: data };
       return data;
     } catch (error) {
@@ -219,7 +219,7 @@ const OUTDATED: ReadonlySet<string> = new Set([
 // changed it since, so all that is sure is that it was unscheduled.
 function leftAs({ unscheduled, lost, stale }: SaveSession, { cause }: SubmitError) {
   if (!unscheduled || cause instanceof EarlierTryError) return null;
-  if (lost !== null && lost.slot !== 'update') return null;
+  if (lost.some(({ slot }) => slot !== 'update')) return null;
   return stale ? 'off_schedule' : 'draft';
 }
 
