@@ -98,7 +98,7 @@ describe('the cover of a live video', () => {
     [
       { state: 'not_set', reason: 'picture_refused' },
       "The cover isn't set.",
-      /refused the picture/,
+      /doesn't accept this picture/,
     ],
     [{ state: 'unclear', reason: 'restored' }, /may be missing/, /restored from a backup/],
     [{ state: 'stopped', reason: 'person', maybeSet: true }, /it may be set already/, null],
