@@ -1,11 +1,9 @@
 import type { Post } from '../../../records/posts/queries.ts';
 import type { ComposeInput } from './compose-input.ts';
 import { finishFingerprint } from './finish.ts';
-import { refresh, type SaveSession } from './save-session.ts';
+import { refresh, type SavedDraft, type SaveSession } from './save-session.ts';
 import { EarlierTryError, SubmitError, type SubmitTarget } from './submit-error.ts';
 import { isScheduled, sameWhen } from './submit-opened.ts';
-
-type Draft = NonNullable<SaveSession['draft']>;
 
 // Sent again under its key, the same request answers what the lost one did.
 function repeatsLost(s: SaveSession, post: Post, { when, ...input }: ComposeInput): boolean {
@@ -33,30 +31,29 @@ export function canChange(
   return publishSummary === 'draft' || publishSummary === 'scheduled';
 }
 
-// An edit is a version of its own, a schedule takes one and a move two. So a scheduled post this close to the copy here
-// still has its content, while a draft that was a draft before and has a newer version was edited.
+// An edit is a version of its own. So is a way into the schedule and one out of it, and a move is both. A post with more
+// versions than it took to come here was edited.
 function hasContentOf({ version, publishSummary }: Post, before: Post): boolean {
-  if (publishSummary === 'draft' && !isScheduled(before)) return version === before.version;
-  return version <= before.version + (isScheduled(before) ? 2 : 1);
+  const out = isScheduled(before) ? 1 : 0;
+  const back = publishSummary === 'draft' ? 0 : 1;
+  return version <= before.version + out + back;
 }
 
 // A new post gets the content of the form again unless it surely has it. A draft gets it in any case, because a request
 // that may still be running is refused by the newer version.
-function settleNew(before: Draft, post: Post): Draft {
+function settleNew(before: SavedDraft, post: Post): SavedDraft {
   const isKept = post.publishSummary !== 'draft' && hasContentOf(post, before.post);
   return { fingerprint: isKept ? before.fingerprint : '', post };
 }
 
-// An opened post that someone else changed keeps the version it was opened on, so the server refuses to write over it. An
-// edit drops canceled channels, so a post that has one isn't written again only for a request that may still be running.
-function settleOpened(s: SaveSession, before: Draft, post: Post): Draft {
+// An opened post that someone else changed keeps the version it was opened on, so the server refuses to write over it.
+function settleOpened(s: SaveSession, before: SavedDraft, post: Post): SavedDraft {
   const isDraft = post.publishSummary === 'draft';
-  if (!hasContentOf(post, before.post)) {
-    return { fingerprint: isDraft ? before.fingerprint : '', post: before.post };
+  if (hasContentOf(post, before.post)) {
+    return { fingerprint: before.fingerprint, post, overdue: isDraft && s.lost !== null };
   }
-  const hasCanceled = post.destinations.some(({ state }) => state === 'canceled');
-  const mayStillRun = isDraft && s.lost !== null && !hasCanceled;
-  return { fingerprint: mayStillRun ? '' : before.fingerprint, post };
+  const opened = { fingerprint: '', post: before.post };
+  return isDraft ? { ...opened, fingerprint: before.fingerprint, theirs: post } : opened;
 }
 
 // A write that got no answer may have gone through, so the copy here can't say what the post is.

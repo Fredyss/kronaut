@@ -17,6 +17,15 @@ export interface OpenedPost {
   readonly fingerprint: string;
 }
 
+// `post` stays as it was opened when someone else has changed it, so that no write goes over their edit, and `theirs` is
+// what it is now. `overdue` means that a request without an answer may still run, until the post has a newer version.
+export interface SavedDraft {
+  readonly fingerprint: string;
+  post: Post;
+  theirs?: Post;
+  readonly overdue?: boolean;
+}
+
 type Slot = 'update' | 'tags' | 'unschedule' | 'schedule';
 
 export interface SaveSession {
@@ -28,7 +37,7 @@ export interface SaveSession {
   readonly keys: Record<Slot, Keyed | null>;
   create: PendingCreate | null;
   savedTags: readonly string[] | null;
-  draft: { readonly fingerprint: string; post: Post } | null;
+  draft: SavedDraft | null;
   unscheduled: boolean;
   refusedMove: string | null;
   stale: boolean;

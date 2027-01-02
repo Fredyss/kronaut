@@ -37,10 +37,15 @@ function isPast(when: ComposeWhen): boolean {
 
 export type Submit = (input: ComposeInput) => Promise<Post>;
 
-interface NextDraft {
+interface NextDraft<Body = DraftBody> {
   readonly when: ComposeWhen;
-  readonly body: DraftBody;
+  readonly body: Body;
   readonly fingerprint: string;
+}
+
+function theirDraft({ draft }: SaveSession, { when, fingerprint }: NextDraft): Post | null {
+  if (when.mode !== 'draft' || draft?.fingerprint !== fingerprint) return null;
+  return draft.theirs ?? null;
 }
 
 async function ensureDraft(
@@ -49,11 +54,15 @@ async function ensureDraft(
   accounts: readonly SubmitTarget[],
 ): Promise<Post> {
   const { body, fingerprint, when } = next;
+  const theirs = theirDraft(s, next);
+  if (theirs !== null) return theirs;
   if (s.draft !== null && isScheduled(s.draft.post)) {
     if (isPast(when)) throw new SubmitError('unschedule', new PastTimeError(), accounts);
     s.draft.post = await unschedule(s, s.draft.post, accounts);
   }
-  if (s.draft?.fingerprint === fingerprint) return s.draft.post;
+  if (s.draft?.fingerprint === fingerprint) {
+    return s.draft.overdue === true ? await outrun(s, s.draft.post, next, accounts) : s.draft.post;
+  }
   if (s.draft !== null) return await updateDraft(s, s.draft.post, next, accounts);
   if (s.create !== null && s.create.fingerprint !== fingerprint && s.create.ambiguous) {
     const earlier = await createDraft(s, s.create, accounts, true);
@@ -100,7 +109,11 @@ function isStaleVersion(error: unknown): boolean {
   return errorCode(error) === 'version_conflict';
 }
 
-async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promise<Post> {
+async function patchDraft(
+  s: SaveSession,
+  current: Post,
+  next: NextDraft<Partial<DraftBody>>,
+): Promise<Post> {
   let post = current;
   for (let attempt = 0; ; attempt++) {
     const patch = { expectedVersion: post.version, ...next.body };
@@ -123,6 +136,21 @@ async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promi
       post = await refresh(s, post);
       if (!canChange(s, post, true)) throw new EarlierTryError(post.id);
     }
+  }
+}
+
+// Nothing changed, but a request that still runs has to meet a newer version. An edit that names the channels would drop
+// the canceled ones, so this one names nothing.
+async function outrun(
+  s: SaveSession,
+  current: Post,
+  next: NextDraft,
+  accounts: readonly SubmitTarget[],
+): Promise<Post> {
+  try {
+    return await patchDraft(s, current, { ...next, body: {} });
+  } catch (error) {
+    throw new SubmitError('update', error, accounts);
   }
 }
 

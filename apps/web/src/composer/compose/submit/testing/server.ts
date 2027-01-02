@@ -25,7 +25,7 @@ function enter(post: FakePost, publishSummary: string, when: Body = {}): void {
   const { mode, repeat, scheduleLocal = '', scheduleTz = '' } = when;
   const state = publishSummary === 'scheduled' ? 'scheduled' : 'draft';
   const scheduleMode = SCHEDULE_MODES[String(mode)] ?? 'unscheduled';
-  const destinations = post.destinations.map((d) => ({ ...d, state }));
+  const destinations = post.destinations.map((d) => (d.state === 'canceled' ? d : { ...d, state }));
   const seriesId = repeat === undefined ? post.seriesId : 'series_1';
   const changes = { publishSummary, scheduleMode, scheduleLocal, scheduleTz };
   Object.assign(post, { ...changes, destinations, seriesId });
@@ -50,8 +50,15 @@ function refusalOf(post: FakePost, step: Step, body: Body): string | null {
   return NEEDS[step] === post.publishSummary ? null : 'conflict';
 }
 
+// An edit that names the channels drops the canceled ones, because the form doesn't show them.
+function write(post: FakePost, { items, destinations }: Body): void {
+  if (items !== undefined) post.text = JSON.stringify(items);
+  if (destinations === undefined) return;
+  post.destinations = post.destinations.filter(({ state }) => state !== 'canceled');
+}
+
 function perform(post: FakePost, step: Step, body: Body): void {
-  if (step === 'create' || step === 'edit') post.text = JSON.stringify(body.items);
+  if (step === 'create' || step === 'edit') write(post, body);
   if (step === 'create') return;
   post.version += step === 'reschedule' ? 2 : 1;
   if (step === 'schedule') enter(post, 'scheduled', body);
@@ -94,7 +101,7 @@ export function fakeServer() {
     land('behind the read');
     return Response.json(body);
   };
-  const write = (step: Step, body: Body, key: string | null): Response => {
+  const answer = (step: Step, body: Body, key: string | null): Response => {
     const known = answers.get(key);
     if (known !== undefined) return Response.json(known);
     const code = refusalOf(post, step, body);
@@ -116,7 +123,7 @@ export function fakeServer() {
       if (step === 'tags') return lost ? refused('unavailable', 503) : Response.json({ tags: [] });
       const status = take(refuse, step);
       if (status !== undefined) return refused('refused', status);
-      const run = () => write(step, body, key);
+      const run = () => answer(step, body, key);
       if (lost === undefined) return run();
       if (lost === 'committed') run();
       waiting[lost]?.push(run);

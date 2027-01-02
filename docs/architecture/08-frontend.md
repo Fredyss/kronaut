@@ -170,7 +170,8 @@
 
     | The post is | What the save does |
     |---|---|
-    | a draft | writes the draft again, so a request that is still running is refused, then schedules if asked to; an opened post only on the version that was opened, and not when it has a canceled channel, which an edit would remove |
+    | a draft | writes the draft again, so a request that is still running is refused, then schedules if asked to; an opened post only on the version that was opened, and without naming its content or channels when nothing in them changed, because an edit that names the channels drops the canceled ones |
+    | an opened post that someone else made a draft or edited | nothing for "Keep as draft" without a change, and the page shows their version; anything else is refused, and the composer offers to reload |
     | scheduled as chosen | nothing, or the same schedule again while a request may still be running |
     | scheduled otherwise | like any scheduled post: a new fixed time goes through `reschedule`, the rest unschedules first |
     | in review | changed content withdraws the request; without a change it stops |

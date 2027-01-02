@@ -89,6 +89,7 @@ export async function saveTags(
     s.savedTags = tagIds;
     const saved = { ...post, tags: data.tags };
     if (s.draft !== null) s.draft.post = saved;
+    if (s.draft?.theirs !== undefined) s.draft.theirs = { ...s.draft.theirs, tags: data.tags };
     return saved;
   } catch (error) {
     throw new SubmitError(tagStep(s, post, when), error, accounts);
@@ -152,7 +153,7 @@ export async function moveScheduled(
 ): Promise<Post | null> {
   const { when, request } = input;
   const current = s.draft;
-  if (current === null || when.mode === 'draft') return null;
+  if (current === null || current.theirs !== undefined || when.mode === 'draft') return null;
   if (current.fingerprint !== fingerprint || !isScheduled(current.post)) return null;
   if (isAsChosen(s, current.post, when, input)) return current.post;
   if (when.mode !== 'instant' || when.repeat !== undefined) return null;
