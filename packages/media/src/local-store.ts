@@ -19,6 +19,7 @@ import {
   type FileCheck,
   type FileForm,
   formOf,
+  lendCopy,
   lookAt,
   missing,
   placeChecked,
@@ -27,7 +28,7 @@ import {
   renewObject,
   type StoredObject,
 } from './stored-object.ts';
-import { LENT_PREFIX, writeBeside } from './write-beside.ts';
+import { writeBeside } from './write-beside.ts';
 
 export interface MediaStore {
   put(key: string, data: ObjectData, sha256: Uint8Array): Promise<{ bytes: number }>;
@@ -48,8 +49,12 @@ export interface MediaStore {
   // When the file got here: a copy that keeps the old date of a file counts from the day of the copy.
   arrivedAt(key: string): Promise<Date | null>;
   // For tools that jump around in a file, such as ffmpeg: a sealed one is lent out as a plain copy. The path is only good
-  // while `use` runs.
-  withFile<T>(key: string, use: (path: string) => Promise<T>): Promise<T | null>;
+  // while `use` runs. The signal stops the copying, and a disk without room for it is refused before.
+  withFile<T>(
+    key: string,
+    use: (path: string) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T | null>;
   delete(key: string): Promise<void>;
   removeTemporaryBefore(before: Date): Promise<number>;
 }
@@ -123,18 +128,16 @@ export function createLocalStore(root: string, sealing: Sealing): MediaStore {
       return (await lstatOrNull(pathFor(key)))?.ctime ?? null;
     },
 
-    async withFile(key, use) {
+    async withFile(key, use, signal) {
       const { path, ...object } = objectOf(key);
       if ((await lstatOrNull(path))?.isFile() !== true) return null;
       const opened = await openObject(path, object);
       if (opened === null) return null;
-      const stream = opened.stream as Readable;
-      if (opened.version === null) {
-        stream.destroy();
-        return await use(path);
+      if (opened.version !== null) {
+        return await lendCopy({ places, opened, signal }, use);
       }
-      await places.makeTmp();
-      return await writeBeside(tmpDir, stream, use, { prefix: LENT_PREFIX });
+      (opened.stream as Readable).destroy();
+      return await use(path);
     },
 
     async delete(key) {

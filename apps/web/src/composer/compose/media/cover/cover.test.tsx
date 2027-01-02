@@ -296,6 +296,12 @@ describe('the cover of a video in the composer', () => {
       { code: 'unprocessable', details: [{ path: MOMENT_PATH, code: 'moment_too_slow' }] },
       /Taking the cover out of the video took too long/,
     ],
+    [
+      'found no room on the disk',
+      422,
+      { code: 'unprocessable', details: [{ path: MOMENT_PATH, code: 'moment_no_room' }] },
+      /The server's disk is too full to take the cover out of the video/,
+    ],
     ['had no turn for too long', 503, { code: 'unavailable' }, /./],
   ])(
     'can be removed after taking its moment %s, and the post is saved without it',

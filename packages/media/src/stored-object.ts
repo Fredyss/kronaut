@@ -4,9 +4,10 @@ import { Readable } from 'node:stream';
 import { assertRoom } from './disk-room.ts';
 import { MediaHashError } from './media-hash-error.ts';
 import { type OpenedMedia, openObject, type Sealing, sealed } from './object-file.ts';
+import type { Places } from './places.ts';
 import { SealedFileError } from './sealed/part.ts';
 import { lstatOrNull } from './stat-or-null.ts';
-import { linkNew, writeBeside } from './write-beside.ts';
+import { LENT_PREFIX, linkNew, writeBeside } from './write-beside.ts';
 
 type Wrong = { readonly state: 'damaged' } | { readonly state: 'away'; readonly cause: unknown };
 
@@ -91,15 +92,22 @@ export async function placeChecked(
 
 class SourceError extends Error {}
 
+async function* until(
+  stream: AsyncIterable<Uint8Array>,
+  signal: AbortSignal | undefined,
+): AsyncGenerator<Uint8Array> {
+  for await (const chunk of stream) {
+    signal?.throwIfAborted();
+    yield chunk;
+  }
+}
+
 async function* readable(
   stream: AsyncIterable<Uint8Array>,
   signal?: AbortSignal,
 ): AsyncGenerator<Uint8Array> {
   try {
-    for await (const chunk of stream) {
-      signal?.throwIfAborted();
-      yield chunk;
-    }
+    yield* until(stream, signal);
   } catch (cause) {
     signal?.throwIfAborted();
     throw new SourceError('the old file broke off', { cause });
@@ -157,6 +165,28 @@ export async function renewObject(
   } catch (error) {
     if (error instanceof SourceError) return wrong(error.cause);
     throw error;
+  } finally {
+    close(opened);
+  }
+}
+
+interface Lending {
+  readonly places: Places;
+  readonly opened: OpenedMedia;
+  readonly signal: AbortSignal | undefined;
+}
+
+// A plain copy of an encrypted file, which is only there while `use` runs.
+export async function lendCopy<T>(
+  { places, opened, signal }: Lending,
+  use: (path: string) => Promise<T>,
+): Promise<T> {
+  try {
+    signal?.throwIfAborted();
+    await places.makeTmp();
+    await assertRoom(places.tmpDir, opened.size);
+    const chunks = until(opened.stream as AsyncIterable<Uint8Array>, signal);
+    return await writeBeside(places.tmpDir, chunks, use, { prefix: LENT_PREFIX });
   } finally {
     close(opened);
   }

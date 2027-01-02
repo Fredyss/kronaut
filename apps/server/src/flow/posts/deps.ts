@@ -15,7 +15,8 @@ export interface Moment {
   readonly atMs: number;
 }
 
-export type StillProblem = 'moment_unreadable' | 'moment_too_slow' | 'media_damaged';
+export type StillProblem =
+  'moment_unreadable' | 'moment_too_slow' | 'moment_no_room' | 'media_damaged';
 
 export type SavedStill = { readonly id: string } | { readonly code: StillProblem };
 
