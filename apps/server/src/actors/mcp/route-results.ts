@@ -19,10 +19,13 @@ function itemsElement(response: z.ZodType): z.ZodObject {
 const Text = z.string();
 
 const Option = z.object({ value: Text, label: UntrustedText });
+const Signature = z.object({ id: Text, name: UntrustedText, text: UntrustedText });
 
 export function channelsResult(response: z.ZodType): ResultSchema {
   const channel = itemsElement(response).extend({
+    handle: UntrustedText.nullable(),
     displayName: UntrustedText,
+    signature: Signature.nullable(),
     settingOptions: z.record(Text, z.array(Option)),
   });
   return z.object({ items: z.array(channel) });

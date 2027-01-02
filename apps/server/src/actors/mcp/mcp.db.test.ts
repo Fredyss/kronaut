@@ -272,9 +272,27 @@ describe('mcp tools', () => {
   });
 
   it('INJ-02: wraps third-party text as untrusted', async () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Cheers' }] }],
+    };
+    const text = await call('POST', 'saved-texts', ownerAuth, { name: 'Sig', doc });
+    const saved = (await text.json()) as { id: string };
+    const sign = (savedTextId: string | null) =>
+      call('PUT', `channels/${accountA}/saved-text`, ownerAuth, { savedTextId });
+    await sign(saved.id);
     const channels = await callTool(agent, 'list_channels', {});
-    const [first] = channels.structuredContent.items as { displayName: unknown }[];
+    const [first] = channels.structuredContent.items as {
+      displayName: unknown;
+      signature: unknown;
+    }[];
     expect(first?.displayName).toEqual({ untrusted: true, source: 'provider', text: 'Account A' });
+    expect(first?.signature).toEqual({
+      id: saved.id,
+      name: { untrusted: true, source: 'post', text: 'Sig' },
+      text: { untrusted: true, source: 'post', text: 'Cheers' },
+    });
+    await sign(null);
     const post = await create(ownerAuth, draft());
     const preview = await callTool(agent, 'preview_post', { postId: post.id });
     const [destination] = preview.structuredContent.destinations as {
