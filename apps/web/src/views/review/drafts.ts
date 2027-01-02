@@ -5,23 +5,36 @@ const drafts = new Map<string, string>();
 
 export const CODE_DRAFT = 'code';
 export const CODE_SENT = 'code-sent';
-const OPEN_TOKEN = 'open-token';
 
 export function commentKey(postId: string): string {
   return `comment:${postId}`;
 }
 
-export function heldToken(fromHash: string | null): string | null {
-  if (fromHash !== null) drafts.set(OPEN_TOKEN, fromHash);
-  return drafts.get(OPEN_TOKEN) ?? null;
+export interface HeldLink {
+  readonly token: string;
+  readonly arrival: number;
 }
 
-export function dropToken(): void {
-  drafts.delete(OPEN_TOKEN);
+let held: HeldLink | null = null;
+let arrivals = 0;
+
+// A code belongs to the session that asked for it, and every opening starts a new one.
+export function heldLink(fromHash: string | null): HeldLink | null {
+  if (fromHash === null) return held;
+  arrivals += 1;
+  held = { token: fromHash, arrival: arrivals };
+  drafts.delete(CODE_DRAFT);
+  drafts.delete(CODE_SENT);
+  return held;
+}
+
+export function dropLink(): void {
+  held = null;
 }
 
 export function clearDrafts(): void {
   drafts.clear();
+  dropLink();
 }
 
 export function useDraft(key: string) {

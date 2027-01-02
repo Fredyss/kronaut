@@ -91,7 +91,7 @@ export const review_approve = /** @type {(inputs: Review_ApproveInputs) => Local
 };
 
 export const review_closed_body = /** @type {(inputs: Review_Closed_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Možná vypršela jeho platnost nebo byl zrušen. Požádejte toho, kdo vám ho poslal, o nový.`)
+	return /** @type {LocalizedString} */ (`Otevřete odkaz ze zprávy ještě jednou. Pokud to nepomůže, možná vypršela jeho platnost nebo byl zrušen, proto požádejte toho, kdo vám ho poslal, o nový.`)
 };
 
 export const review_closed_title = /** @type {(inputs: Review_Closed_TitleInputs) => LocalizedString} */ () => {

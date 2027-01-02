@@ -91,7 +91,7 @@ export const review_approve = /** @type {(inputs: Review_ApproveInputs) => Local
 };
 
 export const review_closed_body = /** @type {(inputs: Review_Closed_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`It may have expired or been revoked. Ask the person who sent it to you for a new one.`)
+	return /** @type {LocalizedString} */ (`Open the link from your message again. If that doesn't help, it may have expired or been revoked, so ask the person who sent it to you for a new one.`)
 };
 
 export const review_closed_title = /** @type {(inputs: Review_Closed_TitleInputs) => LocalizedString} */ () => {

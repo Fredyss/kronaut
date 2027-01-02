@@ -128,7 +128,7 @@ export const review_approve = /** @type {((inputs?: Review_ApproveInputs, option
 /**
 * | output |
 * | --- |
-* | "It may have expired or been revoked. Ask the person who sent it to you for a new one." |
+* | "Open the link from your message again. If that doesn't help, it may have expired or been revoked, so ask the person who sent it to you for a new one." |
 *
 * @param {Review_Closed_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

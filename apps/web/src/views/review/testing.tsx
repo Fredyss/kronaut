@@ -3,16 +3,24 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { App, createApp } from '../../app.tsx';
 
-const DOC = {
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Spring sale' }] }],
-};
+interface Link {
+  readonly name?: string;
+  readonly text?: string;
+  readonly language?: string;
+}
+
+function docOf(text: string) {
+  return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
+}
 
 interface State {
   verifiedUntil: string | null;
   decision: string | null;
   comments: { id: string; body: string }[];
   cookie: boolean;
+  links: Record<string, Link>;
+  opened: Link;
+  openAnswers: Promise<void> | null;
   reads: number;
   requestId: string;
   closed: boolean;
@@ -37,10 +45,10 @@ interface State {
 
 function session(state: State) {
   return {
-    inviteeName: 'Clara',
+    inviteeName: state.opened.name ?? 'Clara',
     canComment: true,
     canDecide: state.canDecide,
-    language: state.language,
+    language: state.opened.language ?? state.language,
     expiresAt: '2027-01-30T10:00:00Z',
     locked: state.locked,
     verifiedUntil: state.verifiedUntil,
@@ -81,7 +89,13 @@ function posts(state: State) {
             publishType: 'post',
             state: 'draft',
             scheduledAt: null,
-            items: [{ role: 'main', doc: DOC, media: [shownMedia(state)] }],
+            items: [
+              {
+                role: 'main',
+                doc: docOf(state.opened.text ?? 'Spring sale'),
+                media: [shownMedia(state)],
+              },
+            ],
           },
         ],
         approval: state.closed
@@ -158,13 +172,20 @@ function decide(state: State, decision: string): Response {
   return Response.json({ state: state.closed ? 'rejected' : 'open' });
 }
 
-function open(state: State, body: unknown): Response {
+// A refused link leaves the cookie of the one before in place, as the server does.
+async function open(state: State, body: unknown): Promise<Response> {
+  const { token } = body as { token: string };
+  const answers = state.openAnswers;
+  state.openAnswers = null;
+  await answers;
   if (state.openFailures > 0) {
     state.openFailures -= 1;
     return failure(503, 'unavailable');
   }
-  state.cookie = (body as { token: string }).token.startsWith('good');
-  return state.cookie ? new Response(null, { status: 204 }) : unauthenticated();
+  if (!token.startsWith('good')) return unauthenticated();
+  state.cookie = true;
+  state.opened = state.links[token] ?? {};
+  return new Response(null, { status: 204 });
 }
 
 function addComment(state: State, body: unknown): Response {
@@ -175,7 +196,6 @@ function addComment(state: State, body: unknown): Response {
 }
 
 function route(state: State, method: string, path: string, body: unknown): Response {
-  if (path === '/v1/review/open') return open(state, body);
   if (!state.cookie) return unauthenticated();
   if (path === state.failing) return failure(500, 'internal');
   if (path === '/v1/review/session') return Response.json(session(state));
@@ -215,6 +235,9 @@ export function start(entry: string) {
     decision: null,
     comments: [],
     cookie: false,
+    links: {},
+    opened: {},
+    openAnswers: null,
     reads: 0,
     requestId: 'apr_1',
     closed: false,
@@ -237,6 +260,7 @@ export function start(entry: string) {
     language: null,
   };
   const calls: string[] = [];
+  const opens: Request[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -244,13 +268,16 @@ export function start(entry: string) {
       const path = new URL(request.url).pathname;
       calls.push(`${request.method} ${path}`);
       const text = await request.text();
-      return route(state, request.method, path, text === '' ? undefined : JSON.parse(text));
+      const body = text === '' ? undefined : JSON.parse(text);
+      if (path !== '/v1/review/open') return route(state, request.method, path, body);
+      opens.push(request);
+      return open(state, body);
     },
   });
   const history = createMemoryHistory({ initialEntries: [entry] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { router, calls, queryClient, state };
+  return { router, calls, opens, queryClient, state };
 }
 
 export async function verify(): Promise<void> {

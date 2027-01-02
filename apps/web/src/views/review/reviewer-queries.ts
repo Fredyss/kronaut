@@ -10,6 +10,7 @@ import {
 } from '@kronaut/sdk';
 import { infiniteQueryOptions, type QueryClient, queryOptions } from '@tanstack/react-query';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
+import type { HeldLink } from './drafts.ts';
 
 export type ReviewSession = ReviewSessionResponse;
 export type ReviewPost = ReviewPostsResponse['items'][number];
@@ -39,14 +40,17 @@ function isOfLink({ queryKey }: { readonly queryKey: readonly unknown[] }): bool
   return queryKey[0] === REVIEW_KEY[0] && queryKey[1] !== 'open';
 }
 
-export function openQuery(client: Client, token: string) {
+// Each link that arrives is opened, also one that this page had before: another can have taken its place since, or its
+// session has ended. The signal stops a link that a newer one replaces, so its late answer can't bring its cookie back.
+export function openQuery(client: Client, link: HeldLink | null) {
   return queryOptions({
-    queryKey: [...REVIEW_KEY, 'open', token],
-    queryFn: async ({ client: queryClient }) => {
-      await reviewOpen({ client, body: { token } });
+    queryKey: [...REVIEW_KEY, 'open', link?.arrival ?? null],
+    queryFn: async ({ client: queryClient, signal }) => {
+      await reviewOpen({ client, body: { token: link?.token ?? '' }, signal });
       void queryClient.resetQueries({ predicate: isOfLink });
       return true;
     },
+    enabled: link !== null,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,
