@@ -1,7 +1,6 @@
 import { Select } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { networkBeside } from '../../base/providers/ui.ts';
 import { FilterSelect } from '../../base/ui/filter-select.tsx';
 import { m as text } from '../../i18n/analytics.ts';
 import { BrandFilter } from '../../records/brands/brand-filter.tsx';
@@ -24,12 +23,10 @@ function typeOptions(channels: readonly Channel[]) {
 }
 
 function channelOptions(channels: readonly Channel[]) {
-  const names = channelNames(channels);
-  return channels.map(({ id, displayName, provider }) => {
-    const name = names.get(id) ?? displayName;
-    const network = networkBeside(name, provider);
-    return { id, name: network === null ? name : `${name} · ${network}` };
-  });
+  return [...channelNames(channels)].map(([id, { name, network }]) => ({
+    id,
+    name: network === null ? name : `${name} · ${network}`,
+  }));
 }
 
 export function Filters({ workspaceId, search, onChange }: FiltersProps) {

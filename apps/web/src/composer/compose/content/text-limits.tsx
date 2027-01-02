@@ -146,7 +146,7 @@ function entriesFor(targets: readonly Target[], list: (names: string[]) => strin
     const label =
       variants.get(scopeOf(provider, item)) === 1
         ? providerUi(provider).name()
-        : channelOnNetwork(list(names), provider);
+        : channelOnNetwork(list(names), provider, names);
     return { key, provider, label, rules, text, video, item };
   });
 }

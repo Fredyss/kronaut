@@ -55,7 +55,7 @@ export function PreviewPane({ state }: { readonly state: ContentsState }) {
             label={composeText.compose_preview_channel()}
             segments={targets.map(({ channel }) => ({
               value: channel.id,
-              label: channelOnNetwork(channel.displayName, channel.provider),
+              label: channelOnNetwork(channel.displayName, channel.provider, [channel.displayName]),
               pressed: channel.id === shown?.channel.id,
               icon: segmentIcon(
                 channel,

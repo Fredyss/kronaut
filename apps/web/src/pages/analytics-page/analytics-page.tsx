@@ -58,7 +58,7 @@ function Report({ summary, workspaceId, filtered }: ReportProps) {
   const names = new Map(
     summary.channels.map((row) => [
       row.channelId,
-      known.get(row.channelId) ?? providerUi(row.provider).name(),
+      known.get(row.channelId) ?? { name: providerUi(row.provider).name(), network: null },
     ]),
   );
   const table = <ChannelTable channels={summary.channels} names={names} />;
