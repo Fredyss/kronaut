@@ -1,5 +1,6 @@
 import { type ValidationIssue, validate, validateSettings } from '@kronaut/compose';
 import type { PostTypeSpec, PublishItem } from '@kronaut/core';
+import { LEFT_TO_PUBLISH } from '../../base/providers/left-to-publish.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import {
   draftItems,
@@ -32,7 +33,7 @@ export function checkInput({
   const { manifest } = entry;
   const fail = (issue: string) => ({ kind: 'fail', issue }) as const;
   const unacked = (issues: readonly ValidationIssue[]) =>
-    issues.find((candidate) => !acked.has(candidate.code))?.code;
+    issues.find(({ code }) => !acked.has(code) && !LEFT_TO_PUBLISH.has(code))?.code;
   const issue = unacked(validate(manifest, publishType, draftItems(resolved), capabilities));
   if (issue !== undefined) return fail(issue);
   const postType = manifest.postTypes.find((spec) => spec.id === publishType);
