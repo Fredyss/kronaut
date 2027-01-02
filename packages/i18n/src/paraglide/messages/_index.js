@@ -2094,7 +2094,7 @@ export const cover_part = /** @type {((inputs: Cover_PartInputs, options?: { loc
 /**
 * | output |
 * | --- |
-* | "What {network} shows of it:" |
+* | "How {network} cuts a cover:" |
 *
 * @param {Cover_PartsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

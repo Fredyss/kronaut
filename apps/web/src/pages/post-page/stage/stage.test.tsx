@@ -95,7 +95,7 @@ describe('post stage', () => {
         ),
       },
     );
-    expect(await screen.findByText('What Instagram shows of it:')).toBeDefined();
+    expect(await screen.findByText('How Instagram cuts a cover:')).toBeDefined();
     const parts = screen.getAllByRole('img', { name: /^Cover cut to/ });
     expect(parts.map((part) => [part.getAttribute('alt'), part.getAttribute('src')])).toEqual([
       ['Cover cut to 9:16', 'https://media.test/img_1.jpg'],

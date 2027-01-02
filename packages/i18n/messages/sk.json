@@ -694,7 +694,7 @@
   "no_workspace_body": "Nie ste členom žiadneho otvoreného priestoru. Ak vlastníte priestor zatvorený za posledných 7 dní, jeho odstránenie môžete zrušiť v nastaveniach účtu.",
   "no_workspace_account": "Nastavenia účtu",
   "cover_title": "Titulný obrázok",
-  "cover_parts": "Čo z neho ukáže {network}:",
+  "cover_parts": "Takto {network} oreže titulný obrázok:",
   "cover_part": "Titulný obrázok orezaný na {ratio}",
   "cover_unused": "{network} dostane video bez tohto titulného obrázka.",
   "cover_by_hand": "Tento príspevok sa v sieti {network} uverejní ručne a titulný obrázok sa nastaví tam.",

@@ -199,7 +199,7 @@ describe('the cover of a video in the composer', () => {
     expect(field().getByText('Shown on: Ada on Instagram')).toBeDefined();
     expect(field().getByText('Not shown on: Ada on Threads')).toBeDefined();
     upload('harbour.jpg', 'image/jpeg');
-    expect(await screen.findByText('What Instagram shows of it:')).toBeDefined();
+    expect(await screen.findByText('How Instagram cuts a cover:')).toBeDefined();
     expect(screen.getAllByText("This picture can't be shown.").length).toBeGreaterThan(1);
   });
 

@@ -78,7 +78,7 @@ describe('what a reviewer sees of a post', () => {
   });
 
   it.each([
-    ['kronaut', 'What Instagram shows of it:'],
+    ['kronaut', 'How Instagram cuts a cover:'],
     ['person', 'This post is published by hand in Instagram, and the cover is set there too.'],
   ] as const)(
     'shows the cover of a video that is set by %s, cut as the network cuts it',

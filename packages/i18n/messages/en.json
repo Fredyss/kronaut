@@ -659,7 +659,7 @@
   "no_workspace_body": "You aren't a member of any open workspace. If you own one that was closed in the last 7 days, you can undo that in your account settings.",
   "no_workspace_account": "Account settings",
   "cover_title": "Cover",
-  "cover_parts": "What {network} shows of it:",
+  "cover_parts": "How {network} cuts a cover:",
   "cover_part": "Cover cut to {ratio}",
   "cover_unused": "{network} gets the video without this cover.",
   "cover_by_hand": "This post is published by hand in {network}, and the cover is set there too.",
