@@ -3928,8 +3928,8 @@ export const integrations_webhooks_rotate = /** @type {((inputs?: Integrations_W
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "You get a new secret. For the next {count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over." |
-* | * | "You get a new secret. For the next {count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over." |
+* | "one" | "You get a new secret. For the next {count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while y..." |
+* | * | "You get a new secret. For the next {count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while ..." |
 *
 * @param {Integrations_Webhooks_Rotate_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

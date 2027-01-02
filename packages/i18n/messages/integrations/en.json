@@ -39,8 +39,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "You get a new secret. For the next {count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.",
-        "countPlural=*": "You get a new secret. For the next {count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over."
+        "countPlural=one": "You get a new secret. For the next {count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If the secret was already rotated in the last {count} hour, the one before it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.",
+        "countPlural=*": "You get a new secret. For the next {count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If the secret was already rotated in the last {count} hours, the one before it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there."
       }
     }
   ],

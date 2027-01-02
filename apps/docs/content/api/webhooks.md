@@ -90,7 +90,7 @@ export function isFromKronaut(headers, rawBody, secret) {
 
 Use the body exactly as it arrived, before you parse it.
 
-**Rotate secret** gives you a new one. For 24 hours each delivery carries both signatures, so you can switch without losing any.
+**Rotate secret** gives you a new one. For 24 hours each delivery carries both signatures, so you can switch without losing any. Rotating again in that time ends the older secret at once, so switch your server first.
 
 Changing the endpoint's URL also gives you a new secret, but without that overlap: the old one stops at once. Put the new secret on your server right after you save.
 

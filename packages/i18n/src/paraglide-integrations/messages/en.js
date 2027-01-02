@@ -1257,8 +1257,8 @@ export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Web
 
 export const integrations_webhooks_rotate_body = /** @type {(inputs: Integrations_Webhooks_Rotate_BodyInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hour, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.`);
-	return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hours, deliveries carry signatures from both secrets, so your server keeps accepting them while you switch over.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hour, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If the secret was already rotated in the last ${i?.count} hour, the one before it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.`);
+	return /** @type {LocalizedString} */ (`You get a new secret. For the next ${i?.count} hours, deliveries carry signatures from the new and the current secret, so your server keeps accepting them while you switch over. If the secret was already rotated in the last ${i?.count} hours, the one before it stops right away. A server that still uses that one refuses deliveries until you enter the new secret there.`)
 };
 
 export const integrations_webhooks_rotate_confirm = /** @type {(inputs: Integrations_Webhooks_Rotate_ConfirmInputs) => LocalizedString} */ () => {

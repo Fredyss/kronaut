@@ -134,6 +134,19 @@ describe('webhook settings', () => {
     ]);
   });
 
+  it('says before a rotation which secrets go on and which one stops', async () => {
+    mount([endpoint('whk_1', 'https://hooks.example.com/in')]);
+    const name = 'Rotate the signing secret of hooks.example.com';
+    fireEvent.click(await screen.findByRole('button', { name }));
+    const { textContent } = screen.getByRole('alertdialog', { name: 'Rotate the signing secret?' });
+    expect(textContent).toContain(
+      'For the next 24 hours, deliveries carry signatures from the new and the current secret',
+    );
+    expect(textContent).toContain(
+      'If the secret was already rotated in the last 24 hours, the one before it stops right away.',
+    );
+  });
+
   it('warns that a new address ends the secret, and shows the new one', async () => {
     const calls = mount([endpoint('whk_1', 'https://hooks.example.com/in')]);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit hooks.example.com' }));
