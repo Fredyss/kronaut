@@ -58,7 +58,7 @@ export function Toaster({ dismissLabel }: ToasterProps) {
             item.variant === 'destructive' && 'border-destructive/50 text-destructive',
           )}
         >
-          <p className="flex-1">{item.message}</p>
+          <p className="wrap-anywhere flex-1">{item.message}</p>
           <button
             type="button"
             className="rounded-sm text-muted-foreground text-xs hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"

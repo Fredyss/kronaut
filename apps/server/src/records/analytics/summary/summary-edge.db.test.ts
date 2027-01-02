@@ -39,7 +39,7 @@ async function moveTo(target: Published, at: string): Promise<void> {
   );
 }
 
-async function observe(target: Published, values: Values, at = '2027-12-01T00:00:00Z') {
+async function observe(target: Published, values: Values, at = '2055-12-01T00:00:00Z') {
   await owner.withActor(SYSTEM, (trx) =>
     trx
       .insertInto('post_metric_snapshots')
@@ -137,19 +137,19 @@ describe('the excerpt of a best post', () => {
 
 describe('ranking the top posts', () => {
   it('breaks a tie on engagements and views by destination id', async () => {
-    const a = await published('tie a', '2027-03-10T12:00:00Z', { likes: 4, views: 10 });
-    const b = await published('tie b', '2027-03-11T12:00:00Z', { likes: 4, views: 10 }, a.channel);
+    const a = await published('tie a', '2055-03-10T12:00:00Z', { likes: 4, views: 10 });
+    const b = await published('tie b', '2055-03-11T12:00:00Z', { likes: 4, views: 10 }, a.channel);
     const sorted = [a, b].sort((x, y) => (x.destinationId < y.destinationId ? -1 : 1));
-    const body = await month('from=2027-03-01&to=2027-03-31');
+    const body = await month('from=2055-03-01&to=2055-03-31');
     expect(destinationIds(body)).toEqual(publicIds(sorted));
   });
 
   it('ranks 0 engagements above none, and views-only after every engagement', async () => {
-    const zero = await published('zero', '2027-04-10T12:00:00Z', { likes: 0 });
-    const seen = await published('seen', '2027-04-10T12:00:00Z', { views: 5 }, zero.channel);
-    const liked = await published('liked', '2027-04-10T12:00:00Z', { likes: 3 }, zero.channel);
-    const viral = await published('viral', '2027-04-10T12:00:00Z', { likes: 1, views: 900 });
-    const body = await month('from=2027-04-01&to=2027-04-30');
+    const zero = await published('zero', '2055-04-10T12:00:00Z', { likes: 0 });
+    const seen = await published('seen', '2055-04-10T12:00:00Z', { views: 5 }, zero.channel);
+    const liked = await published('liked', '2055-04-10T12:00:00Z', { likes: 3 }, zero.channel);
+    const viral = await published('viral', '2055-04-10T12:00:00Z', { likes: 1, views: 900 });
+    const body = await month('from=2055-04-01&to=2055-04-30');
     expect(destinationIds(body)).toEqual(publicIds([liked, viral, zero, seen]));
     expect(body.topPosts.map((post) => [post.engagements, post.views])).toEqual([
       [3, null],
@@ -163,10 +163,10 @@ describe('ranking the top posts', () => {
 describe('watch time', () => {
   it('is never added up over posts; only a post carries it', async () => {
     const long = { views: 10, watch_ms: 600_000, avg_watch_ms: 60_000 };
-    const a = await published('watch a', '2027-11-10T12:00:00Z', long);
+    const a = await published('watch a', '2055-11-10T12:00:00Z', long);
     const short = { views: 5, watch_ms: 40_000, avg_watch_ms: 8_000 };
-    await published('watch b', '2027-11-11T12:00:00Z', short, a.channel);
-    const body = await month('from=2027-11-01&to=2027-11-30');
+    await published('watch b', '2055-11-11T12:00:00Z', short, a.channel);
+    const body = await month('from=2055-11-01&to=2055-11-30');
     const sums = { views: 15 };
     expect(body.totals.metrics).toEqual(sums);
     expect(body.channels.find(({ channelId }) => channelId === a.channel)?.metrics).toEqual(sums);
@@ -175,7 +175,7 @@ describe('watch time', () => {
 });
 
 describe('a range with many destinations', () => {
-  const MAY = { from: '2027-05-01', to: '2027-05-31' };
+  const MAY = { from: '2055-05-01', to: '2055-05-31' };
   let brandId: string;
   let dests: Published[];
 
@@ -186,7 +186,7 @@ describe('a range with many destinations', () => {
     for (const channel of channels) await assign(channel, brand);
     dests = [];
     for (let i = 0; i < 40; i++) {
-      const day = `2027-05-0${1 + (i % 4)}T12:00:00Z`;
+      const day = `2055-05-0${1 + (i % 4)}T12:00:00Z`;
       const values = { likes: i, comments: 1, views: 1000 + i, reach: 5 };
       dests.push(await published(`busy ${i}`, day, values, channels[i % 2]));
     }
@@ -201,10 +201,10 @@ describe('a range with many destinations', () => {
     expect(body.totals.destinations).toBe(40);
     expect(body.channels.map((channel) => channel.destinations)).toEqual([20, 20]);
     expect(body.days.map((day) => [day.day, day.destinations])).toEqual([
-      ['2027-05-01', 10],
-      ['2027-05-02', 10],
-      ['2027-05-03', 10],
-      ['2027-05-04', 10],
+      ['2055-05-01', 10],
+      ['2055-05-02', 10],
+      ['2055-05-03', 10],
+      ['2055-05-04', 10],
     ]);
   });
 
@@ -219,10 +219,10 @@ describe('a range with many destinations', () => {
 
 describe('missing and null metrics', () => {
   it('counts a destination without snapshots, with null figures', async () => {
-    const liked = await published('bare liked', '2027-06-10T12:00:00Z', { likes: 3 });
-    const bare = await published('bare', '2027-06-11T12:00:00Z', {}, liked.channel);
-    const seen = await published('bare seen', '2027-06-10T13:00:00Z', { views: 2 }, liked.channel);
-    const body = await month('from=2027-06-01&to=2027-06-30');
+    const liked = await published('bare liked', '2055-06-10T12:00:00Z', { likes: 3 });
+    const bare = await published('bare', '2055-06-11T12:00:00Z', {}, liked.channel);
+    const seen = await published('bare seen', '2055-06-10T13:00:00Z', { views: 2 }, liked.channel);
+    const body = await month('from=2055-06-01&to=2055-06-30');
     expect(body.channels).toHaveLength(1);
     expect(body.channels[0]).toMatchObject({
       destinations: 3,
@@ -231,18 +231,18 @@ describe('missing and null metrics', () => {
       viewed: null,
     });
     expect(body.days).toEqual([
-      { day: '2027-06-10', destinations: 2, engagements: 3, views: 2 },
-      { day: '2027-06-11', destinations: 1, engagements: null, views: null },
+      { day: '2055-06-10', destinations: 2, engagements: 3, views: 2 },
+      { day: '2055-06-11', destinations: 1, engagements: null, views: null },
     ]);
     expect(destinationIds(body)).toEqual(publicIds([liked, seen]));
     expect(destinationIds(body)).not.toContain(publicIds([bare])[0]);
   });
 
   it('keeps a metric reported as missing as null, and leaves out one never reported', async () => {
-    const read = await published('nulls', '2027-07-10T12:00:00Z', { likes: 5, saves: 4 });
-    await observe(read, { saves: null }, '2027-12-02T00:00:00Z');
-    await published('only null', '2027-07-11T12:00:00Z', { saves: null }, read.channel);
-    const body = await month('from=2027-07-01&to=2027-07-31');
+    const read = await published('nulls', '2055-07-10T12:00:00Z', { likes: 5, saves: 4 });
+    await observe(read, { saves: null }, '2055-12-02T00:00:00Z');
+    await published('only null', '2055-07-11T12:00:00Z', { saves: null }, read.channel);
+    const body = await month('from=2055-07-01&to=2055-07-31');
     expect(body.channels[0]?.metrics).toEqual({ likes: 5, saves: null });
     expect(body.channels[0]).toMatchObject({ destinations: 2, engagements: 5, viewed: null });
     expect(body.topPosts).toHaveLength(1);
@@ -251,10 +251,10 @@ describe('missing and null metrics', () => {
   });
 
   it('sums several channels on one day, and a views-only channel has no viewed figures', async () => {
-    const liked = await published('day liked', '2027-08-10T09:00:00Z', { likes: 2 });
-    const seen = await published('day seen', '2027-08-10T20:00:00Z', { views: 7 });
-    const body = await month('from=2027-08-01&to=2027-08-31');
-    expect(body.days).toEqual([{ day: '2027-08-10', destinations: 2, engagements: 2, views: 7 }]);
+    const liked = await published('day liked', '2055-08-10T09:00:00Z', { likes: 2 });
+    const seen = await published('day seen', '2055-08-10T20:00:00Z', { views: 7 });
+    const body = await month('from=2055-08-01&to=2055-08-31');
+    expect(body.days).toEqual([{ day: '2055-08-10', destinations: 2, engagements: 2, views: 7 }]);
     expect(body.channels.map((channel) => [channel.channelId, channel.engagements])).toEqual([
       [liked.channel, 2],
       [seen.channel, null],
@@ -273,8 +273,8 @@ describe('missing and null metrics', () => {
     const values = Object.fromEntries(
       [...POST_METRICS].reverse().map((metric) => [metric, engagement.has(metric) ? 1 : 100]),
     );
-    await published('every metric', '2027-10-10T12:00:00Z', values);
-    const body = await month('from=2027-10-01&to=2027-10-31');
+    await published('every metric', '2055-10-10T12:00:00Z', values);
+    const body = await month('from=2055-10-01&to=2055-10-31');
     expect(body.totals.engagements).toBe(9);
     expect(body.topPosts[0]?.views).toBe(100);
     expect(Object.keys(body.channels[0]?.metrics ?? {})).toEqual([...SUMMED_METRICS]);
@@ -282,7 +282,7 @@ describe('missing and null metrics', () => {
 });
 
 describe('what a restricted reader sees', () => {
-  const SEPTEMBER = { from: '2027-09-01', to: '2027-09-30' };
+  const SEPTEMBER = { from: '2055-09-01', to: '2055-09-30' };
 
   async function cancelSibling(post: Published, channel: string): Promise<void> {
     const result = await owner.withActor(SYSTEM, (trx) =>
@@ -321,10 +321,10 @@ describe('what a restricted reader sees', () => {
   it('hides a post whose canceled sibling sits on a channel outside the scope', async () => {
     const outside = (await publishOne('outside')).channel;
     const shared = await publishOne('shared', undefined, outside);
-    await moveTo(shared, '2027-09-10T12:00:00Z');
+    await moveTo(shared, '2055-09-10T12:00:00Z');
     await observe(shared, { likes: 6 });
     await cancelSibling(shared, outside);
-    const plain = await published('plain', '2027-09-11T12:00:00Z', { likes: 1 }, shared.channel);
+    const plain = await published('plain', '2055-09-11T12:00:00Z', { likes: 1 }, shared.channel);
     const key = await insertGrant({ scopes: ['analytics:read'], accounts: [shared.channel] });
     const body = await month(`from=${SEPTEMBER.from}&to=${SEPTEMBER.to}`, key);
     expect(body.totals.destinations).toBe(1);
@@ -334,7 +334,7 @@ describe('what a restricted reader sees', () => {
   });
 
   it('gives a location-scoped reader only the channels of its location', async () => {
-    const placed = await published('placed', '2027-09-20T12:00:00Z', { likes: 2 });
+    const placed = await published('placed', '2055-09-20T12:00:00Z', { likes: 2 });
     const location = await placeIn(placed.channel);
     const scope: AccessScope = { brandIds: [], locationIds: [location], socialAccountIds: [] };
     const body = await direct(SEPTEMBER, { scope });

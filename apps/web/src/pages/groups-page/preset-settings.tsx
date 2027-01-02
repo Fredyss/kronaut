@@ -174,7 +174,7 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
   const stored = presetSettings(group, channel.id);
   const settings = save.isPending ? { ...stored, ...save.variables } : stored;
   return (
-    <fieldset className="flex flex-col gap-3 rounded-xl bg-secondary p-4">
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-xl bg-secondary p-4">
       <legend className="sr-only">{`${channel.displayName} ${providerUi(channel.provider).name()}`}</legend>
       <p aria-hidden="true" className="text-sm">
         {channel.displayName}{' '}

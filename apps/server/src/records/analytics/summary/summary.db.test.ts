@@ -29,10 +29,10 @@ import {
 } from '../testing.ts';
 import type { Summary } from './schema.ts';
 
-const JANUARY = 'from=2027-01-01&to=2027-01-31';
-const FEBRUARY = 'from=2027-02-01&to=2027-02-28';
-const APRIL = 'from=2027-04-01&to=2027-04-30';
-const FOLLOWERS = { followers: [{ day: '2027-01-04', value: 10 }], before: null };
+const JANUARY = 'from=2055-01-01&to=2055-01-31';
+const FEBRUARY = 'from=2055-02-01&to=2055-02-28';
+const APRIL = 'from=2055-04-01&to=2055-04-30';
+const FOLLOWERS = { followers: [{ day: '2055-01-04', value: 10 }], before: null };
 
 let test: TestDatabase;
 let first: Published;
@@ -86,8 +86,8 @@ beforeAll(async () => {
   replies.set(mixed.remoteId, { likes: 2 });
   replies.set(old.remoteId, { likes: 50, views: 500 });
   await pullAt(hoursAfter(first, 1));
-  await publishedAt(second, '2027-01-06T10:00:00Z');
-  await publishedAt(old, '2026-12-20T12:00:00Z');
+  await publishedAt(second, '2055-01-06T10:00:00Z');
+  await publishedAt(old, '2054-12-20T12:00:00Z');
 });
 
 afterAll(async () => {
@@ -123,8 +123,8 @@ describe('analytics summary', () => {
       viewed: { engagements: 7, views: 100 },
     });
     expect(body.days).toEqual([
-      { day: '2027-01-04', destinations: 3, engagements: 12, views: 100 },
-      { day: '2027-01-06', destinations: 1, engagements: 1, views: null },
+      { day: '2055-01-04', destinations: 3, engagements: 12, views: 100 },
+      { day: '2055-01-06', destinations: 1, engagements: 1, views: null },
     ]);
   });
 
@@ -132,7 +132,7 @@ describe('analytics summary', () => {
     const unpublished = await owner.withActor(SYSTEM, (trx) =>
       trx
         .updateTable('post_destinations')
-        .set({ published_at: new Date('2027-01-05T09:00:00Z') })
+        .set({ published_at: new Date('2055-01-05T09:00:00Z') })
         .where('post_id', '=', internal(mixed.post.id))
         .where('social_account_id', '=', decodePublicId('socialAccount', first.channel) ?? '')
         .where('state', '<>', 'published')
@@ -141,7 +141,7 @@ describe('analytics summary', () => {
     expect(unpublished.numUpdatedRows).toBe(1n);
     const body = await summary(`${JANUARY}&channel=${first.channel}`);
     expect(body.totals.destinations).toBe(2);
-    expect(body.days.map((day) => day.day)).not.toContain('2027-01-05');
+    expect(body.days.map((day) => day.day)).not.toContain('2055-01-05');
   });
 
   it('lists the top destinations by engagements with their post excerpt', async () => {
@@ -155,7 +155,7 @@ describe('analytics summary', () => {
     expect(body.topPosts[0]).toMatchObject({
       postId: first.post.id,
       channelId: first.channel,
-      publishedAt: '2027-01-04T06:00:00.000Z',
+      publishedAt: '2055-01-04T06:00:00.000Z',
       excerpt: 'Ahoj',
       views: 100,
       metrics: { likes: 5, comments: 2, views: 100 },
@@ -163,11 +163,11 @@ describe('analytics summary', () => {
   });
 
   it('reports the follower count in effect before a later range', async () => {
-    const body = await summary('from=2027-01-05&to=2027-01-31');
+    const body = await summary('from=2055-01-05&to=2055-01-31');
     expect(channelOf(body, first)).toMatchObject({
       destinations: 1,
       followers: [],
-      before: { day: '2027-01-04', value: 10 },
+      before: { day: '2055-01-04', value: 10 },
     });
     expect(body.totals.destinations).toBe(1);
   });
@@ -185,7 +185,7 @@ describe('analytics summary', () => {
     expect(await count(`group=${group.id}`)).toBe(3);
     expect(await count(`group=${group.id}&brand=${brand.id}`)).toBe(1);
     for (const unknown of ['channel=nope', 'brand=nope', 'group=nope']) {
-      expect(await summary(`${JANUARY}&${unknown}`)).toEqual(emptyOf('2027-01-01', '2027-01-31'));
+      expect(await summary(`${JANUARY}&${unknown}`)).toEqual(emptyOf('2055-01-01', '2055-01-31'));
     }
   });
 
@@ -214,13 +214,13 @@ describe('analytics summary', () => {
   it('gives a restricted key an empty summary for a channel outside its scope', async () => {
     const key = await insertGrant({ scopes: ['analytics:read'], accounts: [other.channel] });
     const body = await summary(`${JANUARY}&channel=${first.channel}`, key);
-    expect(body).toEqual(emptyOf('2027-01-01', '2027-01-31'));
+    expect(body).toEqual(emptyOf('2055-01-01', '2055-01-31'));
   });
 
   it('gives a brand-restricted key only the channels of its brand', async () => {
     const brand = await newBrand('Scoped');
     const scoped = await publishOne('scoped');
-    await publishedAt(scoped, '2027-04-10T12:00:00Z');
+    await publishedAt(scoped, '2055-04-10T12:00:00Z');
     await assign(scoped.channel, brand);
     const key = await insertGrant({ scopes: ['analytics:read'], brands: [brand.id] });
     const body = await summary(APRIL, key);
@@ -240,16 +240,16 @@ describe('analytics summary', () => {
 });
 
 describe('the publish type filter', () => {
-  const MAY = 'from=2027-05-01&to=2027-05-31';
+  const MAY = 'from=2055-05-01&to=2055-05-31';
 
   it('narrows every figure to destinations of that type and keeps follower counts whole', async () => {
     const reel = await publishOne('reel');
     const plain = await publishOne('plain', reel.channel);
-    await publishedAt(reel, '2027-05-03T10:00:00Z');
-    await publishedAt(plain, '2027-05-04T10:00:00Z');
+    await publishedAt(reel, '2055-05-03T10:00:00Z');
+    await publishedAt(plain, '2055-05-04T10:00:00Z');
     replies.set(reel.remoteId, { likes: 4, views: 40 });
     replies.set(plain.remoteId, { likes: 9, views: 90 });
-    await pullAt(Temporal.Instant.from('2027-05-10T10:00:00Z'));
+    await pullAt(Temporal.Instant.from('2055-05-10T10:00:00Z'));
     const typed = await owner.withActor(SYSTEM, async (trx) => {
       await sql`set local session_replication_role = replica`.execute(trx);
       return await trx
@@ -269,7 +269,7 @@ describe('the publish type filter', () => {
       engagements: 4,
       viewed: { engagements: 4, views: 40 },
     });
-    expect(body.days).toEqual([{ day: '2027-05-03', destinations: 1, engagements: 4, views: 40 }]);
+    expect(body.days).toEqual([{ day: '2055-05-03', destinations: 1, engagements: 4, views: 40 }]);
     expect(body.topPosts.map((post) => post.destinationId)).toEqual([
       encodePublicId('destination', reel.destinationId),
     ]);
@@ -287,7 +287,7 @@ describe('the publish type filter', () => {
   it('answers a malformed type with an empty summary', async () => {
     for (const type of ['Reel', 'a%00b', 'a'.repeat(41), '']) {
       expect(await summary(`${JANUARY}&publishType=${type}`)).toEqual(
-        emptyOf('2027-01-01', '2027-01-31'),
+        emptyOf('2055-01-01', '2055-01-31'),
       );
     }
   });
@@ -303,17 +303,17 @@ describe('the summary range', () => {
   });
 
   it('takes at most 366 days and refuses a reversed range or a bad date', async () => {
-    expect((await summary('from=2027-01-01&to=2028-01-01')).to).toBe('2028-01-01');
+    expect((await summary('from=2055-01-01&to=2056-01-01')).to).toBe('2056-01-01');
     const cases = [
-      ['from=2027-01-01&to=2028-01-02', 'range_too_large'],
-      ['from=2027-02-01&to=2027-01-01', 'range_invalid'],
+      ['from=2055-01-01&to=2056-01-02', 'range_too_large'],
+      ['from=2055-02-01&to=2055-01-01', 'range_invalid'],
     ];
     for (const [query, code] of cases) {
       const response = await call('GET', `analytics/summary?${query}`, ownerAuth);
       expect(response.status).toBe(422);
       expect((await errorOf(response)).details).toEqual([{ path: 'query.to', code }]);
     }
-    const malformed = await call('GET', 'analytics/summary?from=2027-13-01', ownerAuth);
+    const malformed = await call('GET', 'analytics/summary?from=2055-13-01', ownerAuth);
     expect(malformed.status).toBe(422);
   });
 
@@ -321,20 +321,20 @@ describe('the summary range', () => {
     const start = await publishOne('start');
     const end = await publishOne('end', start.channel);
     const next = await publishOne('next', start.channel);
-    await publishedAt(start, '2027-02-01T00:00:00Z');
-    await publishedAt(end, '2027-02-28T23:59:59.999Z');
-    await publishedAt(next, '2027-03-01T00:00:00Z');
+    await publishedAt(start, '2055-02-01T00:00:00Z');
+    await publishedAt(end, '2055-02-28T23:59:59.999Z');
+    await publishedAt(next, '2055-03-01T00:00:00Z');
     const body = await summary(`${FEBRUARY}&channel=${start.channel}`);
     expect(body.days.map((day) => [day.day, day.destinations])).toEqual([
-      ['2027-02-01', 1],
-      ['2027-02-28', 1],
+      ['2055-02-01', 1],
+      ['2055-02-28', 1],
     ]);
     expect(body.topPosts).toEqual([]);
   });
 
   it('leaves out a deleted post', async () => {
     const gone = await publishOne('gone');
-    await publishedAt(gone, '2027-02-10T12:00:00Z');
+    await publishedAt(gone, '2055-02-10T12:00:00Z');
     const deleted = await owner.withActor(SYSTEM, (trx) =>
       trx
         .updateTable('posts')
@@ -349,12 +349,12 @@ describe('the summary range', () => {
 
   it('uses the latest value of each metric', async () => {
     const read = await publishOne('read');
-    await publishedAt(read, '2027-02-15T12:00:00Z');
+    await publishedAt(read, '2055-02-15T12:00:00Z');
     const snapshots = [
-      { metric: 'likes', value: '4', at: '2027-02-15T13:00:00Z' },
-      { metric: 'likes', value: '9', at: '2027-02-16T12:00:00Z' },
-      { metric: 'views', value: '40', at: '2027-02-15T13:00:00Z' },
-      { metric: 'views', value: null, at: '2027-02-16T12:00:00Z' },
+      { metric: 'likes', value: '4', at: '2055-02-15T13:00:00Z' },
+      { metric: 'likes', value: '9', at: '2055-02-16T12:00:00Z' },
+      { metric: 'views', value: '40', at: '2055-02-15T13:00:00Z' },
+      { metric: 'views', value: null, at: '2055-02-16T12:00:00Z' },
     ];
     await owner.withActor(SYSTEM, (trx) =>
       trx

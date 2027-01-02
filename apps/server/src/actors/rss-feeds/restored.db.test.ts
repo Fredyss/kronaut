@@ -33,7 +33,7 @@ import {
 } from './testing.ts';
 
 const logger = pino({ level: 'silent' });
-const NOW = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const NOW = Temporal.Instant.from('2055-01-04T06:00:00Z');
 const VALIDATORS = { etag: '"v1"', 'last-modified': 'Sat' };
 const feeds = feedServer();
 let test: TestDatabase;

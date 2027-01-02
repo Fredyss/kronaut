@@ -79,7 +79,7 @@ export function NotificationsPanel({ workspaceId, onDone }: PanelProps) {
   const list = useQuery(notificationsQuery(client, workspaceId));
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">{m.notifications_title()}</h2>
         {list.data === undefined ? null : <MarkAll workspaceId={workspaceId} list={list.data} />}
       </div>

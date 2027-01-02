@@ -12,7 +12,7 @@ export function SettingsPage({
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="font-semibold text-xl tracking-tight">{title}</h2>
+        <h2 className="wrap-anywhere font-semibold text-xl tracking-tight">{title}</h2>
         {intro === undefined ? null : <p className="text-muted-foreground text-sm">{intro}</p>}
       </header>
       {children}

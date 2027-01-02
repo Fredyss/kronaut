@@ -38,7 +38,7 @@ import { advanceSeries } from './advance.ts';
 
 const logger = pino({ level: 'silent' });
 let test: TestDatabase;
-let now = Temporal.Instant.from('2027-01-04T06:00:00Z');
+let now = Temporal.Instant.from('2055-01-04T06:00:00Z');
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -51,7 +51,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  at('2027-01-04T06:00:00Z');
+  at('2055-01-04T06:00:00Z');
   await setPolicy({ mode: 'none', allow_self_approval: true, reschedule_tolerance_min: 0 });
 });
 
@@ -155,8 +155,8 @@ function auditOf(post: PostDto) {
 }
 
 async function pausedSeries(): Promise<{ post: PostDto; id: string }> {
-  at('2027-01-04T06:00:00Z');
-  const post = await repeating('2027-01-08T09:00', { freq: 'daily' });
+  at('2055-01-04T06:00:00Z');
+  const post = await repeating('2055-01-08T09:00', { freq: 'daily' });
   const id = decodePublicId('series', post.seriesId ?? '') ?? '';
   await owner.withActor(CLI, (trx) =>
     trx
@@ -214,17 +214,17 @@ describe('a series that does not exist', () => {
 
 describe('advancing a series', () => {
   it('clones the next occurrence once its time has come, then schedules it', async () => {
-    const post = await repeating('2027-01-05T09:00', { freq: 'daily' });
-    at('2027-01-05T07:30:00Z');
+    const post = await repeating('2055-01-05T09:00', { freq: 'daily' });
+    at('2055-01-05T07:30:00Z');
     await advance();
     expect(await occurrences(post)).toHaveLength(1);
-    at('2027-01-05T08:00:00Z');
+    at('2055-01-05T08:00:00Z');
     await advance();
     const [, second] = await occurrences(post);
     expect(second).toMatchObject({
       origin: 'recurrence',
       schedule_mode: 'instant',
-      schedule_local: '2027-01-06 09:00:00',
+      schedule_local: '2055-01-06 09:00:00',
       publish_summary: 'draft',
       created_by_user_id: ownerId,
       state: 'draft',
@@ -233,28 +233,28 @@ describe('advancing a series', () => {
     expect((await occurrences(post))[1]).toMatchObject({
       publish_summary: 'scheduled',
       state: 'scheduled',
-      scheduled_local: '2027-01-06 09:00:00',
+      scheduled_local: '2055-01-06 09:00:00',
       scheduled_by_user_id: ownerId,
     });
     expect((await seriesOf(post)).occurrences).toBe(2);
   });
 
   it('creates one occurrence however often or concurrently it runs', async () => {
-    const post = await repeating('2027-01-12T09:00', { freq: 'weekly', byDay: ['tu'] });
-    at('2027-01-12T08:00:00Z');
+    const post = await repeating('2055-01-12T09:00', { freq: 'weekly', byDay: ['tu'] });
+    at('2055-01-12T08:00:00Z');
     await Promise.all([advance(), advance()]);
     await advance();
     await advance();
     const rows = await occurrences(post);
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toMatchObject({ scheduled_local: '2027-01-19 09:00:00', state: 'scheduled' });
+    expect(rows[1]).toMatchObject({ scheduled_local: '2055-01-19 09:00:00', state: 'scheduled' });
   });
 
   it('opens an approval request when one is required, and schedules once it is approved', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const created = await create(ownerAuth, draft());
-    const schedule = { scheduleLocal: '2027-01-06T10:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-06T10:00', scheduleTz: TZ };
     const inReview = await requested(created, { schedule });
     await reauth();
     await decided(await openRequestOf(inReview), 'approve', ownerAuth);
@@ -266,7 +266,7 @@ describe('advancing a series', () => {
     });
     expect(response.status).toBe(200);
     const post = (await response.json()) as PostDto;
-    at('2027-01-06T09:00:00Z');
+    at('2055-01-06T09:00:00Z');
     await advance();
     await advance();
     const [, second] = await occurrences(post);
@@ -281,15 +281,15 @@ describe('advancing a series', () => {
     await advance();
     expect((await occurrences(post))[1]).toMatchObject({
       state: 'scheduled',
-      scheduled_local: '2027-02-06 10:00:00',
+      scheduled_local: '2055-02-06 10:00:00',
     });
   });
 
   it('starts from an approval request and schedules occurrence 1 once approved', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const created = await create(ownerAuth, draft());
-    const schedule = { scheduleLocal: '2027-01-10T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-10T11:00', scheduleTz: TZ };
     const alone = await call('POST', `posts/${created.id}/approval-requests`, ownerAuth, {
       expectedVersion: created.version,
       repeat: { freq: 'daily' },
@@ -306,7 +306,7 @@ describe('advancing a series', () => {
     await decided(await openRequestOf(post), 'approve', ownerAuth);
     await advance();
     expect(await occurrences(post)).toEqual([
-      expect.objectContaining({ state: 'scheduled', scheduled_local: '2027-01-10 11:00:00' }),
+      expect.objectContaining({ state: 'scheduled', scheduled_local: '2055-01-10 11:00:00' }),
     ]);
     expect(await occurrences(post)).toEqual([
       expect.objectContaining({ scheduled_by_user_id: ownerId }),
@@ -316,17 +316,17 @@ describe('advancing a series', () => {
     expect(byHand.status).toBe(409);
     await advance();
     expect(await occurrences(post)).toHaveLength(1);
-    at('2027-01-10T10:00:00Z');
+    at('2055-01-10T10:00:00Z');
     await advance();
     const [, second] = await occurrences(post);
-    expect(second).toMatchObject({ schedule_local: '2027-01-17 11:00:00', state: 'draft' });
+    expect(second).toMatchObject({ schedule_local: '2055-01-17 11:00:00', state: 'draft' });
   });
 
   it('asks again when the approved content changed', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const created = await create(ownerAuth, draft());
-    const schedule = { scheduleLocal: '2027-01-10T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-10T11:00', scheduleTz: TZ };
     const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
     await reauth();
     await decided(await openRequestOf(post), 'approve', ownerAuth);
@@ -346,9 +346,9 @@ describe('advancing a series', () => {
 
   it('leaves a rejected occurrence a draft, and pauses once it gets a manual-only channel', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const manual = await insertAccount('series-rejected-manual', undefined, MANUAL_PROVIDER);
-    const schedule = { scheduleLocal: '2027-01-10T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-10T11:00', scheduleTz: TZ };
     const post = await requested(await create(ownerAuth, draft()), {
       schedule,
       repeat: { freq: 'daily' },
@@ -369,23 +369,23 @@ describe('advancing a series', () => {
 
   it('voids a request still open when its time passes, and moves on', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const created = await create(ownerAuth, draft());
-    const schedule = { scheduleLocal: '2027-01-11T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-11T11:00', scheduleTz: TZ };
     const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
-    at('2027-01-11T10:00:00Z');
+    at('2055-01-11T10:00:00Z');
     await advance();
     expect(await requestsOn(internal(post.id))).toEqual([
       { state: 'voided', void_reason: 'schedule_changed' },
     ]);
     const [, second] = await occurrences(post);
-    expect(second).toMatchObject({ schedule_local: '2027-01-12 11:00:00', state: 'draft' });
+    expect(second).toMatchObject({ schedule_local: '2055-01-12 11:00:00', state: 'draft' });
   });
 
   it('pauses when an occurrence keeps failing for a reason only a person can fix', async () => {
-    at('2027-01-04T06:00:00Z');
-    const post = await repeating('2027-01-06T09:00', { freq: 'daily' });
-    at('2027-01-06T08:00:00Z');
+    at('2055-01-04T06:00:00Z');
+    const post = await repeating('2055-01-06T09:00', { freq: 'daily' });
+    at('2055-01-06T08:00:00Z');
     await advance();
     const [, second] = await occurrences(post);
     const clone = await postOf(encodePublicId('post', second?.id ?? ''));
@@ -411,10 +411,10 @@ describe('advancing a series', () => {
     ['manual-only', MANUAL_PROVIDER],
     ['no-repeat', NO_REPEAT_PROVIDER],
   ])('pauses when someone adds a %s channel to an occurrence', async (kind, provider) => {
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const manual = await insertAccount(`series-job-${kind}`, undefined, provider);
-    const post = await repeating('2027-01-06T09:00', { freq: 'daily' });
-    at('2027-01-06T08:00:00Z');
+    const post = await repeating('2055-01-06T09:00', { freq: 'daily' });
+    at('2055-01-06T08:00:00Z');
     await advance();
     const [, second] = await occurrences(post);
     const clone = await postOf(encodePublicId('post', second?.id ?? ''));
@@ -437,8 +437,8 @@ describe('advancing a series', () => {
   });
 
   it('ends once its only occurrence is deleted', async () => {
-    at('2027-01-04T06:00:00Z');
-    const post = await repeating('2027-01-13T09:00', { freq: 'daily' });
+    at('2055-01-04T06:00:00Z');
+    const post = await repeating('2055-01-13T09:00', { freq: 'daily' });
     await owner.withActor(CLI, (trx) =>
       trx
         .updateTable('posts')
@@ -454,11 +454,11 @@ describe('advancing a series', () => {
   });
 
   it('ends after COUNT occurrences', async () => {
-    at('2027-01-04T06:00:00Z');
-    const post = await repeating('2027-01-07T09:00', { freq: 'daily', count: 2 });
-    at('2027-01-07T08:00:00Z');
+    at('2055-01-04T06:00:00Z');
+    const post = await repeating('2055-01-07T09:00', { freq: 'daily', count: 2 });
+    at('2055-01-07T08:00:00Z');
     await advance();
-    at('2027-01-08T08:00:00Z');
+    at('2055-01-08T08:00:00Z');
     await advance();
     expect(await occurrences(post)).toHaveLength(2);
     expect(await seriesOf(post)).toMatchObject({
@@ -469,12 +469,12 @@ describe('advancing a series', () => {
   });
 
   it('creates nothing more once stopped', async () => {
-    at('2027-01-04T06:00:00Z');
-    const post = await repeating('2027-01-08T09:00', { freq: 'daily' });
+    at('2055-01-04T06:00:00Z');
+    const post = await repeating('2055-01-08T09:00', { freq: 'daily' });
     const stop = await call('POST', `series/${post.seriesId}/stop`, ownerAuth);
     expect(stop.status).toBe(200);
     expect(await stop.json()).toMatchObject({ state: 'stopped', nextLocal: null });
-    at('2027-01-08T08:00:00Z');
+    at('2055-01-08T08:00:00Z');
     await advance();
     expect(await occurrences(post)).toHaveLength(1);
     expect(await auditOf(post)).toEqual([
@@ -484,9 +484,9 @@ describe('advancing a series', () => {
   });
 
   it('pauses when its owner may no longer schedule', async () => {
-    at('2027-01-04T06:00:00Z');
+    at('2055-01-04T06:00:00Z');
     const editor = await addMember('series-editor', false);
-    const post = await repeating('2027-01-09T09:00', { freq: 'daily' }, editor.auth);
+    const post = await repeating('2055-01-09T09:00', { freq: 'daily' }, editor.auth);
     await owner.withActor(CLI, (trx) =>
       trx
         .updateTable('memberships')
@@ -494,7 +494,7 @@ describe('advancing a series', () => {
         .where('user_id', '=', editor.id)
         .execute(),
     );
-    at('2027-01-09T08:00:00Z');
+    at('2055-01-09T08:00:00Z');
     await advance();
     expect(await occurrences(post)).toHaveLength(1);
     expect(await seriesOf(post)).toMatchObject({ state: 'paused', stateReason: 'owner_lost' });
@@ -505,7 +505,7 @@ describe('advancing a series', () => {
     const [, second] = await occurrences(post);
     expect(second).toMatchObject({
       created_by_user_id: ownerId,
-      schedule_local: '2027-01-10 09:00:00',
+      schedule_local: '2055-01-10 09:00:00',
     });
     await call('POST', `series/${post.seriesId}/stop`, ownerAuth);
     expect((await resume()).status).toBe(409);
@@ -518,16 +518,16 @@ describe('advancing a series', () => {
   });
 
   it('keeps 09:00 local time across the spring-forward change', async () => {
-    at('2027-03-20T06:00:00Z');
+    at('2055-03-20T06:00:00Z');
     const auth = await login('owner');
-    const post = await repeating('2027-03-22T09:00', { freq: 'weekly', byDay: ['mo'] }, auth);
-    at('2027-03-22T08:00:00Z');
+    const post = await repeating('2055-03-22T09:00', { freq: 'weekly', byDay: ['mo'] }, auth);
+    at('2055-03-22T08:00:00Z');
     await advance();
     await advance();
     const [first, second] = await occurrences(post);
-    expect(first?.scheduled_at?.toISOString()).toBe('2027-03-22T08:00:00.000Z');
-    expect(second).toMatchObject({ scheduled_local: '2027-03-29 09:00:00', state: 'scheduled' });
-    expect(second?.scheduled_at?.toISOString()).toBe('2027-03-29T07:00:00.000Z');
+    expect(first?.scheduled_at?.toISOString()).toBe('2055-03-22T08:00:00.000Z');
+    expect(second).toMatchObject({ scheduled_local: '2055-03-29 09:00:00', state: 'scheduled' });
+    expect(second?.scheduled_at?.toISOString()).toBe('2055-03-29T07:00:00.000Z');
     expect(internal(post.id)).toBe(first?.id);
   });
 });
