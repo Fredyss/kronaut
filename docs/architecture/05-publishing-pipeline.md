@@ -72,7 +72,7 @@
      | bound to a request (`approval_request_id` set) and the payload about to be sent, re-hashed from the frozen revision, ≠ `approval_request_destinations.content_hash` | `draft/approval_voided` |
      | the provider isn't installed | `failed/permanent_error`, `last_error_code = 'provider_unavailable'` |
      | the provider asks for consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)) and no counted consent passes its schema | `draft/approval_voided` |
-     | `validate()` errors not in `preflight_acked_codes` | `failed/permanent_error`, `last_error_code = 'preflight_invalid'` |
+     | `validate()` errors not in `preflight_acked_codes`, except those about a cover that the network takes only afterwards | `failed/permanent_error`, `last_error_code = 'preflight_invalid'` |
      | all pass | CAS to `publishing` |
    - A claim that reaches `publishing` inserts a `publish_attempts` row and increments `attempt_count`. A re-claim after `retry_wait/provider_processing` is recorded with `counted = false` and does not increment it. A lease the reaper expired still counts, so a post that keeps crashing workers runs out of attempts.
    - On the first claim, every publish item gets a `destination_items` row. A `thread` item on a post type without `thread`, or past its `thread.maxItems`, and a `comment` item on a post type without `comment`, are stored as `skipped`. Each claim sends one item: the lowest position that is not `confirmed` or `skipped` (see [Reply chains](#reply-chains)). Finalize marks it `confirmed` with its remote id, and a `sending` item becomes `failed` when the destination fails or blocks and `unconfirmed` when it ends `unconfirmed`. A later claim, and send again, reset `sending`, `unconfirmed` and `failed` items to `pending`; `skipped` stays. An item whose part may be live says so whatever happens to the destination: it stays `sending` while that waits for a try or a confirmed re-send, or is `failed` or `blocked`, and becomes `unconfirmed` when it is canceled. The item's state is what the app shows. Whether a part may be sent is decided by its [send record](#send-record) alone.
@@ -274,6 +274,8 @@ When an item is confirmed and another is left:
 YouTube takes a cover only once the video is live. The video then decides whether the destination is published, and the cover has a result of its own in `destination_covers` ([ADR-0129](../adr/0129-a-video-can-have-a-cover.md)). It never changes the destination's state, its events or its other parts.
 
 **Start.** The broker reads the cover's file right before the public step, so a damaged one stops the post while nothing is public. The transaction that records the video as live, after a send or a check, also inserts the row with the state `waiting`. `sent_at` is the `opened_at` of the video's [send record](#send-record), so a video that is found late gets no extra time.
+
+A cover that the network's limits no longer allow when the post is due doesn't keep the video back. It is never sent: its row starts as `not_set` with the reason `picture_refused`, and people are told. A new post with such a cover is still refused when it is scheduled.
 
 **Each minute** the `video_covers` cron task looks at every open cover, not only the due ones, and does nothing while publishing is paused. Under the post's lock it first ends a cover that may no longer be set. For a due one it calls the broker's `publish.cover`, at most 4 at a time.
 

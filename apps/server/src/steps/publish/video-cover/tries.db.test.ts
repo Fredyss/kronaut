@@ -256,6 +256,51 @@ describe('the cover of a live video', () => {
   });
 });
 
+// The network's rules can become stricter between the approval and the send.
+describe('a cover that the network no longer takes', () => {
+  const RULES = [
+    ['type', { mimes: ['image/jpeg'] }, 'cover_type_unsupported'],
+    ['size', { maxBytes: 3 }, 'cover_too_large'],
+  ] as const;
+
+  it.each(RULES)("doesn't keep the video back, and is not set (%s)", async (_, takes) => {
+    const stricter = coverNetwork({ takes });
+    const { seeded } = await videoWithCover();
+    fake.script(VIDEO);
+    await stricter.publish(seeded);
+    expect(await destinationState(seeded)).toBe('published');
+    await stricter.minute();
+    expect(stricter.network.calls).toEqual([]);
+    expect(await coverOf(seeded)).toMatchObject({
+      ...{ state: 'not_set', reason: 'picture_refused' },
+      ...{ doubt: false, tries: 0 },
+    });
+    expect(await notesOf(seeded)).toMatchObject([
+      { kind: 'cover.not_set', payload: { reason: 'cover_picture_refused', url: VIDEO.url } },
+    ]);
+  });
+
+  it.each(RULES)('stops the post where both go out together (%s)', async (_, takes, code) => {
+    const stricter = coverNetwork({ afterwards: false, takes });
+    const { seeded } = await videoWithCover();
+    const calls = fake.calls.length;
+    await stricter.publish(seeded);
+    expect(fake.calls).toHaveLength(calls);
+    expect(await lastError(seeded)).toEqual(['failed', 'preflight_invalid', code]);
+  });
+});
+
+async function lastError({ destinationId }: Seeded) {
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select(['state', 'last_error_code', 'last_error_message'])
+      .where('id', '=', destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+  return [row.state, row.last_error_code, row.last_error_message];
+}
+
 async function setAppActive({ destinationId }: Seeded): Promise<void> {
   await owner.withActor(SYSTEM, (trx) =>
     sql`update provider_apps set status = 'active' where id in

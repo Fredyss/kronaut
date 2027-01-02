@@ -1,6 +1,7 @@
 import {
   type CoverContext,
   type CoverInput,
+  type CoverLimits,
   type CoverOutcome,
   type ProviderError,
   ProviderFailure,
@@ -56,8 +57,15 @@ const VIDEO_TYPE = {
   cover: { mimes: ['image/png'], maxBytes: 1_000_000, shows: [] },
 } as const;
 
-function manifestWithCovers(afterwards: boolean): ProviderManifest {
-  const cover = afterwards ? { ...VIDEO_TYPE.cover, afterwards } : VIDEO_TYPE.cover;
+interface CoverRules {
+  readonly afterwards?: boolean;
+  // Other limits than the ones the video was scheduled under.
+  readonly takes?: Partial<Pick<CoverLimits, 'mimes' | 'maxBytes'>>;
+}
+
+function manifestWithCovers({ afterwards, takes }: Required<CoverRules>): ProviderManifest {
+  const rules = { ...VIDEO_TYPE.cover, ...takes };
+  const cover = afterwards ? { ...rules, afterwards } : rules;
   const video = { ...VIDEO_TYPE, cover };
   const postTypes = fake.manifest.postTypes.map((postType) => ({
     ...postType,
@@ -72,12 +80,14 @@ function manifestWithCovers(afterwards: boolean): ProviderManifest {
   };
 }
 
-type CoverNetworkOptions = Pick<TestBrokerOptions, 'stopping' | 'files'> & {
-  readonly afterwards?: boolean;
-};
+type CoverNetworkOptions = Pick<TestBrokerOptions, 'stopping' | 'files'> & CoverRules;
 
 // A network that sets the cover once the video is live, with a broker of its own over the shared database.
-export function coverNetwork({ afterwards = true, ...options }: CoverNetworkOptions = {}) {
+export function coverNetwork({
+  afterwards = true,
+  takes = {},
+  ...options
+}: CoverNetworkOptions = {}) {
   const network: CoverNetwork = { script: [], calls: [], sent: 0 };
   const setCover = async (ctx: CoverContext, input: CoverInput<unknown>) => {
     network.calls.push(input);
@@ -96,7 +106,7 @@ export function coverNetwork({ afterwards = true, ...options }: CoverNetworkOpti
     return say(next.answered);
   };
   const runtime: ProviderRuntime = { ...fake.runtime, setCover };
-  const manifest = manifestWithCovers(afterwards);
+  const manifest = manifestWithCovers({ afterwards, takes });
   const providers = createProviderRegistry([manifest], [runtime], () => ({}) as HttpClient);
   const deps = fixture.publishWith({ providers, ...options });
   return {

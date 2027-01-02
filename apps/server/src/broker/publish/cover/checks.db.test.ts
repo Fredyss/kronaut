@@ -183,7 +183,9 @@ describe('a try that another one took over', () => {
 });
 
 describe('the record of a live video', () => {
-  const postType = { media: { video: { cover: { afterwards: true } } } } as unknown as PostTypeSpec;
+  const postType = {
+    media: { video: { cover: { afterwards: true, mimes: ['image/png'], maxBytes: 1000 } } },
+  } as unknown as PostTypeSpec;
   const record = ({ destinationId }: Seeded) =>
     owner.withTenant(workspaceId, SYSTEM, (trx) =>
       coverBorn(trx, { workspaceId, destinationId, position: 0 }, postType),
