@@ -2,7 +2,7 @@ import { stableJson } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { ComposeInput } from './compose-input.ts';
 import { finishFingerprint } from './finish.ts';
-import { refresh, type SavedDraft, type SaveSession } from './save-session.ts';
+import { holds, refresh, type SavedDraft, type SaveSession } from './save-session.ts';
 import { EarlierTryError, SubmitError, type SubmitTarget } from './submit-error.ts';
 import { isScheduled, sameWhen } from './submit-opened.ts';
 
@@ -12,14 +12,15 @@ function repeatsLost(s: SaveSession, post: Post, { when, ...input }: ComposeInpu
   return s.lost.at(-1)?.fingerprint === finishFingerprint(post, { ...input, when });
 }
 
-function mustRead(s: SaveSession, post: Post, input: ComposeInput, changed: boolean): boolean {
+function mustRead(s: SaveSession, draft: SavedDraft, input: ComposeInput, held: boolean): boolean {
   const { when } = input;
+  const { post, asked } = draft;
   if (s.opened) {
-    const isSure = s.keys.schedule === null && s.lost.length === 0 && !s.stale;
+    const isSure = s.keys.schedule === null && s.lost.length === 0 && !s.stale && asked !== true;
     return !isSure && (when.mode === 'draft' || sameWhen(post, when));
   }
   if (s.stale || post.publishSummary === 'in_review') return true;
-  return s.lost.length > 0 && (changed || !repeatsLost(s, post, input));
+  return s.lost.length > 0 && (!held || !repeatsLost(s, post, input));
 }
 
 // A new post gets a series only from a lost request, and neither a draft nor an edit stops that series.
@@ -73,22 +74,32 @@ function forgetOldAnswers(s: SaveSession, post: Post, before: Post): void {
   if (post.version !== before.version + 1) s.keys.update = null;
 }
 
+function mayBeOwnEdit({ lost }: SaveSession, { doubt }: SavedDraft): boolean {
+  return doubt === 'edit' || lost.some(({ slot, makes }) => slot === 'update' && !makes);
+}
+
 // An opened post that someone else changed keeps the version it was opened on, so the server refuses to write over it.
 function settleOpened(s: SaveSession, before: SavedDraft, post: Post): SavedDraft {
+  const { fingerprint } = before;
   const isDraft = post.publishSummary === 'draft';
   if (isOurs(s, post, before.post)) {
     const overdue = isDraft && mayStillRun(s, post, before.post);
-    return { fingerprint: before.fingerprint, post, overdue };
+    const isNew = before.asked === true || before.post.publishSummary !== 'in_review';
+    return { fingerprint, post, overdue, asked: isNew && post.publishSummary === 'in_review' };
   }
   forgetOldAnswers(s, post, before.post);
-  const opened = { fingerprint: '', post: before.post };
-  return isDraft ? { ...opened, fingerprint: before.fingerprint, theirs: post } : opened;
+  const opened = { fingerprint, post: before.post };
+  if (mayBeOwnEdit(s, before)) return { ...opened, doubt: 'edit' };
+  return isDraft ? { ...opened, theirs: post } : { ...opened, doubt: 'change' };
 }
 
-// Nothing is in doubt, so an opened post in review is saved as it would be without the read.
-function isUntouched(s: SaveSession, post: Post, before: Post): boolean {
-  if (!s.opened || s.lost.length > 0) return false;
-  return post.version === before.version && post.publishSummary === before.publishSummary;
+// An opened post in review is saved as it would be without the read when nothing is in doubt. All that can be in doubt
+// on a canceled one is the edit that brings it back, and that is sent again.
+function isUntouched(s: SaveSession, post: Post, before: SavedDraft): boolean {
+  const { version, publishSummary } = before.post;
+  if (!s.opened || before.asked === true) return false;
+  if (post.version !== version || post.publishSummary !== publishSummary) return false;
+  return s.lost.length === 0 || publishSummary === 'canceled';
 }
 
 // A write that got no answer may have gone through, so the copy here can't say what the post is.
@@ -100,12 +111,12 @@ export async function settlePending(
 ): Promise<void> {
   const current = s.draft;
   if (current === null) return;
-  const changed = current.fingerprint !== fingerprint;
-  if (!mustRead(s, current.post, input, changed)) return;
+  if (!mustRead(s, current, input, holds(current, fingerprint))) return;
   const post = await refresh(s, current.post).catch((error: unknown) => {
     throw new SubmitError('unschedule', error, accounts);
   });
-  if (!isUntouched(s, post, current.post) && !canChange(s, post, changed)) {
+  const changed = current.fingerprint !== fingerprint;
+  if (!isUntouched(s, post, current) && !canChange(s, post, changed)) {
     throw new SubmitError('schedule', new EarlierTryError(post.id), accounts);
   }
   if (isScheduled(current.post) && post.publishSummary === 'draft') s.unscheduled = true;

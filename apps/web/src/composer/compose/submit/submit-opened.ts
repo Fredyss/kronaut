@@ -7,7 +7,7 @@ import { needsApproval } from '../../../records/posts/refusal.ts';
 import { rescheduleBody, reschedulePost } from '../../../records/posts/reschedule.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
-import { keyedWrite, MAKES_DRAFT, refresh, type SaveSession } from './save-session.ts';
+import { holds, keyedWrite, MAKES_DRAFT, refresh, type SaveSession } from './save-session.ts';
 import { SubmitError, type SubmitStep, type SubmitTarget, savedTargets } from './submit-error.ts';
 
 type Targets = readonly SubmitTarget[];
@@ -163,7 +163,7 @@ export async function moveScheduled(
   const { when, request } = input;
   const current = s.draft;
   if (current === null || current.theirs !== undefined || when.mode === 'draft') return null;
-  if (current.fingerprint !== fingerprint || !isScheduled(current.post)) return null;
+  if (!holds(current, fingerprint) || !isScheduled(current.post)) return null;
   if (isAsChosen(s, current.post, when, input)) return current.post;
   if (when.mode !== 'instant' || when.repeat !== undefined) return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;

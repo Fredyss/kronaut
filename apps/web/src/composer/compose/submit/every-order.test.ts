@@ -64,18 +64,29 @@ function* orders(): Generator<readonly [Save, object][]> {
   }
 }
 
+const allCanceled = (destinations: readonly object[]) => ({
+  publishSummary: 'canceled',
+  destinations: destinations.map((destination) => ({ ...destination, state: 'canceled' })),
+});
 const CANCELED = { id: 'dest_b', accountId: 'acct_b', variant: null, state: 'canceled' };
 
 it.each([
   ['a new post', false, []],
   ['an opened draft', true, []],
   ['an opened draft with a canceled channel', true, [CANCELED]],
+  ['an opened post that is canceled everywhere', true, null],
 ])('a save of %s never claims what the server does not hold', async (_, opened, canceled) => {
   let saved = 0;
   for (const steps of orders()) {
     const server = fakeServer();
     if (opened) server.post.text = 'Hello';
-    Object.assign(server.post, { destinations: [...server.post.destinations, ...canceled] });
+    const { destinations } = server.post;
+    Object.assign(
+      server.post,
+      canceled === null
+        ? allCanceled(destinations)
+        : { destinations: [...destinations, ...canceled] },
+    );
     const done = await play(server, opened, steps);
     server.arrive();
     if (done === null) continue;

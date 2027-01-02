@@ -16,7 +16,8 @@ const SCHEDULE_MODES: Record<string, string> = {
 
 function newPost() {
   const unscheduled = { scheduleMode: 'unscheduled', scheduleLocal: '', scheduleTz: '' };
-  const post = { ...opened('draft', 1), ...unscheduled, text: '' };
+  const approval = null as { readonly postVersion: number } | null;
+  const post = { ...opened('draft', 1), ...unscheduled, approval, text: '' };
   const items = () => (post.text.startsWith('[') ? JSON.parse(post.text) : post.text);
   return Object.defineProperty(post, 'items', { enumerable: true, get: items });
 }
@@ -52,11 +53,14 @@ function refusalOf(post: FakePost, step: Step, body: Body): string | null {
   return NEEDS[step] === post.publishSummary ? null : 'conflict';
 }
 
-// An edit that names the channels drops the canceled ones, because the form doesn't show them.
+// An edit that names the channels brings back a canceled one that it names, and drops any other.
 function write(post: FakePost, { items, destinations }: Body): void {
   if (items !== undefined) post.text = JSON.stringify(items);
   if (destinations === undefined) return;
-  post.destinations = post.destinations.filter(({ state }) => state !== 'canceled');
+  const named = new Set((destinations as { accountId: string }[]).map((d) => d.accountId));
+  post.destinations = post.destinations
+    .filter(({ accountId, state }) => state !== 'canceled' || named.has(accountId))
+    .map((d) => (d.state === 'canceled' ? { ...d, state: 'draft' } : d));
 }
 
 function perform(post: FakePost, step: Step, body: Body): void {
@@ -65,8 +69,10 @@ function perform(post: FakePost, step: Step, body: Body): void {
   post.version += step === 'reschedule' ? 2 : 1;
   if (step === 'schedule') enter(post, 'scheduled', body);
   else if (step === 'reschedule') enter(post, 'scheduled', { ...body, mode: 'instant' });
-  else if (step === 'request') enter(post, 'in_review', requested(body));
-  else enter(post, 'draft');
+  else if (step === 'request') {
+    enter(post, 'in_review', requested(body));
+    post.approval = { postVersion: post.version };
+  } else enter(post, 'draft');
 }
 
 const refused = (code: string, status: number, headers = {}) =>

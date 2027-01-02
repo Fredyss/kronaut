@@ -1,29 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { ComposeWhen } from './compose-input.ts';
-import { formFingerprint } from './draft-body.ts';
 import { createSubmitter } from './submit.ts';
 import { EarlierTryError, SubmitError } from './submit-error.ts';
+import {
+  ASAP,
+  at,
+  DRAFT,
+  MONDAY,
+  onPost,
+  openedDraft,
+  openedScheduled,
+  SCHEDULED,
+  TUESDAY,
+} from './testing/opened.ts';
 import { type FakeServer, fakeServer, type Lost } from './testing/server.ts';
-import { asPost, input, opened } from './testing.ts';
-
-const DRAFT: ComposeWhen = { mode: 'draft' };
-const at = (scheduleLocal: string) => ({
-  mode: 'instant' as const,
-  scheduleLocal,
-  scheduleTz: 'Europe/Vienna',
-});
-const MONDAY = at('2999-03-04T09:30');
-const TUESDAY = at('2999-03-05T09:30');
-const ASAP: ComposeWhen = { mode: 'asap' };
-const { mode: _, ...MONDAY_TIME } = MONDAY;
-
-function openedDraft(fields: object = {}) {
-  const server = fakeServer();
-  Object.assign(server.post, { text: 'Hello', ...fields });
-  const fingerprint = formFingerprint(input('Hello'));
-  const start = { post: asPost(structuredClone(server.post)), fingerprint };
-  return { ...server, submit: createSubmitter(server.client, 'ws_1', start) };
-}
+import { input, opened } from './testing.ts';
 
 describe('an opened post whose schedule got no answer', () => {
   async function openedAfterLost(fate: Lost, when: ComposeWhen, fields: object = {}) {
@@ -50,11 +41,10 @@ describe('an opened post whose schedule got no answer', () => {
   it.each([
     ['edited and scheduled it', 2, MONDAY],
     ['scheduled it for another time', 1, TUESDAY],
-  ])('does not pass for a draft when someone else %s', async (_, versions, { mode, ...time }) => {
+  ])('does not pass for a draft when someone else %s', async (_, versions, when) => {
     const { submit, post } = await openedAfterLost('never arrived', MONDAY);
-    const theirs = { ...time, scheduleMode: mode, publishSummary: 'scheduled' };
-    const { destinations } = opened('scheduled');
-    Object.assign(post, { ...theirs, destinations, version: post.version + versions });
+    const theirs = { ...SCHEDULED, ...onPost(when) };
+    Object.assign(post, { ...theirs, version: post.version + versions });
     const error = await submit(input('Hello', { when: DRAFT })).catch((e: unknown) => e);
     expect(error).toMatchObject({ cause: { code: 'version_conflict' } });
     expect(post).toMatchObject(theirs);
@@ -129,7 +119,7 @@ describe('an opened post whose schedule got no answer', () => {
     lose.schedule = 'late';
     await submit(input('Hello', { when: TUESDAY })).catch(() => undefined);
     arrive();
-    expect(post).toMatchObject(MONDAY_TIME);
+    expect(post).toMatchObject(onPost(MONDAY));
     steps.length = 0;
     await submit(input('Hello', { when: DRAFT }));
     expect(steps).toEqual(['read', 'unschedule']);
@@ -194,21 +184,6 @@ describe('an opened post whose edit got no answer', () => {
     },
   );
 });
-
-function openedScheduled() {
-  const server = fakeServer();
-  const { destinations } = opened('scheduled');
-  Object.assign(server.post, { ...MONDAY, destinations, text: 'Hello' });
-  Object.assign(server.post, { scheduleMode: 'instant', publishSummary: 'scheduled' });
-  const start = {
-    post: asPost(structuredClone(server.post)),
-    fingerprint: formFingerprint(input('Hello')),
-  };
-  const submit = createSubmitter(server.client, 'ws_1', start);
-  const save = (text: string, when: ComposeWhen) =>
-    submit(input(text, { when })).catch((caught: unknown) => caught);
-  return { ...server, save };
-}
 
 describe('an opened scheduled post', () => {
   it.each([
@@ -296,7 +271,7 @@ describe('an opened scheduled post', () => {
       sent.length = 0;
       await save('Hello', MONDAY);
       expect(sent).toEqual(steps);
-      expect(post).toMatchObject({ publishSummary: 'scheduled', ...MONDAY_TIME });
+      expect(post).toMatchObject(SCHEDULED);
     },
   );
 
@@ -377,33 +352,23 @@ describe('an opened post whose approval request got no answer', () => {
     ['2999-03-06T09:30', 'in_review', 'in_review'],
     [MONDAY.scheduleLocal, 'scheduled', 'scheduled'],
   ])('edits what stands for %s, %s, only when it is its own', async (time, found, left) => {
-    const server = fakeServer();
-    Object.assign(server.post, { text: 'Hello' });
-    const fingerprint = formFingerprint(input('Hello'));
-    const start = { post: asPost(structuredClone(server.post)), fingerprint };
-    const submit = createSubmitter(server.client, 'ws_1', start);
-    server.lose.request = 'never arrived';
-    const asked = { when: MONDAY, request: { note: 'please' } };
-    await submit(input('Hello', asked)).catch(() => undefined);
-    const request = { ...MONDAY, scheduleMode: 'instant', scheduleLocal: time };
+    const { save, post, lose } = openedDraft();
+    lose.request = 'never arrived';
+    await save('Hello', MONDAY, { note: 'please' });
     const { destinations } = opened(found === 'scheduled' ? 'scheduled' : 'draft');
-    Object.assign(server.post, { ...request, destinations, publishSummary: found, version: 2 });
-    await submit(input('Edited', { when: DRAFT })).catch(() => undefined);
-    expect(server.post.publishSummary).toBe(left);
+    const request = { ...onPost(at(time)), destinations, publishSummary: found };
+    Object.assign(post, { ...request, version: 2 });
+    await save('Edited', DRAFT);
+    expect(post.publishSummary).toBe(left);
   });
 });
 
 describe('an opened post that waits for approval', () => {
   async function openedInReview(answer: { refuse: string } | { lose: Lost }) {
-    const server = fakeServer();
-    Object.assign(server.post, { publishSummary: 'in_review', text: 'Hello' });
-    const fingerprint = formFingerprint(input('Hello'));
-    const start = { post: asPost(structuredClone(server.post)), fingerprint };
-    const submit = createSubmitter(server.client, 'ws_1', start);
+    const { submit, save, ...server } = openedDraft({ publishSummary: 'in_review' });
     if ('refuse' in answer) server.refuse.request = answer.refuse;
     else server.lose.request = answer.lose;
-    const asked = { when: MONDAY, request: { note: 'please' } };
-    await submit(input('Hello', asked)).catch(() => undefined);
+    await save('Hello', MONDAY, { note: 'please' });
     server.steps.length = 0;
     return { ...server, keep: () => submit(input('Hello', { when: DRAFT, tags: ['tag_1'] })) };
   }
@@ -412,6 +377,14 @@ describe('an opened post that waits for approval', () => {
     const { keep, steps } = await openedInReview({ refuse: 'conflict' });
     await keep();
     expect(steps).toEqual(['read', 'tags']);
+  });
+
+  it('gets them with the next one when they were refused', async () => {
+    const { keep, steps, refuse } = await openedInReview({ refuse: 'conflict' });
+    refuse.tags = 422;
+    await expect(keep()).rejects.toMatchObject({ step: 'tags_opened' });
+    await keep();
+    expect(steps).toEqual(['read', 'tags', 'tags']);
   });
 
   it('stops for that once someone else made more of it', async () => {

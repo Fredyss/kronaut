@@ -10,6 +10,7 @@ import type { ComposeInput, ComposeWhen } from './compose-input.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
 import { finish } from './finish.ts';
 import {
+  holds,
   keptPost,
   keyedWrite,
   MAKES_DRAFT,
@@ -46,8 +47,8 @@ interface NextDraft<Body = DraftBody> {
 }
 
 function theirDraft({ draft }: SaveSession, { when, fingerprint }: NextDraft): Post | null {
-  if (when.mode !== 'draft' || draft?.fingerprint !== fingerprint) return null;
-  return draft.theirs ?? null;
+  if (when.mode !== 'draft' || !holds(draft, fingerprint)) return null;
+  return draft?.theirs ?? null;
 }
 
 async function ensureDraft(
@@ -62,10 +63,11 @@ async function ensureDraft(
     if (isPast(when)) throw new SubmitError('unschedule', new PastTimeError(), accounts);
     s.draft.post = await unschedule(s, s.draft.post, accounts);
   }
-  if (s.draft?.fingerprint === fingerprint) {
-    return s.draft.overdue === true ? await outrun(s, s.draft.post, next, accounts) : s.draft.post;
+  if (s.draft !== null) {
+    const { post, overdue } = s.draft;
+    if (!holds(s.draft, fingerprint)) return await updateDraft(s, post, next, accounts);
+    return overdue === true ? await outrun(s, post, next, accounts) : post;
   }
-  if (s.draft !== null) return await updateDraft(s, s.draft.post, next, accounts);
   if (s.create !== null && s.create.fingerprint !== fingerprint && s.create.ambiguous) {
     const earlier = await createDraft(s, s.create, accounts, true);
     if (earlier !== null) return await updateDraft(s, earlier, next, accounts);
@@ -166,7 +168,7 @@ async function updateDraft(
   try {
     return await patchDraft(s, current, next);
   } catch (error) {
-    if (isAmbiguous(error)) s.draft = { fingerprint: '', post: current };
+    if (isAmbiguous(error) && s.draft !== null) s.draft.doubt = 'edit';
     throw new SubmitError('update', error, accounts);
   }
 }

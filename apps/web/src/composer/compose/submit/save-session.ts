@@ -17,13 +17,21 @@ export interface OpenedPost {
   readonly fingerprint: string;
 }
 
-// `post` stays as it was opened when someone else has changed it, so that no write goes over their edit, and `theirs` is
-// what it is now. `overdue` means that a request without an answer may still run, until the post has a newer version.
+// `fingerprint` is the content of `post`. `post` stays as it was opened when someone else has changed it, so that no
+// write goes over their edit, and `theirs` is what it is now. `overdue` means that a request without an answer may still
+// run, until the post has a newer version. `asked` means that the post waits for approval because of this form. `doubt`
+// says why the server may hold something else than `post`: an edit that got no answer, or someone else's change.
 export interface SavedDraft {
   readonly fingerprint: string;
   post: Post;
   theirs?: Post;
   readonly overdue?: boolean;
+  readonly asked?: boolean;
+  doubt?: 'edit' | 'change';
+}
+
+export function holds(draft: SavedDraft | null, fingerprint: string): boolean {
+  return draft?.fingerprint === fingerprint && draft.doubt === undefined;
 }
 
 type Slot = 'update' | 'tags' | 'unschedule' | 'schedule';
@@ -35,9 +43,11 @@ interface Outcome {
   readonly is: (post: Post) => boolean;
 }
 
+// A post that is a draft again after an approval has the version that the request for it made.
 export const MAKES_DRAFT: Outcome = {
   versions: 1,
-  is: ({ publishSummary }) => publishSummary === 'draft',
+  is: ({ publishSummary, approval, version }) =>
+    publishSummary === 'draft' && approval?.postVersion !== version,
 };
 
 // An edit that changes the content has no outcome here, because the server stores it in another form than it was sent.
@@ -99,7 +109,8 @@ function markLost(s: SaveSession, write: Write): void {
 }
 
 // A failed write keeps its key, so the next save of the same request replays it. One that got no answer may still be
-// running until the post has a newer version than it asked for.
+// running until the post has a newer version than it asked for. Its answer can be the first one, from before someone else
+// changed the post.
 export async function keyedWrite<T>(
   s: SaveSession,
   write: Write,
@@ -108,12 +119,13 @@ export async function keyedWrite<T>(
   const { slot, fingerprint } = write;
   const keyed = keyFor(s.keys[slot], fingerprint);
   s.keys[slot] = keyed;
+  const isOld = s.lost.some((lost) => lost.slot === slot && lost.fingerprint === fingerprint);
   try {
     const result = await call(keyed);
     s.keys[slot] = null;
     if (slot !== 'tags') {
       s.lost = [];
-      s.stale = false;
+      s.stale = isOld;
     }
     s.reached = true;
     return result;
