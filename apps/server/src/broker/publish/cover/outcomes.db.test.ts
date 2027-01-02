@@ -19,7 +19,7 @@ import type { Seeded } from '../../../steps/publish/testing.ts';
 import {
   coverNetwork,
   coverOf,
-  makeDue,
+  makeCoverDue,
   stopByPerson,
   videoWithCover,
 } from '../../../steps/publish/video-cover/testing.ts';
@@ -152,7 +152,7 @@ describe('a sign-in that is over', () => {
     const { seeded } = await live();
     covers.network.script.push({ answered: { kind: 'ambiguous' } });
     await ask(seeded);
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     fake.scriptRefresh(renewal);
     covers.network.script.push(...answers);
     await ask(seeded);
@@ -244,7 +244,7 @@ describe('a picture whose file is gone from the disk', () => {
     covers.network.script.push({ answered: { kind: 'ambiguous' } });
     await ask(seeded);
     await lose(picture);
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push({ answered: SET });
     await ask(seeded);
     expect(await coverOf(seeded)).toMatchObject({ state: 'unclear', reason: 'file_changed' });
@@ -266,7 +266,7 @@ it('leaves its place in memory to the next picture', async () => {
   const narrow = coverNetwork({ files: { room: createMediaRoom(1) } });
   narrow.network.script.push({ answered: { kind: 'transient' } }, { answered: SET });
   await ask(seeded, undefined, narrow);
-  await makeDue(seeded);
+  await makeCoverDue(seeded);
   await ask(seeded, AbortSignal.timeout(3000), narrow);
   expect(await coverOf(seeded)).toMatchObject({ state: 'set', tries: 2 });
 });

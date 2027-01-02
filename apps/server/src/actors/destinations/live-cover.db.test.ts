@@ -314,14 +314,18 @@ describe('a right that ends', () => {
   );
 });
 
+async function dropStanding({ destinationId }: InState) {
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`update post_destinations set standing_approval_id = null
+               where id = ${destinationId}`.execute(trx);
+  });
+}
+
 describe('a key that scheduled without a standing approval', () => {
   it('ends the cover at once when it is revoked', async () => {
     const { target, paths } = await underStanding(await live());
-    await owner.withActor(SYSTEM, async (trx) => {
-      await sql`set local session_replication_role = replica`.execute(trx);
-      await sql`update post_destinations set standing_approval_id = null
-                 where id = ${target.destinationId}`.execute(trx);
-    });
+    await dropStanding(target);
     expect((await call('POST', `${paths.key}/revoke`, ownerAuth)).status).toBe(204);
     expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
   });
@@ -329,18 +333,27 @@ describe('a key that scheduled without a standing approval', () => {
 
 describe('the rules of the brand of a canceled channel whose video is live', () => {
   async function canceledUnderStanding() {
-    const { target } = await underStanding(await live());
+    const inChain = await postIn('chain_next');
+    await waiting(inChain);
+    const { target, paths } = await underStanding(inChain);
     await owner.withActor(SYSTEM, async (trx) => {
+      await sql`insert into destination_items (workspace_id, destination_id, position, role, state, send_started_at,
+                  confirmed_at, remote_id)
+                values (${workspaceId}, ${target.destinationId}, 0, 'main', 'confirmed', now(), now(), 'r-1')`.execute(
+        trx,
+      );
       await sql`set local session_replication_role = replica`.execute(trx);
       await sql`update posts p set created_by_grant_id = d.scheduled_by_grant_id
                   from post_destinations d where d.id = ${target.destinationId} and p.id = d.post_id`.execute(
         trx,
       );
-      await sql`update post_destinations set state = 'canceled' where id = ${target.destinationId}`.execute(
-        trx,
-      );
     });
-    return target;
+    const post = await ok(await act(target, 'cancel'));
+    expect(post.destinations[0]).toMatchObject({
+      state: 'canceled',
+      coverResult: { state: 'waiting' },
+    });
+    return { target, paths };
   }
 
   it.each([
@@ -351,19 +364,24 @@ describe('the rules of the brand of a canceled channel whose video is live', () 
     const put = (path: string, requiredApprovals: number) =>
       call('PUT', path, ownerAuth, { ...policyOf('required'), requiredApprovals });
     expect((await put(`approval-policy/brands/${own.id}`, brand)).status).toBe(200);
-    const target = await canceledUnderStanding();
+    const { target } = await canceledUnderStanding();
     await run(sql`update approval_policies set mode = 'required', required_approvals = ${workspace}
                    where brand_id is null`);
     await assign(accountA, own);
-    const row = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('destination_covers')
-        .select('state')
-        .where('destination_id', '=', target.destinationId)
-        .executeTakeFirstOrThrow(),
-    );
+    const result = await resultOf(target);
     await run(sql`update social_accounts set brand_id = null`);
-    expect(row.state).toBe(state);
+    expect(result?.state).toBe(state);
+  });
+
+  it.each([
+    ['key', ''],
+    ['standing approval', ''],
+    ['key', ', also without a standing approval'],
+  ] as const)('ends when its %s is revoked%s', async (what, alone) => {
+    const { target, paths } = await canceledUnderStanding();
+    if (alone !== '') await dropStanding(target);
+    expect((await call('POST', `${paths[what]}/revoke`, ownerAuth)).status).toBe(204);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
   });
 });
 

@@ -1,5 +1,5 @@
 -- The scheduling principal comes from app.actor: the user or grant that last scheduled or rescheduled the
--- destination. App input cannot set it, the worker cannot change it, and unscheduling clears it.
+-- destination. App input cannot set it, the worker cannot change it, and unscheduling or canceling clears it.
 
 BEGIN;
 
@@ -118,6 +118,12 @@ SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000006a1', true
 UPDATE post_destinations SET state = 'draft', state_reason = 'unscheduled', version = version + 1
  WHERE id = '01900000-0000-7000-8000-000000000641';
 SELECT pg_temp.expect('unscheduling clears the scheduler', 'none');
+
+UPDATE post_destinations SET state_reason = NULL WHERE id = '01900000-0000-7000-8000-000000000641';
+SELECT pg_temp.schedule('2026-11-02 11:00');
+UPDATE post_destinations SET state = 'canceled', state_reason = 'user_canceled', version = version + 1
+ WHERE id = '01900000-0000-7000-8000-000000000641';
+SELECT pg_temp.expect('canceling clears the scheduler', 'none');
 
 RESET ROLE;
 ROLLBACK;

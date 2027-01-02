@@ -12,7 +12,7 @@ import {
   coverOf,
   damage,
   destinationState,
-  makeDue,
+  makeCoverDue,
   notesOf,
   setCoverRow,
   videoWithCover,
@@ -56,7 +56,7 @@ async function live(): Promise<Seeded> {
 async function tried(...script: CoverBehaviour[]): Promise<Seeded> {
   const seeded = await live();
   for (const behaviour of script) {
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push(behaviour);
     await covers.minute();
   }
@@ -89,12 +89,12 @@ describe('the cover of a live video', () => {
     const seeded = await tried({ asked: { kind: 'processing' } });
     expect(await coverOf(seeded)).toMatchObject(waiting('processing', 1, { tries: 0 }));
     await age(seeded, 40);
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push({ asked: { kind: 'processing' } });
     await covers.minute();
     expect(await coverOf(seeded)).toMatchObject(waiting('processing', 10, { tries: 0 }));
     await age(seeded, 600);
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push({ asked: { kind: 'processing' } });
     await covers.minute();
     expect(await coverOf(seeded)).toMatchObject(waiting('processing', 30, { tries: 0 }));
@@ -157,12 +157,12 @@ describe('the cover of a live video', () => {
   ])('is tried again after %s, and is in doubt until then', async (_, answered) => {
     const seeded = await tried({ answered });
     expect(await coverOf(seeded)).toMatchObject(waiting('unclear', 5, { tries: 1, doubt: true }));
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push({ answered: { kind: 'transient' } });
     await covers.minute();
     // A clear refusal says nothing about the try before it.
     expect(await coverOf(seeded)).toMatchObject(waiting('network', 10, { tries: 2, doubt: true }));
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     covers.network.script.push({ answered: SET });
     await covers.minute();
     expect(await coverOf(seeded)).toMatchObject({ state: 'set', doubt: false, tries: 3 });
@@ -230,7 +230,7 @@ describe('the cover of a live video', () => {
   it('is not sent again while a try is under way, and is after a broker that died', async () => {
     const seeded = await live();
     const during = async () => {
-      await makeDue(seeded);
+      await makeCoverDue(seeded);
       expect(await covers.minute()).toMatchObject({ tried: 0 });
     };
     covers.network.script.push({ answered: UNCLEAR, during });

@@ -3,6 +3,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { allowParts, reply } from '../testing/delayed.ts';
 import {
   CLI,
   db,
@@ -24,7 +25,7 @@ import {
   coverOf,
   damage,
   destinationState,
-  makeDue,
+  makeCoverDue,
   notesOf,
   setCoverRow,
   stopByPerson,
@@ -114,7 +115,7 @@ describe('a waiting cover', () => {
         minutes: 5,
       });
       await run(COMES_BACK[what].on);
-      await makeDue(seeded);
+      await makeCoverDue(seeded);
       covers.network.script.push({ answered: SET });
       await covers.minute();
       expect(await coverOf(seeded)).toMatchObject({ state: 'set' });
@@ -135,22 +136,29 @@ describe('a waiting cover', () => {
     expect(await coverOf(seeded)).toMatchObject({ state: 'waiting', tries: 0 });
   });
 
-  it('goes on when the rest of the post is canceled, under the rules of its own brand', async () => {
-    const seeded = await live();
+  it.each([
+    ['', sql`state = 'canceled', state_reason = 'user_canceled', version = version + 1`, null],
+    [' during the send', null, sql`cancel_requested_at = now()`],
+  ])('goes on when the rest is canceled%s, under its own brand', async (_, after, during) => {
+    allowParts();
+    const chain = coverNetwork();
+    const { seeded } = await videoWithCover({ items: [reply('later', 30)] });
+    const afterPublic = async () => {
+      if (during !== null) await updateDestination(seeded, during);
+    };
+    fake.script({ ...VIDEO, afterPublic });
+    await chain.publish(seeded);
     const strict = (mode: string) =>
       sql`update approval_policies set mode = ${mode} where workspace_id = ${workspaceId} and brand_id is null`;
-    await run(sql`with b as (insert into brands (workspace_id, name, slug) values (${workspaceId}, 'Loose', 'loose') returning id),
+    await run(sql`with b as (insert into brands (workspace_id, name, slug) values (${workspaceId}, ${`l-${seeded.destinationId}`}, ${`l-${seeded.destinationId}`}) returning id),
         p as (insert into approval_policies (workspace_id, brand_id, mode) select ${workspaceId}, id, 'none' from b)
       update social_accounts set brand_id = (select id from b) where id = ${seeded.accountId}`);
     await run(strict('required'));
-    await owner.withActor(CLI, async (trx) => {
-      await sql`set local session_replication_role = replica`.execute(trx);
-      await sql`update post_destinations set state = 'canceled' where id = ${seeded.destinationId}`.execute(
-        trx,
-      );
-    });
-    covers.network.script.push({ answered: SET });
-    await covers.minute();
+    if (after !== null) await updateDestination(seeded, after);
+    expect(await destinationState(seeded)).toBe('canceled');
+    chain.network.script.push({ answered: SET });
+    await chain.minute();
+    fake.configureChain({});
     await run(strict('none'));
     expect(await coverOf(seeded)).toMatchObject({ state: 'set' });
   });
@@ -192,7 +200,7 @@ describe('a waiting cover', () => {
     const at = (value: ReturnType<typeof sql>) =>
       run(sql`update workspaces set deletion_requested_at = ${value} where id = ${workspaceId}`);
     await at(sql`now()`);
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     await covers.minute();
     await at(sql`null`);
     await covers.minute();
@@ -319,7 +327,7 @@ describe('a try under way', () => {
     ['post_deleted', GONE, { state: 'stopped', reason: 'post_deleted' }],
   ] as const)('asked to end as %s, ends by the answer %o', async (asked, answered, row) => {
     const seeded = await inDoubt();
-    await makeDue(seeded);
+    await makeCoverDue(seeded);
     const during = () => setCoverRow(seeded, sql`ends_as = ${asked}`);
     covers.network.script.push({ answered, during });
     await covers.minute();

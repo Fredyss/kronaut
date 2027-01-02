@@ -63,6 +63,26 @@ CREATE TRIGGER trg_cover_stays_ended BEFORE UPDATE OF state, reason, settled_at 
     AND (NEW.state, NEW.reason, NEW.settled_at) IS DISTINCT FROM (OLD.state, OLD.reason, OLD.settled_at))
   EXECUTE FUNCTION trg_cover_stays_ended();
 
+-- Canceling the parts that still wait keeps who scheduled the video: its cover goes on, and its right is checked by that.
+CREATE OR REPLACE FUNCTION trg_dest_scheduled_by() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' OR NEW.state = 'draft' OR (NEW.state = 'canceled' AND NOT EXISTS (
+       SELECT 1 FROM public.destination_covers c
+        WHERE c.workspace_id = NEW.workspace_id AND c.destination_id = NEW.id AND c.state = 'waiting')) THEN
+    NEW.scheduled_by_user_id := NULL;
+    NEW.scheduled_by_grant_id := NULL;
+  ELSIF NEW.state = 'scheduled' AND app_actor() ~ '^(user|grant):'
+        AND (OLD.state <> 'scheduled' OR (NEW.scheduled_at, NEW.frozen_post_version)
+             IS DISTINCT FROM (OLD.scheduled_at, OLD.frozen_post_version)) THEN
+    NEW.scheduled_by_user_id := app_actor_id('user');
+    NEW.scheduled_by_grant_id := app_actor_id('grant');
+  ELSE
+    NEW.scheduled_by_user_id := OLD.scheduled_by_user_id;
+    NEW.scheduled_by_grant_id := OLD.scheduled_by_grant_id;
+  END IF;
+  RETURN NEW;
+END $$;
+
 -- All that wait, not only the due ones: whoever scheduled the post may have lost the right to.
 CREATE FUNCTION sweep_open_covers(p_limit integer)
 RETURNS TABLE (workspace_id uuid, destination_id uuid)

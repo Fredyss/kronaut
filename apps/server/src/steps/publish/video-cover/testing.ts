@@ -151,7 +151,7 @@ export function setCoverRow({ destinationId }: Seeded, assignments: ReturnType<t
   );
 }
 
-export const makeDue = (seeded: Seeded) => setCoverRow(seeded, sql`next_at = now()`);
+export const makeCoverDue = (seeded: Seeded) => setCoverRow(seeded, sql`next_at = now()`);
 
 // The app's row and the broker's own record, as if the video had been sent earlier.
 export async function age(seeded: Seeded, minutes: number): Promise<void> {
