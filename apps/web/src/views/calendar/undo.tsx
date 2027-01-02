@@ -95,7 +95,7 @@ function RevokeButtons({
       type="button"
       className={cn(
         buttonVariants({ variant: 'outline', size: 'sm' }),
-        'h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left',
+        'wrap-anywhere h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left',
       )}
       onClick={() => onRevoke(standingApprovalId)}
     >

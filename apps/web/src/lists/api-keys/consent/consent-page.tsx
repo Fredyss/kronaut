@@ -103,7 +103,7 @@ function Consent({ request }: { readonly request: AuthorizeRequest }) {
   return (
     <ConsentLayout>
       <Card>
-        <CardHeader>
+        <CardHeader className="wrap-anywhere">
           <CardTitle>
             <h1>{integrationsText.integrations_consent_title(names)}</h1>
           </CardTitle>

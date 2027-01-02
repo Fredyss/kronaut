@@ -61,7 +61,7 @@ export function Modal({
         if (shown.current && !event.currentTarget.open) event.currentTarget.showModal();
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] rounded-xl border bg-card p-5 text-foreground shadow-lg backdrop:bg-black/60',
+        'm-auto wrap-break-word w-[calc(100%-2rem)] rounded-xl border bg-card p-5 text-foreground shadow-lg backdrop:bg-black/60',
         wide ? 'max-h-[calc(100svh-2rem)] max-w-3xl' : 'max-w-md',
         fill &&
           'h-[calc(100svh-2rem)] max-w-7xl overflow-hidden p-0 max-sm:h-svh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0',

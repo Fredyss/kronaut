@@ -86,7 +86,7 @@ export function LinkRow({ workspaceId, link, formats, mayErase }: LinkRowProps) 
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-col gap-0.5 text-sm">
-        <span className="font-medium">{inviteeText(link)}</span>
+        <span className="wrap-break-word font-medium">{inviteeText(link)}</span>
         <span className="text-muted-foreground">
           {[
             statusText(link.status),

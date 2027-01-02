@@ -55,7 +55,7 @@ function DeleteDialog(props: DialogProps) {
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-name`} className="break-words">
+          <Label htmlFor={`${id}-name`} className="wrap-anywhere">
             {workspaceText.workspace_deletion_name({ name: workspaceName })}
           </Label>
           <Input

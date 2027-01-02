@@ -48,6 +48,7 @@ function Inherited({ text, channel, pending, onCustomize }: InheritedProps) {
           type="button"
           variant="secondary"
           size="sm"
+          className="wrap-anywhere h-auto min-h-9 max-w-full whitespace-normal py-1.5"
           disabled={pending}
           onClick={onCustomize}
         >
