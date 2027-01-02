@@ -269,7 +269,7 @@ describe('analytics pulls', () => {
   it("reads every channel's follower count once a day and stores only changes", async () => {
     const channel = await insertAccount('followers');
     const accountId = decodePublicId('socialAccount', channel) ?? '';
-    const day = Temporal.Instant.from('2027-02-01T10:00:00Z');
+    const day = Temporal.Instant.from('2055-02-01T10:00:00Z');
     const calls = () => followerCalls.get('fake-followers') ?? 0;
     const rows = () =>
       owner.withActor(SYSTEM, (trx) =>
@@ -285,7 +285,7 @@ describe('analytics pulls', () => {
     expect(calls()).toBe(1);
     await pullAt(day.add({ hours: 24 }));
     expect(calls()).toBe(2);
-    expect(await rows()).toEqual([{ day: '2027-02-01', metric: 'followers', value: '10' }]);
+    expect(await rows()).toEqual([{ day: '2055-02-01', metric: 'followers', value: '10' }]);
     scenario.followerError = { kind: 'transient' };
     for (let run = 0; run < 4; run++) await pullAt(day.add({ hours: 48, minutes: 15 * run }));
     expect(calls()).toBe(5);
@@ -310,7 +310,7 @@ describe('analytics pulls', () => {
     const profile = { displayName: 'Renamed', handle: '@renamed', profileUrl: 'https://x.test/r' };
     profiles.set('fake-renamed', profile).set('fake-lapsed', profile);
     lapseDuringRead.add('fake-lapsed');
-    await pullAt(Temporal.Instant.from('2027-03-01T10:00:00Z'));
+    await pullAt(Temporal.Instant.from('2055-03-01T10:00:00Z'));
     const names = await owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('social_accounts')
@@ -334,7 +334,7 @@ describe('analytics pulls', () => {
       handle: '@fake-token',
       profileUrl: 'https://x.test/fake-token',
     });
-    await pullAt(Temporal.Instant.from('2027-03-02T10:00:00Z'));
+    await pullAt(Temporal.Instant.from('2055-03-02T10:00:00Z'));
     const row = await owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('social_accounts')
@@ -363,9 +363,9 @@ describe('analytics pulls', () => {
       ids.push(decodePublicId('socialAccount', await insertAccount(`dead-${name}`)) ?? '');
       if (failure !== null) followerFailures.set(`fake-dead-${name}`, failure);
     }
-    await pullAt(Temporal.Instant.from('2027-04-01T10:00:00Z'), { retainData: true });
+    await pullAt(Temporal.Instant.from('2055-04-01T10:00:00Z'), { retainData: true });
     followerFailures.set('fake-dead-plain', gone);
-    await pullAt(Temporal.Instant.from('2027-04-02T10:00:00Z'));
+    await pullAt(Temporal.Instant.from('2055-04-02T10:00:00Z'));
     followerFailures.clear();
     const rows = await owner.withActor(SYSTEM, (trx) =>
       trx.selectFrom('social_accounts').select(['id', 'status']).where('id', 'in', ids).execute(),
@@ -433,7 +433,7 @@ describe('analytics routes', () => {
         },
       ],
     });
-    const range = 'from=2027-01-01&to=2027-01-31';
+    const range = 'from=2055-01-01&to=2055-01-31';
     const channel = await call('GET', `channels/${target.channel}/metrics?${range}`, ownerAuth);
     const day = hoursAfter(target, 1).toString().slice(0, 10);
     expect(await channel.json()).toEqual({
@@ -443,7 +443,7 @@ describe('analytics routes', () => {
     });
     const later = await call(
       'GET',
-      `channels/${target.channel}/metrics?from=2027-01-10&to=2027-01-31`,
+      `channels/${target.channel}/metrics?from=2055-01-10&to=2055-01-31`,
       ownerAuth,
     );
     expect(await later.json()).toEqual({
@@ -459,7 +459,7 @@ describe('analytics routes', () => {
     expect((await call('GET', `channels/${target.channel}/metrics`, grantAuth)).status).toBe(403);
     const bad = await call(
       'GET',
-      `channels/${target.channel}/metrics?from=2026-01-01&to=2027-06-01`,
+      `channels/${target.channel}/metrics?from=2054-01-01&to=2055-06-01`,
       ownerAuth,
     );
     expect(bad.status).toBe(422);

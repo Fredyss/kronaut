@@ -24,8 +24,8 @@ import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing
 import { advanceSeries } from './advance.ts';
 
 const logger = pino({ level: 'silent' });
-const now = Temporal.Instant.from('2027-01-04T06:00:00Z');
-const SLOT = { mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ };
+const now = Temporal.Instant.from('2055-01-04T06:00:00Z');
+const SLOT = { mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ };
 let test: TestDatabase;
 
 beforeAll(async () => {
