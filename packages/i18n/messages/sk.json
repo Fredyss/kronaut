@@ -141,6 +141,8 @@
   "compose_video_issue_too_long": "Video je dlhšie, ako dovoľuje {channel} ({max}).",
   "compose_video_issue_frame_rate": "Snímková frekvencia videa je vyššia, ako dovoľuje {channel} ({max} fps).",
   "compose_video_issue_resolution": "Rozlíšenie videa je vyššie, ako dovoľuje {channel}.",
+  "compose_video_issue_resolution_low": "Rozlíšenie videa je nižšie, ako potrebuje {channel}.",
+  "compose_video_issue_total": "Video a obrázky sú spolu väčšie, ako dovoľuje {channel} ({max}).",
   "compose_video_issue_metadata": "Pre {channel} sa nepodarilo zistiť dĺžku ani rozmery videa.",
   "compose_when_title": "Kedy",
   "compose_publish_now": "Uverejniť hneď",
@@ -235,6 +237,30 @@
       }
     }
   ],
+  "compose_limit_too_many_hashtags": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} povoľuje najviac {max} hashtag",
+        "maxPlural=few": "{channel} povoľuje najviac {max} hashtagy",
+        "maxPlural=many": "{channel} povoľuje najviac {max} hashtagu",
+        "maxPlural=*": "{channel} povoľuje najviac {max} hashtagov"
+      }
+    }
+  ],
+  "compose_limit_too_many_mentions": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} povoľuje najviac {max} zmienku",
+        "maxPlural=few": "{channel} povoľuje najviac {max} zmienky",
+        "maxPlural=many": "{channel} povoľuje najviac {max} zmienky",
+        "maxPlural=*": "{channel} povoľuje najviac {max} zmienok"
+      }
+    }
+  ],
   "technical_details": "Technické podrobnosti",
   "issue_text_too_long": "Text je pre túto sieť príliš dlhý.",
   "issue_too_many_links": "Text má na túto sieť priveľa odkazov.",
@@ -250,6 +276,21 @@
   "issue_image_too_narrow": "Obrázok je pre túto sieť príliš úzky.",
   "issue_alt_text_too_long": "Alternatívny text je pre túto sieť príliš dlhý.",
   "issue_alt_text_required": "Táto sieť vyžaduje alternatívny text pri každom obrázku.",
+  "issue_item_empty": "Časť príspevku je prázdna. Niečo do nej napíšte alebo ju odstráňte.",
+  "issue_too_many_hashtags": "Text má na túto sieť priveľa hashtagov.",
+  "issue_too_many_mentions": "Text má na túto sieť priveľa zmienok.",
+  "issue_media_total_too_large": "Súbory sú pre túto sieť spolu príliš veľké.",
+  "issue_media_repeated": "Ten istý súbor je v príspevku viackrát. Táto sieť prijme každý súbor len raz.",
+  "issue_too_many_videos": "Na túto sieť je videí priveľa.",
+  "issue_image_sides_too_long": "Obrázok má pre túto sieť príliš veľké rozmery. Zmenšite ho.",
+  "issue_resolution_too_low": "Rozlíšenie videa je pre túto sieť príliš nízke.",
+  "issue_duration_too_short": "Video je pre túto sieť príliš krátke.",
+  "issue_duration_too_long": "Video je pre túto sieť príliš dlhé.",
+  "issue_media_metadata_missing": "Rozmery alebo dĺžku súboru sa nepodarilo zistiť. Nahrajte ho znova.",
+  "issue_media_kind_unsupported": "Tento typ príspevku neprijíma tento druh súboru.",
+  "issue_mixed_media_unsupported": "Táto sieť nedovoľuje obrázky a video v jednom príspevku.",
+  "issue_no_items": "Príspevok nemá žiadny obsah.",
+  "issue_invalid_item_roles": "Časti príspevku sú v poradí, ktoré sa nedá zverejniť.",
   "issue_in_past": "Zvolený čas už uplynul. Vyberte neskorší.",
   "issue_invalid_time_zone": "Časové pásmo sa nepodarilo rozpoznať.",
   "issue_queue_empty": "Front kanála je prázdny.",

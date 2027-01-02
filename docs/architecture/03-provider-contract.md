@@ -20,11 +20,18 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
   - Text limits and counting strategy: `x-weighted` (Kronaut's own counter in `@kronaut/compose` following X's documented rules: NFC, weight 1 for the ranges U+0000–U+10FF, U+2000–U+200D, U+2010–U+201F and U+2032–U+2037 and 2 for everything else, an emoji cluster as 2, every URL as 23; URLs are `www.` tokens, `http(s)://` tokens and bare hosts whose TLD is in the bundled IANA list (regenerated with `pnpm tlds:update`, which reads the IANA list on stdin), a bare `label.cc` with a country code other than `co` and `tv` only with a path, and CJK text never part of a URL or blocking one), `mastodon` (graphemes, each link as the limit's `urlWeight`, a remote mention as its username part), `threads` (graphemes, an emoji or flag cluster as its UTF-8 bytes), `graphemes`, `utf16`, or `utf8-bytes`.
     - **Composite limits** are allowed: Bluesky checks 300 graphemes *and* 3,000 bytes.
     - `maxLinks`: the most **unique** links one item's text may hold (Threads: 5). `countLinks()` counts each distinct `http(s)://` URL and each bare host such as `www.example.com`, matched as written; it errs towards over-counting. Over the limit, `validate()` reports `too_many_links`.
+    - `maxHashtags`, `maxMentions`: the most hashtags and mentions one item's text may hold (Instagram: 30 and 20). `countHashtags()` and `countMentions()` in `@kronaut/core/text-marks` count them, for `validate()` and for the publish step alike. Over the limit: `too_many_hashtags`, `too_many_mentions`.
     - Limits can be **per instance** (Mastodon reads `/api/v2/instance`). `accountPostType?(postType, capabilities)` returns the post type with an account's stored `capabilities` applied; `validate()` takes those capabilities and uses it at schedule and at claim.
   - `forbiddenChars`: characters the text of `main` items must not contain (YouTube: `<` and `>`). `validate()` reports `forbidden_characters`.
   - Escaping rules: LinkedIn commentary uses little-text backslash escaping.
   - Link, hashtag and mention rules. Bluesky facets use UTF-8 byte offsets, and its link cards are built by the client.
-  - Media limits: count, MIME, bytes, duration, aspect ranges, `altText`, `aiLabel` field name, and `maxTotalBytes` when the network caps the media of one post together (Pinterest 8 MB, Telegram 50 MB per request). The provider still enforces `maxTotalBytes` at publish. The channels list returns each post type's count, mixed flag, `maxTotalBytes` and image MIME types and size as `postTypes[].media`, so the composer reads them instead of keeping its own copy.
+  - Media limits: count, MIME, bytes, duration, aspect ranges, `altText`, `aiLabel` field name, and `maxTotalBytes` when the network caps the media of one post together (Discord 25 MiB, Pinterest 8 MB, Telegram 50 MB per request; `media_total_too_large`). `altText.counting` says how the network counts an alt text (`graphemes` when left out). Rules that only some networks have:
+    - `maxVideos`: the most videos in a post that takes more images than that (X: four images or one video; `too_many_videos`).
+    - `distinctFiles`: one file can't stand in a post twice (Facebook, Instagram, LinkedIn and Threads; `media_repeated`).
+    - `image.maxWidthPlusHeight`: the longest both sides may be together (Telegram: 10,000 px; `image_sides_too_long`).
+    - `video.minWidth`, `video.minHeight`: the smallest video (a Facebook Reel: 540 × 960; `resolution_too_low`).
+
+    An item with neither text nor media is `item_empty`, or `too_few_media` where the post type needs media. A publish step that checks a limit again reads its number from the manifest. The channels list returns each post type's count, mixed flag, `maxTotalBytes` and image MIME types and size as `postTypes[].media`, and `maxHashtags`, `maxMentions` and the smallest video beside them, so the composer reads them instead of keeping its own copy.
 - **Post types**
   - `postTypes[]`, each with:
     - `delivery api | reminder | unsupported`
@@ -106,7 +113,7 @@ The shared error builders `permanent()` and `transient()`, and `retryable()` for
 
 **Also**
 
-- **`validate(manifest, draft)`** is one function. It runs in the editor (live), in the API (at schedule) and in the worker (preflight, re-run at claim, not covered by approval).
+- **`validate(manifest, draft)`** is one function. It runs in the editor (live), in the API (at schedule) and in the worker (preflight, re-run at claim, not covered by approval). A publish step may check a rule again as a last guard, but it must not be the only one to know it: the rule goes into the manifest and into `validate()`, so that a post is refused before a person approves it. `apps/server/src/base/providers/content-check.test.ts` holds both together: for every post type it takes the posts around each limit that `validate()` accepts, and fails when the publish step refuses one of them before it sends anything.
 - **SDKs:** raw fetch by default. An SDK is allowed only if it accepts an injected `fetch`/agent and passes dependency review: `@atproto/api` yes, `twitter-api-v2` unnecessary, `googleapis` no (YouTube resumable upload is written directly). X counting uses no SDK: Kronaut's own `x-weighted` counter follows X's documented counting rules.
 - **Conformance suite** runs on every provider: the manifest parses, settings round-trip, and errors map correctly against recorded fixtures. A provider cannot leave `experimental` without recorded real-response fixtures.
 - **Provider facts** (limits, quotas, review gates) are kept in [provider facts](../reference/provider-facts.md), each with its source URL and the date it was checked. Re-verify them before each provider is built.

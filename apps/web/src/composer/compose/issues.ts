@@ -1,9 +1,12 @@
+import type { IssueCode } from '@kronaut/compose/text';
 import { m } from '../../base/locale/i18n.ts';
 import { isBlank } from '../../records/posts/doc.ts';
 import type { Content } from './content/contents.ts';
 import { delaysTooLong } from './content/items.ts';
 
-const ISSUES: Readonly<Record<string, () => string>> = {
+type Texts = Readonly<Record<string, () => string>>;
+
+const ISSUES: Texts & Readonly<Record<IssueCode, () => string>> = {
   text_too_long: () => m.issue_text_too_long(),
   too_many_links: () => m.issue_too_many_links(),
   too_many_media: () => m.issue_too_many_media(),
@@ -18,6 +21,21 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   image_too_narrow: () => m.issue_image_too_narrow(),
   alt_text_too_long: () => m.issue_alt_text_too_long(),
   alt_text_required: () => m.issue_alt_text_required(),
+  item_empty: () => m.issue_item_empty(),
+  too_many_hashtags: () => m.issue_too_many_hashtags(),
+  too_many_mentions: () => m.issue_too_many_mentions(),
+  media_total_too_large: () => m.issue_media_total_too_large(),
+  media_repeated: () => m.issue_media_repeated(),
+  too_many_videos: () => m.issue_too_many_videos(),
+  image_sides_too_long: () => m.issue_image_sides_too_long(),
+  resolution_too_low: () => m.issue_resolution_too_low(),
+  duration_too_short: () => m.issue_duration_too_short(),
+  duration_too_long: () => m.issue_duration_too_long(),
+  media_metadata_missing: () => m.issue_media_metadata_missing(),
+  media_kind_unsupported: () => m.issue_media_kind_unsupported(),
+  mixed_media_unsupported: () => m.issue_mixed_media_unsupported(),
+  no_items: () => m.issue_no_items(),
+  invalid_item_roles: () => m.issue_invalid_item_roles(),
   in_past: () => m.issue_in_past(),
   invalid_time_zone: () => m.issue_invalid_time_zone(),
   queue_empty: () => m.issue_queue_empty(),

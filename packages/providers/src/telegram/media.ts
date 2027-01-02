@@ -5,14 +5,12 @@ import type { BotCall } from './api.ts';
 import {
   ALBUM_MAX_ITEMS,
   PHOTO_MAX_BYTES,
-  PHOTO_MAX_SIDES,
   PHOTO_MIMES,
+  PHOTO_SHAPE,
   REQUEST_MAX_BYTES,
   VIDEO_MAX_BYTES,
   VIDEO_MIME,
 } from './manifest.ts';
-
-const PHOTO_MAX_RATIO = 20;
 
 const EXTENSIONS: Readonly<Record<string, string>> = {
   'image/jpeg': 'jpg',
@@ -33,8 +31,8 @@ function kindOf(ref: MediaRef): Kind {
 function checkPhoto({ bytes, width, height }: MediaRef): void {
   if (bytes > PHOTO_MAX_BYTES) throw permanent('file_too_large');
   if (width === undefined || height === undefined) return;
-  if (width + height > PHOTO_MAX_SIDES) throw permanent('image_too_large');
-  if (Math.max(width, height) > PHOTO_MAX_RATIO * Math.min(width, height))
+  if (width + height > PHOTO_SHAPE.maxSides) throw permanent('image_too_large');
+  if (Math.max(width, height) > PHOTO_SHAPE.maxRatio * Math.min(width, height))
     throw permanent('aspect_out_of_range');
 }
 

@@ -13,6 +13,7 @@ import type { RateLimitScope } from './provider-error.ts';
 import type { ProviderHttp } from './provider-http.ts';
 import type { ProviderRegistration } from './provider-registration.ts';
 import type { SetupCaveat } from './setup-caveats.ts';
+import type { TextLimit, TextRules } from './text-limits.ts';
 
 export type { CoverLimits, ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
 export type { ProviderHttp, ProviderHttpRequest, ProviderHttpResponse } from './provider-http.ts';
@@ -22,8 +23,6 @@ export type VerifyMode =
   'idempotency_key' | 'deterministic_id' | 'status_by_ref' | 'list_recent_match' | 'none';
 export type RefreshKind = 'none' | 'self_refresh' | 'reusable' | 'rotating' | 'single_use';
 export type Delivery = 'api' | 'reminder' | 'unsupported';
-export type TextCounting =
-  'x-weighted' | 'mastodon' | 'threads' | 'graphemes' | 'utf16' | 'utf8-bytes';
 export type AvailabilityState = 'stable' | 'experimental' | 'limited' | 'unavailable';
 export const PREVIEW_ARCHETYPES = [
   'short-feed',
@@ -37,12 +36,6 @@ export type PreviewArchetype = (typeof PREVIEW_ARCHETYPES)[number];
 export type CredentialKind = 'oauth' | 'page_token' | 'app_password' | 'bot_token';
 export type ItemRole = 'main' | 'thread' | 'comment';
 
-export interface TextLimit {
-  readonly counting: TextCounting;
-  readonly max: number;
-  readonly urlWeight?: number;
-}
-
 export interface PostStep {
   readonly id: string;
   readonly effect: StepEffect;
@@ -53,12 +46,10 @@ export interface AsyncLimits {
   readonly giveUpAfterMs: number;
 }
 
-export interface PostTypeSpec {
+export interface PostTypeSpec extends TextRules {
   readonly id: string;
   readonly delivery: Delivery;
   readonly steps: readonly PostStep[];
-  readonly text: readonly TextLimit[];
-  readonly maxLinks?: number;
   readonly forbiddenChars?: string;
   readonly media: MediaLimits;
   readonly async?: AsyncLimits;

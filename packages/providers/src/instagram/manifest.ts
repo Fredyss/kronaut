@@ -18,6 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const caption: readonly TextLimit[] = [{ counting: 'utf16', max: 2_200 }];
 const comment = firstComment(caption);
+const CAPTION = { text: caption, maxHashtags: 30, maxMentions: 20 } as const;
 
 function jpegs(minCount: number, maxCount: number): MediaLimits {
   return {
@@ -30,7 +31,8 @@ function jpegs(minCount: number, maxCount: number): MediaLimits {
       maxAspect: { width: 191, height: 100 },
     },
     mixed: false,
-    altText: { supported: true, required: false, maxLength: 1_000 },
+    distinctFiles: true,
+    altText: { supported: true, required: false, maxLength: 1_000, counting: 'utf16' },
     aiLabel: true,
   };
 }
@@ -91,7 +93,7 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
         { id: 'create_container', effect: 'private' },
         { id: 'publish_container', effect: 'public' },
       ],
-      text: caption,
+      ...CAPTION,
       media: jpegs(1, 1),
       async: containerPolling,
       comment,
@@ -104,7 +106,7 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
         { id: 'create_container', effect: 'private' },
         { id: 'publish_container', effect: 'public' },
       ],
-      text: caption,
+      ...CAPTION,
       media: jpegs(2, 20),
       async: containerPolling,
       comment,
@@ -116,7 +118,7 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
         { id: 'create_container', effect: 'private' },
         { id: 'publish_container', effect: 'public' },
       ],
-      text: caption,
+      ...CAPTION,
       media: reel,
       async: reelPolling,
       comment,

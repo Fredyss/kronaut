@@ -1,4 +1,4 @@
-import type { ImageLimits, MediaLimits, Ratio, VideoLimits } from '@kronaut/core';
+import type { AltTextCounting, ImageLimits, MediaLimits, Ratio, VideoLimits } from '@kronaut/core';
 import { countText } from './count.ts';
 import type { DraftItem, DraftMedia, ValidationIssue } from './validate.ts';
 
@@ -44,6 +44,7 @@ function validateImage(
   const dimensionLimited =
     limits.minWidth !== undefined ||
     limits.maxWidth !== undefined ||
+    limits.maxWidthPlusHeight !== undefined ||
     limits.minAspect !== undefined ||
     limits.maxAspect !== undefined;
   if (dimensionLimited && (width === undefined || height === undefined)) {
@@ -57,20 +58,34 @@ function validateImage(
       issues.push({ code: 'image_too_wide', ...at, limit: limits.maxWidth, actual: width });
     }
   }
+  validateSides(media, limits, at, issues);
   validateAspect(media, limits, at, issues);
 }
 
-function validateResolution(
-  media: DraftMedia,
-  maxPixels: number | undefined,
+function validateSides(
+  { width, height }: DraftMedia,
+  { maxWidthPlusHeight }: ImageLimits,
   at: MediaAt,
   issues: ValidationIssue[],
 ): void {
-  const { width, height } = media;
-  if (maxPixels === undefined || width === undefined || height === undefined) return;
+  if (maxWidthPlusHeight === undefined || width === undefined || height === undefined) return;
+  const actual = width + height;
+  if (actual > maxWidthPlusHeight) {
+    issues.push({ code: 'image_sides_too_long', ...at, limit: maxWidthPlusHeight, actual });
+  }
+}
+
+function validateResolution(
+  { width, height }: DraftMedia,
+  { maxPixels, minWidth = 0, minHeight = 0 }: VideoLimits,
+  at: MediaAt,
+  issues: ValidationIssue[],
+): void {
+  if (width === undefined || height === undefined) return;
   const actual = width * height;
-  if (actual > maxPixels)
+  if (maxPixels !== undefined && actual > maxPixels)
     issues.push({ code: 'resolution_too_high', ...at, limit: maxPixels, actual });
+  if (width < minWidth || height < minHeight) issues.push({ code: 'resolution_too_low', ...at });
 }
 
 function validateVideo(
@@ -83,12 +98,14 @@ function validateVideo(
   const shapeLimited =
     limits.minAspect !== undefined ||
     limits.maxAspect !== undefined ||
-    limits.maxPixels !== undefined;
+    limits.maxPixels !== undefined ||
+    limits.minWidth !== undefined ||
+    limits.minHeight !== undefined;
   if (durationMs === undefined || (shapeLimited && (width === undefined || height === undefined))) {
     issues.push({ code: 'media_metadata_missing', ...at });
   }
   validateAspect(media, limits, at, issues);
-  validateResolution(media, limits.maxPixels, at, issues);
+  validateResolution(media, limits, at, issues);
   if (durationMs !== undefined) {
     if (durationMs < limits.minDurationMs) {
       issues.push({
@@ -122,6 +139,10 @@ function validateCover(
   }
 }
 
+function altTextLength(text: string, counting: AltTextCounting = 'graphemes'): number {
+  return counting === 'code-points' ? [...text].length : countText(text, counting);
+}
+
 function validateAltText(
   media: DraftMedia,
   altText: MediaLimits['altText'],
@@ -136,7 +157,7 @@ function validateAltText(
     issues.push({ code: 'alt_text_required', ...at });
   }
   if (alt !== undefined) {
-    const actual = countText(alt, 'graphemes');
+    const actual = altTextLength(alt, altText.counting);
     if (actual > altText.maxLength) {
       issues.push({ code: 'alt_text_too_long', ...at, limit: altText.maxLength, actual });
     }
@@ -182,6 +203,37 @@ function validateMediaFile(
   validateAltText(media, limits.altText, at, issues);
 }
 
+function validateSet(
+  media: readonly DraftMedia[],
+  limits: MediaLimits,
+  itemIndex: number,
+  issues: ValidationIssue[],
+): void {
+  const count = media.length;
+  const { minCount, maxCount, maxVideos = maxCount, maxTotalBytes } = limits;
+  if (count < minCount) {
+    issues.push({ code: 'too_few_media', itemIndex, limit: minCount, actual: count });
+  }
+  if (count > maxCount) {
+    issues.push({ code: 'too_many_media', itemIndex, limit: maxCount, actual: count });
+  }
+  const videos = media.filter(({ kind }) => kind === 'video').length;
+  if (videos > maxVideos && count <= maxCount) {
+    issues.push({ code: 'too_many_videos', itemIndex, limit: maxVideos, actual: videos });
+  }
+  if (!limits.mixed && videos > 0 && videos < count) {
+    issues.push({ code: 'mixed_media_unsupported', itemIndex });
+  }
+  const ids = media.flatMap(({ id }) => id ?? []);
+  if (limits.distinctFiles === true && new Set(ids).size < ids.length) {
+    issues.push({ code: 'media_repeated', itemIndex });
+  }
+  const total = media.reduce((sum, { bytes }) => sum + bytes, 0);
+  if (maxTotalBytes !== undefined && count > 1 && total > maxTotalBytes) {
+    issues.push({ code: 'media_total_too_large', itemIndex, limit: maxTotalBytes, actual: total });
+  }
+}
+
 export function validateItemMedia(
   item: DraftItem,
   itemIndex: number,
@@ -194,20 +246,7 @@ export function validateItemMedia(
     }
     return;
   }
-  const count = item.media.length;
-  if (count < limits.minCount) {
-    issues.push({ code: 'too_few_media', itemIndex, limit: limits.minCount, actual: count });
-  }
-  if (count > limits.maxCount) {
-    issues.push({ code: 'too_many_media', itemIndex, limit: limits.maxCount, actual: count });
-  }
-  if (!limits.mixed) {
-    const hasImage = item.media.some((media) => media.kind === 'image');
-    const hasVideo = item.media.some((media) => media.kind === 'video');
-    if (hasImage && hasVideo) {
-      issues.push({ code: 'mixed_media_unsupported', itemIndex });
-    }
-  }
+  validateSet(item.media, limits, itemIndex, issues);
   item.media.forEach((media, mediaIndex) => {
     validateMediaFile(media, limits, { itemIndex, mediaIndex }, issues);
   });

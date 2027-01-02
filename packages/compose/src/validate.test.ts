@@ -266,6 +266,7 @@ describe('validate: coverage of every issue code', () => {
       () =>
         validate(GRAM, 'reel', [main('x', [mp4({ width: 9, height: 16, durationMs: 90_001 })])]),
     ],
+    ['item_empty', () => validate(SKY, 'post', [main('')])],
     ['alt_text_required', () => validate(SKY, 'strict_alt', [main('x', [jpeg()])])],
     [
       'alt_text_too_long',

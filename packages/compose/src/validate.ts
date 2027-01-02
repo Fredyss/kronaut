@@ -9,6 +9,7 @@ import { checkText, type TextRules } from './text.ts';
 import { validateItemMedia } from './validate-media.ts';
 
 export interface DraftMedia {
+  readonly id?: string;
   readonly kind: 'image' | 'video';
   readonly mime: string;
   readonly bytes: number;
@@ -30,10 +31,16 @@ export type IssueCode =
   | 'post_type_unavailable'
   | 'no_items'
   | 'invalid_item_roles'
+  | 'item_empty'
   | 'text_too_long'
   | 'too_many_links'
+  | 'too_many_hashtags'
+  | 'too_many_mentions'
   | 'too_few_media'
   | 'too_many_media'
+  | 'too_many_videos'
+  | 'media_repeated'
+  | 'media_total_too_large'
   | 'media_not_allowed'
   | 'media_kind_unsupported'
   | 'mixed_media_unsupported'
@@ -42,11 +49,13 @@ export type IssueCode =
   | 'media_metadata_missing'
   | 'image_too_narrow'
   | 'image_too_wide'
+  | 'image_sides_too_long'
   | 'aspect_out_of_range'
   | 'duration_too_short'
   | 'duration_too_long'
   | 'frame_rate_too_high'
   | 'resolution_too_high'
+  | 'resolution_too_low'
   | 'alt_text_required'
   | 'alt_text_too_long'
   | 'cover_type_unsupported'
@@ -107,6 +116,7 @@ export function validate(
   const sent = sentItems(postType, items);
   const issues: ValidationIssue[] = [];
   for (const { item, itemIndex, rules } of sent) {
+    if (isEmpty(item, rules.media)) issues.push({ code: 'item_empty', itemIndex });
     for (const issue of checkText(rules.text, [item])) issues.push({ ...issue, itemIndex });
   }
   for (const { item, itemIndex } of sent) {
@@ -117,6 +127,25 @@ export function validate(
     validateItemMedia(item, itemIndex, rules.media, issues);
   }
   return issues;
+}
+
+export function takesMedia(
+  manifest: ProviderManifest,
+  postTypeId: string,
+  media: readonly DraftMedia[],
+  capabilities?: unknown,
+): boolean {
+  const postType = accountPostType(manifest, postTypeId, capabilities);
+  if (postType === undefined || postType.delivery === 'unsupported') return false;
+  const issues: ValidationIssue[] = [];
+  validateItemMedia({ role: 'main', text: '', media }, 0, postType.media, issues);
+  return issues.length === 0;
+}
+
+// Where media is a must, its absence is already an issue of its own.
+function isEmpty({ role, text, media }: DraftItem, { minCount }: MediaLimits): boolean {
+  if (text.trim() !== '' || media.length > 0) return false;
+  return role === 'comment' || minCount === 0;
 }
 
 function hasForbiddenChars(text: string, forbidden: string | undefined): boolean {

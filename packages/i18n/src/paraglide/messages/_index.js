@@ -92,7 +92,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_HashtagsInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_MentionsInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
 /** @typedef {{}} Compose_Preview_TitleInputs */
 /** @typedef {{}} Compose_Publish_NowInputs */
@@ -119,9 +121,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MetadataInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MimeInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_ResolutionInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_Resolution_LowInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LargeInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, min: NonNullable<unknown> }} Compose_Video_Issue_Too_ShortInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_TotalInputs */
 /** @typedef {{}} Compose_Video_Preview_CardInputs */
 /** @typedef {{}} Compose_Video_Rejected_Stream_MissingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_Rejected_Too_LargeInputs */
@@ -200,21 +204,32 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
 /** @typedef {{}} Issue_Delays_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_ShortInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
 /** @typedef {{}} Issue_Frame_Rate_Too_HighInputs */
 /** @typedef {{}} Issue_GenericInputs */
+/** @typedef {{}} Issue_Image_Sides_Too_LongInputs */
 /** @typedef {{}} Issue_Image_Too_NarrowInputs */
 /** @typedef {{}} Issue_Image_Too_WideInputs */
 /** @typedef {{}} Issue_In_PastInputs */
+/** @typedef {{}} Issue_Invalid_Item_RolesInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Item_EmptyInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_Kind_UnsupportedInputs */
+/** @typedef {{}} Issue_Media_Metadata_MissingInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
+/** @typedef {{}} Issue_Media_RepeatedInputs */
+/** @typedef {{}} Issue_Media_Total_Too_LargeInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
 /** @typedef {{}} Issue_Missing_PermissionsInputs */
+/** @typedef {{}} Issue_Mixed_Media_UnsupportedInputs */
+/** @typedef {{}} Issue_No_ItemsInputs */
 /** @typedef {{}} Issue_Not_ReadyInputs */
 /** @typedef {{}} Issue_Post_Type_UnavailableInputs */
 /** @typedef {{}} Issue_Provider_UnavailableInputs */
@@ -223,14 +238,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Resolution_Too_LowInputs */
 /** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
 /** @typedef {{}} Issue_Too_Few_MediaInputs */
 /** @typedef {{}} Issue_Too_LargeInputs */
+/** @typedef {{}} Issue_Too_Many_HashtagsInputs */
 /** @typedef {{}} Issue_Too_Many_LinksInputs */
 /** @typedef {{}} Issue_Too_Many_MediaInputs */
+/** @typedef {{}} Issue_Too_Many_MentionsInputs */
+/** @typedef {{}} Issue_Too_Many_VideosInputs */
 /** @typedef {{}} Issue_Unknown_Post_TypeInputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} Locale_CsInputs */
@@ -1884,6 +1903,22 @@ export const compose_limit_too_long = /** @type {((inputs: Compose_Limit_Too_Lon
 /**
 * | maxPlural | output |
 * | --- | --- |
+* | "one" | "{channel} allows up to {max} hashtag" |
+* | * | "{channel} allows up to {max} hashtags" |
+*
+* @param {Compose_Limit_Too_Many_HashtagsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_limit_too_many_hashtags = /** @type {((inputs: Compose_Limit_Too_Many_HashtagsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Limit_Too_Many_HashtagsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_limit_too_many_hashtags(inputs)
+	if (locale === "cs") return __cs.compose_limit_too_many_hashtags(inputs)
+	return __en.compose_limit_too_many_hashtags(inputs)
+});
+/**
+* | maxPlural | output |
+* | --- | --- |
 * | "one" | "{channel} allows up to {max} link" |
 * | * | "{channel} allows up to {max} links" |
 *
@@ -1896,6 +1931,22 @@ export const compose_limit_too_many_links = /** @type {((inputs: Compose_Limit_T
 	if (locale === "sk") return __sk.compose_limit_too_many_links(inputs)
 	if (locale === "cs") return __cs.compose_limit_too_many_links(inputs)
 	return __en.compose_limit_too_many_links(inputs)
+});
+/**
+* | maxPlural | output |
+* | --- | --- |
+* | "one" | "{channel} allows up to {max} mention" |
+* | * | "{channel} allows up to {max} mentions" |
+*
+* @param {Compose_Limit_Too_Many_MentionsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_limit_too_many_mentions = /** @type {((inputs: Compose_Limit_Too_Many_MentionsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Limit_Too_Many_MentionsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_limit_too_many_mentions(inputs)
+	if (locale === "cs") return __cs.compose_limit_too_many_mentions(inputs)
+	return __en.compose_limit_too_many_mentions(inputs)
 });
 /**
 * | output |
@@ -2290,6 +2341,21 @@ export const compose_video_issue_resolution = /** @type {((inputs: Compose_Video
 /**
 * | output |
 * | --- |
+* | "The video's resolution is lower than {channel} needs." |
+*
+* @param {Compose_Video_Issue_Resolution_LowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_issue_resolution_low = /** @type {((inputs: Compose_Video_Issue_Resolution_LowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Issue_Resolution_LowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_issue_resolution_low(inputs)
+	if (locale === "cs") return __cs.compose_video_issue_resolution_low(inputs)
+	return __en.compose_video_issue_resolution_low(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The video is larger than {channel} allows ({max})." |
 *
 * @param {Compose_Video_Issue_Too_LargeInputs} inputs
@@ -2331,6 +2397,21 @@ export const compose_video_issue_too_short = /** @type {((inputs: Compose_Video_
 	if (locale === "sk") return __sk.compose_video_issue_too_short(inputs)
 	if (locale === "cs") return __cs.compose_video_issue_too_short(inputs)
 	return __en.compose_video_issue_too_short(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video and the images together are larger than {channel} allows ({max})." |
+*
+* @param {Compose_Video_Issue_TotalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_issue_total = /** @type {((inputs: Compose_Video_Issue_TotalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Issue_TotalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_issue_total(inputs)
+	if (locale === "cs") return __cs.compose_video_issue_total(inputs)
+	return __en.compose_video_issue_total(inputs)
 });
 /**
 * | output |
@@ -3507,6 +3588,36 @@ export const issue_delays_too_long = /** @type {((inputs?: Issue_Delays_Too_Long
 /**
 * | output |
 * | --- |
+* | "The video is too long for this network." |
+*
+* @param {Issue_Duration_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_duration_too_long = /** @type {((inputs?: Issue_Duration_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Duration_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_duration_too_long(inputs)
+	if (locale === "cs") return __cs.issue_duration_too_long(inputs)
+	return __en.issue_duration_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video is too short for this network." |
+*
+* @param {Issue_Duration_Too_ShortInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_duration_too_short = /** @type {((inputs?: Issue_Duration_Too_ShortInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Duration_Too_ShortInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_duration_too_short(inputs)
+	if (locale === "cs") return __cs.issue_duration_too_short(inputs)
+	return __en.issue_duration_too_short(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "An image file is too large." |
 *
 * @param {Issue_File_Too_LargeInputs} inputs
@@ -3582,6 +3693,21 @@ export const issue_generic = /** @type {((inputs?: Issue_GenericInputs, options?
 /**
 * | output |
 * | --- |
+* | "An image's dimensions are too large for this network. Make it smaller." |
+*
+* @param {Issue_Image_Sides_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_image_sides_too_long = /** @type {((inputs?: Issue_Image_Sides_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Image_Sides_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_image_sides_too_long(inputs)
+	if (locale === "cs") return __cs.issue_image_sides_too_long(inputs)
+	return __en.issue_image_sides_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "An image is too narrow for this network." |
 *
 * @param {Issue_Image_Too_NarrowInputs} inputs
@@ -3627,6 +3753,21 @@ export const issue_in_past = /** @type {((inputs?: Issue_In_PastInputs, options?
 /**
 * | output |
 * | --- |
+* | "The parts of the post are in an order that can't be published." |
+*
+* @param {Issue_Invalid_Item_RolesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_invalid_item_roles = /** @type {((inputs?: Issue_Invalid_Item_RolesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Invalid_Item_RolesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_invalid_item_roles(inputs)
+	if (locale === "cs") return __cs.issue_invalid_item_roles(inputs)
+	return __en.issue_invalid_item_roles(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "These repeat settings aren't supported." |
 *
 * @param {Issue_Invalid_RepeatInputs} inputs
@@ -3657,6 +3798,21 @@ export const issue_invalid_time_zone = /** @type {((inputs?: Issue_Invalid_Time_
 /**
 * | output |
 * | --- |
+* | "A part of the post is empty. Write something there or remove it." |
+*
+* @param {Issue_Item_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_item_empty = /** @type {((inputs?: Issue_Item_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Item_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_item_empty(inputs)
+	if (locale === "cs") return __cs.issue_item_empty(inputs)
+	return __en.issue_item_empty(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The video was deleted after publishing. Add it again to publish this post." |
 *
 * @param {Issue_Media_ClearedInputs} inputs
@@ -3672,6 +3828,36 @@ export const issue_media_cleared = /** @type {((inputs?: Issue_Media_ClearedInpu
 /**
 * | output |
 * | --- |
+* | "This kind of post doesn't accept this kind of file." |
+*
+* @param {Issue_Media_Kind_UnsupportedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_kind_unsupported = /** @type {((inputs?: Issue_Media_Kind_UnsupportedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Kind_UnsupportedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_kind_unsupported(inputs)
+	if (locale === "cs") return __cs.issue_media_kind_unsupported(inputs)
+	return __en.issue_media_kind_unsupported(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The size or length of a file couldn't be read. Upload it again." |
+*
+* @param {Issue_Media_Metadata_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_metadata_missing = /** @type {((inputs?: Issue_Media_Metadata_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Metadata_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_metadata_missing(inputs)
+	if (locale === "cs") return __cs.issue_media_metadata_missing(inputs)
+	return __en.issue_media_metadata_missing(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "This kind of post can't include images." |
 *
 * @param {Issue_Media_Not_AllowedInputs} inputs
@@ -3683,6 +3869,36 @@ export const issue_media_not_allowed = /** @type {((inputs?: Issue_Media_Not_All
 	if (locale === "sk") return __sk.issue_media_not_allowed(inputs)
 	if (locale === "cs") return __cs.issue_media_not_allowed(inputs)
 	return __en.issue_media_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The same file is in the post more than once. This network takes each file only once." |
+*
+* @param {Issue_Media_RepeatedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_repeated = /** @type {((inputs?: Issue_Media_RepeatedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_RepeatedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_repeated(inputs)
+	if (locale === "cs") return __cs.issue_media_repeated(inputs)
+	return __en.issue_media_repeated(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The files are too large together for this network." |
+*
+* @param {Issue_Media_Total_Too_LargeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_total_too_large = /** @type {((inputs?: Issue_Media_Total_Too_LargeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Total_Too_LargeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_total_too_large(inputs)
+	if (locale === "cs") return __cs.issue_media_total_too_large(inputs)
+	return __en.issue_media_total_too_large(inputs)
 });
 /**
 * | output |
@@ -3728,6 +3944,36 @@ export const issue_missing_permissions = /** @type {((inputs?: Issue_Missing_Per
 	if (locale === "sk") return __sk.issue_missing_permissions(inputs)
 	if (locale === "cs") return __cs.issue_missing_permissions(inputs)
 	return __en.issue_missing_permissions(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This network doesn't allow images and a video in one post." |
+*
+* @param {Issue_Mixed_Media_UnsupportedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_mixed_media_unsupported = /** @type {((inputs?: Issue_Mixed_Media_UnsupportedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Mixed_Media_UnsupportedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_mixed_media_unsupported(inputs)
+	if (locale === "cs") return __cs.issue_mixed_media_unsupported(inputs)
+	return __en.issue_mixed_media_unsupported(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The post has no content." |
+*
+* @param {Issue_No_ItemsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_no_items = /** @type {((inputs?: Issue_No_ItemsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_No_ItemsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_no_items(inputs)
+	if (locale === "cs") return __cs.issue_no_items(inputs)
+	return __en.issue_no_items(inputs)
 });
 /**
 * | output |
@@ -3852,6 +4098,21 @@ export const issue_resolution_too_high = /** @type {((inputs?: Issue_Resolution_
 /**
 * | output |
 * | --- |
+* | "The video's resolution is too low for this network." |
+*
+* @param {Issue_Resolution_Too_LowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_resolution_too_low = /** @type {((inputs?: Issue_Resolution_Too_LowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Resolution_Too_LowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_resolution_too_low(inputs)
+	if (locale === "cs") return __cs.issue_resolution_too_low(inputs)
+	return __en.issue_resolution_too_low(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand." |
 *
 * @param {Issue_Rest_Too_LateInputs} inputs
@@ -3942,6 +4203,21 @@ export const issue_too_large = /** @type {((inputs?: Issue_Too_LargeInputs, opti
 /**
 * | output |
 * | --- |
+* | "There are too many hashtags for this network." |
+*
+* @param {Issue_Too_Many_HashtagsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_too_many_hashtags = /** @type {((inputs?: Issue_Too_Many_HashtagsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Too_Many_HashtagsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_too_many_hashtags(inputs)
+	if (locale === "cs") return __cs.issue_too_many_hashtags(inputs)
+	return __en.issue_too_many_hashtags(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "There are too many links for this network." |
 *
 * @param {Issue_Too_Many_LinksInputs} inputs
@@ -3968,6 +4244,36 @@ export const issue_too_many_media = /** @type {((inputs?: Issue_Too_Many_MediaIn
 	if (locale === "sk") return __sk.issue_too_many_media(inputs)
 	if (locale === "cs") return __cs.issue_too_many_media(inputs)
 	return __en.issue_too_many_media(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "There are too many mentions for this network." |
+*
+* @param {Issue_Too_Many_MentionsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_too_many_mentions = /** @type {((inputs?: Issue_Too_Many_MentionsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Too_Many_MentionsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_too_many_mentions(inputs)
+	if (locale === "cs") return __cs.issue_too_many_mentions(inputs)
+	return __en.issue_too_many_mentions(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "There are too many videos for this network." |
+*
+* @param {Issue_Too_Many_VideosInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_too_many_videos = /** @type {((inputs?: Issue_Too_Many_VideosInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Too_Many_VideosInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_too_many_videos(inputs)
+	if (locale === "cs") return __cs.issue_too_many_videos(inputs)
+	return __en.issue_too_many_videos(inputs)
 });
 /**
 * | output |

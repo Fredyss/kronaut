@@ -219,6 +219,7 @@ export function draftItems(resolved: ResolvedDestination): DraftItem[] {
     role: item.role,
     text: itemText(item),
     media: item.media.map((m) => ({
+      id: m.assetId,
       kind: m.kind,
       mime: m.mime,
       bytes: m.bytes,

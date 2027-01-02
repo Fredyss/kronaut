@@ -73,6 +73,8 @@ describe('instagram reel', () => {
         { id: 'publish_container', effect: 'public' },
       ],
       text: [{ counting: 'utf16', max: 2_200 }],
+      maxHashtags: 30,
+      maxMentions: 20,
       media: {
         minCount: 1,
         maxCount: 1,

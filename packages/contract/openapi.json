@@ -10205,7 +10205,31 @@
                                     }
                                   ]
                                 },
+                                "maxHashtags": {
+                                  "anyOf": [
+                                    {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "maxLinks": {
+                                  "anyOf": [
+                                    {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "maxMentions": {
                                   "anyOf": [
                                     {
                                       "maximum": 9007199254740991,
@@ -10492,6 +10516,30 @@
                                           "maximum": 9007199254740991,
                                           "minimum": -9007199254740991,
                                           "type": "integer"
+                                        },
+                                        "minHeight": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "minWidth": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10502,6 +10550,8 @@
                                         "aspect",
                                         "maxFrameRate",
                                         "maxPixels",
+                                        "minWidth",
+                                        "minHeight",
                                         "cover"
                                       ],
                                       "type": "object"
@@ -10516,6 +10566,8 @@
                                 "id",
                                 "text",
                                 "maxLinks",
+                                "maxHashtags",
+                                "maxMentions",
                                 "media",
                                 "imageAspect",
                                 "video",

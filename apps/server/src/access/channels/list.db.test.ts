@@ -31,7 +31,8 @@ const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
 
-const ANY_SHAPE = { aspect: null, cover: null };
+const ANY_TAGS = { maxHashtags: null, maxMentions: null };
+const ANY_SHAPE = { aspect: null, cover: null, minWidth: null, minHeight: null };
 
 let test: TestDatabase;
 let db: Database;
@@ -329,6 +330,7 @@ describe('channel listing', () => {
             id: 'post',
             text: [{ counting: 'mastodon', max: 1000, urlWeight: 30 }],
             maxLinks: null,
+            ...ANY_TAGS,
             imageAspect: null,
             video: null,
             thread: { maxItems: 24 },
@@ -338,6 +340,7 @@ describe('channel listing', () => {
             id: 'video',
             text: [{ counting: 'mastodon', max: 1000, urlWeight: 30 }],
             maxLinks: null,
+            ...ANY_TAGS,
             imageAspect: null,
             video: {
               mimes: ['video/mp4'],
@@ -361,6 +364,7 @@ describe('channel listing', () => {
             id: 'post',
             text: [{ counting: 'threads', max: 500 }],
             maxLinks: 5,
+            ...ANY_TAGS,
             imageAspect: null,
             video: null,
             thread: null,
@@ -370,6 +374,7 @@ describe('channel listing', () => {
             id: 'video',
             text: [{ counting: 'threads', max: 500 }],
             maxLinks: 5,
+            ...ANY_TAGS,
             imageAspect: null,
             video: {
               mimes: ['video/mp4'],
@@ -379,6 +384,8 @@ describe('channel listing', () => {
               aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
               maxFrameRate: null,
               maxPixels: null,
+              minWidth: null,
+              minHeight: null,
               cover: null,
             },
             thread: null,
@@ -394,6 +401,7 @@ describe('channel listing', () => {
             id: 'video',
             text: [{ counting: 'utf8-bytes', max: 5_000 }],
             maxLinks: null,
+            ...ANY_TAGS,
             forbiddenChars: '<>',
             imageAspect: null,
             video: {

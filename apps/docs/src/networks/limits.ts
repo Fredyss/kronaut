@@ -1,5 +1,7 @@
-import type { PostTypeSpec, ProviderManifest } from '@kronaut/core';
+import type { MediaLimits, PostTypeSpec, ProviderManifest } from '@kronaut/core';
 import { duration, imageLimit, NUMBER, textLimit, videoLimit } from './format.ts';
+
+const upTo = (limit: number | undefined) => (limit === undefined ? null : `Up to ${limit}`);
 
 const POST_TYPES: Readonly<Record<string, string>> = {
   post: 'Post',
@@ -12,15 +14,22 @@ const POST_TYPES: Readonly<Record<string, string>> = {
   pin: 'Pin',
 };
 
+function repeats({ distinctFiles, maxCount }: MediaLimits): string | null {
+  return distinctFiles === true && maxCount > 1 ? 'Not in one post' : null;
+}
+
 function rows(spec: PostTypeSpec): [string, string][] {
   const { altText } = spec.media;
   const found: [string, string | null][] = [
     ['Text', textLimit(spec.text)],
-    ['Links', spec.maxLinks === undefined ? null : `Up to ${spec.maxLinks}`],
+    ['Links', upTo(spec.maxLinks)],
+    ['Hashtags', upTo(spec.maxHashtags)],
+    ['Mentions', upTo(spec.maxMentions)],
     ['Images', imageLimit(spec.media)],
     ['Video', videoLimit(spec.media)],
+    ['The same file twice', repeats(spec.media)],
     ['Alt text', altText.supported ? `Up to ${NUMBER.format(altText.maxLength)} characters` : null],
-    ['Replies in a thread', spec.thread === undefined ? null : `Up to ${spec.thread.maxItems}`],
+    ['Replies in a thread', upTo(spec.thread?.maxItems)],
     ['First comment', spec.comment === undefined ? null : 'Yes'],
     ['"Made with AI" label', spec.media.aiLabel ? 'Sent to the network' : null],
   ];

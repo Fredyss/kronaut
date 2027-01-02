@@ -46,6 +46,7 @@ export const linkedinManifest: ProviderManifest<LinkedinSettings> = {
         maxCount: 20,
         image: { mimes: ['image/jpeg', 'image/png'], maxBytes: 8_000_000 },
         mixed: false,
+        distinctFiles: true,
         altText: ALT_TEXT,
         aiLabel: false,
       },

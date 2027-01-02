@@ -49,6 +49,16 @@ function aspect(limits: ImageLimits | VideoLimits): string {
     : `, shape between ${ratio(min)} and ${ratio(max)}`;
 }
 
+function sides({ maxWidthPlusHeight: most }: ImageLimits): string {
+  return most === undefined ? '' : `, width and height up to ${NUMBER.format(most)} px together`;
+}
+
+function leastSize({ minWidth, minHeight }: VideoLimits): string {
+  return minWidth === undefined || minHeight === undefined
+    ? ''
+    : `, at least ${minWidth} × ${minHeight} px`;
+}
+
 export function textLimit(limits: readonly TextLimit[]): string {
   return limits
     .map(({ counting, max }) => `${NUMBER.format(max)} ${UNITS[counting]}`)
@@ -65,7 +75,7 @@ export function imageLimit(media: MediaLimits): string | null {
   if (image === undefined) return null;
   const each = Math.min(image.maxBytes, UPLOAD_IMAGE_BYTES);
   const total = media.maxTotalBytes === undefined ? '' : `, ${size(media.maxTotalBytes)} together`;
-  return `${count(media.minCount, media.maxCount, 'image')}: ${formats(image.mimes)}, up to ${size(each)}${media.maxCount === 1 ? '' : ' each'}${total}${aspect(image)}`;
+  return `${count(media.minCount, media.maxCount, 'image')}: ${formats(image.mimes)}, up to ${size(each)}${media.maxCount === 1 ? '' : ' each'}${total}${aspect(image)}${sides(image)}`;
 }
 
 export function videoLimit(media: MediaLimits): string | null {
@@ -78,5 +88,5 @@ export function videoLimit(media: MediaLimits): string | null {
       ? `up to ${duration(longest)}`
       : `${duration(video.minDurationMs)} to ${duration(longest)}`;
   const rate = video.maxFrameRate === undefined ? '' : `, up to ${video.maxFrameRate} fps`;
-  return `One video, up to ${size(bytes)}, ${length}${aspect(video)}${rate}`;
+  return `One video, up to ${size(bytes)}, ${length}${aspect(video)}${leastSize(video)}${rate}`;
 }

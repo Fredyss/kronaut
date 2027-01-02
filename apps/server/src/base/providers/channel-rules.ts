@@ -45,6 +45,8 @@ export const PostTypeRulesSchema = z.object({
   id: z.string(),
   text: z.array(TextLimitSchema),
   maxLinks: z.number().int().nullable(),
+  maxHashtags: z.number().int().nullable(),
+  maxMentions: z.number().int().nullable(),
   forbiddenChars: z.string().optional(),
   media: z.object({
     minCount: z.number().int(),
@@ -63,6 +65,8 @@ export const PostTypeRulesSchema = z.object({
       aspect: z.object({ min: RatioSchema, max: RatioSchema }).nullable(),
       maxFrameRate: z.number().nullable(),
       maxPixels: z.number().int().nullable(),
+      minWidth: z.number().int().nullable(),
+      minHeight: z.number().int().nullable(),
       cover: z
         .object({
           mimes: z.array(z.string()),
@@ -142,6 +146,8 @@ function videoRules(video: VideoLimits | undefined) {
     aspect,
     maxFrameRate: video.maxFrameRate ?? null,
     maxPixels: video.maxPixels ?? null,
+    minWidth: video.minWidth ?? null,
+    minHeight: video.minHeight ?? null,
     cover: coverRules(video.cover),
   };
 }
@@ -160,6 +166,8 @@ function postTypes(
         id,
         text: [...postType.text],
         maxLinks: postType.maxLinks ?? null,
+        maxHashtags: postType.maxHashtags ?? null,
+        maxMentions: postType.maxMentions ?? null,
         ...(postType.forbiddenChars === undefined
           ? {}
           : { forbiddenChars: postType.forbiddenChars }),

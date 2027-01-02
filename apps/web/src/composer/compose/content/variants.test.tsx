@@ -30,6 +30,8 @@ const CHANNELS = [
         id: 'post',
         text: [{ counting: 'graphemes', max: 500 }],
         maxLinks: null,
+        maxHashtags: null,
+        maxMentions: null,
         media: mediaOf('mastodon', 'post'),
       },
     ],

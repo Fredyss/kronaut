@@ -1,6 +1,7 @@
-import type { PostTypeSpec } from '@kronaut/core';
+import type { TextRules } from '@kronaut/core';
+import { countHashtags, countMentions } from '@kronaut/core/text-marks';
 import { countLinks, countText } from './count.ts';
-import type { DraftItem, ValidationIssue } from './validate.ts';
+import type { DraftItem, IssueCode, ValidationIssue } from './validate.ts';
 
 export { countLinks, countText } from './count.ts';
 export { extractXUrls } from './count-x.ts';
@@ -8,7 +9,19 @@ export { toPlainText } from './plain-text.ts';
 export { appendSignature } from './signature.ts';
 export type { IssueCode, ValidationIssue } from './validate.ts';
 
-export type TextRules = Pick<PostTypeSpec, 'text' | 'maxLinks'>;
+export type { TextRules };
+
+interface Counted {
+  readonly code: IssueCode;
+  readonly rule: Exclude<keyof TextRules, 'text'>;
+  count(text: string): number;
+}
+
+const COUNTED: readonly Counted[] = [
+  { code: 'too_many_links', rule: 'maxLinks', count: countLinks },
+  { code: 'too_many_hashtags', rule: 'maxHashtags', count: countHashtags },
+  { code: 'too_many_mentions', rule: 'maxMentions', count: countMentions },
+];
 
 export function checkText(
   rules: TextRules,
@@ -22,13 +35,16 @@ export function checkText(
         issues.push({ code: 'text_too_long', itemIndex, counting, limit: max, actual });
       }
     }
-    const { maxLinks } = rules;
-    if (maxLinks !== undefined) {
-      const actual = countLinks(item.text);
-      if (actual > maxLinks) {
-        issues.push({ code: 'too_many_links', itemIndex, limit: maxLinks, actual });
-      }
-    }
+    issues.push(...checkCounted(rules, item.text, itemIndex));
   });
   return issues;
+}
+
+function checkCounted(rules: TextRules, text: string, itemIndex: number): ValidationIssue[] {
+  return COUNTED.flatMap(({ code, rule, count }) => {
+    const limit = rules[rule];
+    if (limit === undefined) return [];
+    const actual = count(text);
+    return actual > limit ? [{ code, itemIndex, limit, actual }] : [];
+  });
 }

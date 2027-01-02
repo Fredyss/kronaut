@@ -141,6 +141,8 @@
   "compose_video_issue_too_long": "Video je delší, než dovoluje {channel} ({max}).",
   "compose_video_issue_frame_rate": "Snímková frekvence videa je vyšší, než dovoluje {channel} ({max} fps).",
   "compose_video_issue_resolution": "Rozlišení videa je vyšší, než dovoluje {channel}.",
+  "compose_video_issue_resolution_low": "Rozlišení videa je nižší, než potřebuje {channel}.",
+  "compose_video_issue_total": "Video a obrázky jsou dohromady větší, než dovoluje {channel} ({max}).",
   "compose_video_issue_metadata": "Pro {channel} se nepodařilo zjistit délku ani rozměry videa.",
   "compose_when_title": "Kdy",
   "compose_publish_now": "Zveřejnit hned",
@@ -235,6 +237,30 @@
       }
     }
   ],
+  "compose_limit_too_many_hashtags": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} dovoluje nejvýš {max} hashtag",
+        "maxPlural=few": "{channel} dovoluje nejvýš {max} hashtagy",
+        "maxPlural=many": "{channel} dovoluje nejvýš {max} hashtagu",
+        "maxPlural=*": "{channel} dovoluje nejvýš {max} hashtagů"
+      }
+    }
+  ],
+  "compose_limit_too_many_mentions": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} dovoluje nejvýš {max} zmínku",
+        "maxPlural=few": "{channel} dovoluje nejvýš {max} zmínky",
+        "maxPlural=many": "{channel} dovoluje nejvýš {max} zmínky",
+        "maxPlural=*": "{channel} dovoluje nejvýš {max} zmínek"
+      }
+    }
+  ],
   "technical_details": "Technické podrobnosti",
   "issue_text_too_long": "Text je pro tuto síť příliš dlouhý.",
   "issue_too_many_links": "Text obsahuje na tuto síť příliš mnoho odkazů.",
@@ -250,6 +276,21 @@
   "issue_image_too_narrow": "Obrázek je pro tuto síť příliš úzký.",
   "issue_alt_text_too_long": "Alternativní text je pro tuto síť příliš dlouhý.",
   "issue_alt_text_required": "Tato síť vyžaduje alternativní text u každého obrázku.",
+  "issue_item_empty": "Část příspěvku je prázdná. Něco do ní napište, nebo ji odstraňte.",
+  "issue_too_many_hashtags": "Text obsahuje na tuto síť příliš mnoho hashtagů.",
+  "issue_too_many_mentions": "Text obsahuje na tuto síť příliš mnoho zmínek.",
+  "issue_media_total_too_large": "Soubory jsou pro tuto síť dohromady příliš velké.",
+  "issue_media_repeated": "Stejný soubor je v příspěvku víckrát. Tato síť přijme každý soubor jen jednou.",
+  "issue_too_many_videos": "Videí je na tuto síť příliš mnoho.",
+  "issue_image_sides_too_long": "Obrázek má pro tuto síť příliš velké rozměry. Zmenšete ho.",
+  "issue_resolution_too_low": "Rozlišení videa je pro tuto síť příliš nízké.",
+  "issue_duration_too_short": "Video je pro tuto síť příliš krátké.",
+  "issue_duration_too_long": "Video je pro tuto síť příliš dlouhé.",
+  "issue_media_metadata_missing": "Rozměry nebo délku souboru se nepodařilo zjistit. Nahrajte ho znovu.",
+  "issue_media_kind_unsupported": "Tento typ příspěvku tento druh souboru nepřijímá.",
+  "issue_mixed_media_unsupported": "Tato síť nedovoluje obrázky a video v jednom příspěvku.",
+  "issue_no_items": "Příspěvek nemá žádný obsah.",
+  "issue_invalid_item_roles": "Části příspěvku jsou v pořadí, které se nedá zveřejnit.",
   "issue_in_past": "Zvolený čas už uplynul. Vyberte pozdější.",
   "issue_invalid_time_zone": "Časové pásmo se nepodařilo rozpoznat.",
   "issue_queue_empty": "Fronta kanálu je prázdná.",

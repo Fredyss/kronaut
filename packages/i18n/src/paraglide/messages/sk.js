@@ -90,7 +90,9 @@
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_HashtagsInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_MentionsInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
 /** @typedef {{}} Compose_Preview_TitleInputs */
 /** @typedef {{}} Compose_Publish_NowInputs */
@@ -117,9 +119,11 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MetadataInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MimeInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_ResolutionInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_Resolution_LowInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LargeInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, min: NonNullable<unknown> }} Compose_Video_Issue_Too_ShortInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_TotalInputs */
 /** @typedef {{}} Compose_Video_Preview_CardInputs */
 /** @typedef {{}} Compose_Video_Rejected_Stream_MissingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_Rejected_Too_LargeInputs */
@@ -198,21 +202,32 @@
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
 /** @typedef {{}} Issue_Delays_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_ShortInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
 /** @typedef {{}} Issue_Frame_Rate_Too_HighInputs */
 /** @typedef {{}} Issue_GenericInputs */
+/** @typedef {{}} Issue_Image_Sides_Too_LongInputs */
 /** @typedef {{}} Issue_Image_Too_NarrowInputs */
 /** @typedef {{}} Issue_Image_Too_WideInputs */
 /** @typedef {{}} Issue_In_PastInputs */
+/** @typedef {{}} Issue_Invalid_Item_RolesInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Item_EmptyInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_Kind_UnsupportedInputs */
+/** @typedef {{}} Issue_Media_Metadata_MissingInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
+/** @typedef {{}} Issue_Media_RepeatedInputs */
+/** @typedef {{}} Issue_Media_Total_Too_LargeInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
 /** @typedef {{}} Issue_Missing_PermissionsInputs */
+/** @typedef {{}} Issue_Mixed_Media_UnsupportedInputs */
+/** @typedef {{}} Issue_No_ItemsInputs */
 /** @typedef {{}} Issue_Not_ReadyInputs */
 /** @typedef {{}} Issue_Post_Type_UnavailableInputs */
 /** @typedef {{}} Issue_Provider_UnavailableInputs */
@@ -221,14 +236,18 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Resolution_Too_LowInputs */
 /** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
 /** @typedef {{}} Issue_Too_Few_MediaInputs */
 /** @typedef {{}} Issue_Too_LargeInputs */
+/** @typedef {{}} Issue_Too_Many_HashtagsInputs */
 /** @typedef {{}} Issue_Too_Many_LinksInputs */
 /** @typedef {{}} Issue_Too_Many_MediaInputs */
+/** @typedef {{}} Issue_Too_Many_MentionsInputs */
+/** @typedef {{}} Issue_Too_Many_VideosInputs */
 /** @typedef {{}} Issue_Unknown_Post_TypeInputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} Locale_CsInputs */
@@ -893,12 +912,28 @@ export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_Long
 	return /** @type {LocalizedString} */ (`Pre ${i?.channel} je text príliš dlhý (${i?.count}/${i?.max})`)
 };
 
+export const compose_limit_too_many_hashtags = /** @type {(inputs: Compose_Limit_Too_Many_HashtagsInputs) => LocalizedString} */ (i) => {
+	const maxPlural = __paraglideRegistry.plural("sk", i?.max, {}, true);
+	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} hashtag`);
+	if (maxPlural === "few") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} hashtagy`);
+	if (maxPlural === "many") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} hashtagu`);
+	return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} hashtagov`)
+};
+
 export const compose_limit_too_many_links = /** @type {(inputs: Compose_Limit_Too_Many_LinksInputs) => LocalizedString} */ (i) => {
 	const maxPlural = __paraglideRegistry.plural("sk", i?.max, {}, true);
 	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} odkaz`);
 	if (maxPlural === "few") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} odkazy`);
 	if (maxPlural === "many") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} odkazu`);
 	return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} odkazov`)
+};
+
+export const compose_limit_too_many_mentions = /** @type {(inputs: Compose_Limit_Too_Many_MentionsInputs) => LocalizedString} */ (i) => {
+	const maxPlural = __paraglideRegistry.plural("sk", i?.max, {}, true);
+	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} zmienku`);
+	if (maxPlural === "few") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} zmienky`);
+	if (maxPlural === "many") return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} zmienky`);
+	return /** @type {LocalizedString} */ (`${i?.channel} povoľuje najviac ${i?.max} zmienok`)
 };
 
 export const compose_limit_usage = /** @type {(inputs: Compose_Limit_UsageInputs) => LocalizedString} */ (i) => {
@@ -1005,6 +1040,10 @@ export const compose_video_issue_resolution = /** @type {(inputs: Compose_Video_
 	return /** @type {LocalizedString} */ (`Rozlíšenie videa je vyššie, ako dovoľuje ${i?.channel}.`)
 };
 
+export const compose_video_issue_resolution_low = /** @type {(inputs: Compose_Video_Issue_Resolution_LowInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Rozlíšenie videa je nižšie, ako potrebuje ${i?.channel}.`)
+};
+
 export const compose_video_issue_too_large = /** @type {(inputs: Compose_Video_Issue_Too_LargeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Video je väčšie, ako dovoľuje ${i?.channel} (${i?.max}).`)
 };
@@ -1015,6 +1054,10 @@ export const compose_video_issue_too_long = /** @type {(inputs: Compose_Video_Is
 
 export const compose_video_issue_too_short = /** @type {(inputs: Compose_Video_Issue_Too_ShortInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Video je kratšie, ako vyžaduje ${i?.channel} (${i?.min}).`)
+};
+
+export const compose_video_issue_total = /** @type {(inputs: Compose_Video_Issue_TotalInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Video a obrázky sú spolu väčšie, ako dovoľuje ${i?.channel} (${i?.max}).`)
 };
 
 export const compose_video_preview_card = /** @type {(inputs: Compose_Video_Preview_CardInputs) => LocalizedString} */ () => {
@@ -1337,6 +1380,14 @@ export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongIn
 	return /** @type {LocalizedString} */ (`Oneskorenia odpovedí a prvého komentára majú spolu viac ako 24 hodín.`)
 };
 
+export const issue_duration_too_long = /** @type {(inputs: Issue_Duration_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video je pre túto sieť príliš dlhé.`)
+};
+
+export const issue_duration_too_short = /** @type {(inputs: Issue_Duration_Too_ShortInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video je pre túto sieť príliš krátke.`)
+};
+
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Súbor obrázka je príliš veľký.`)
 };
@@ -1357,6 +1408,10 @@ export const issue_generic = /** @type {(inputs: Issue_GenericInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Niečo sa pokazilo. Viac prezradia technické podrobnosti.`)
 };
 
+export const issue_image_sides_too_long = /** @type {(inputs: Issue_Image_Sides_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obrázok má pre túto sieť príliš veľké rozmery. Zmenšite ho.`)
+};
+
 export const issue_image_too_narrow = /** @type {(inputs: Issue_Image_Too_NarrowInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Obrázok je pre túto sieť príliš úzky.`)
 };
@@ -1369,6 +1424,10 @@ export const issue_in_past = /** @type {(inputs: Issue_In_PastInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Zvolený čas už uplynul. Vyberte neskorší.`)
 };
 
+export const issue_invalid_item_roles = /** @type {(inputs: Issue_Invalid_Item_RolesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Časti príspevku sú v poradí, ktoré sa nedá zverejniť.`)
+};
+
 export const issue_invalid_repeat = /** @type {(inputs: Issue_Invalid_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toto nastavenie opakovania nie je podporované.`)
 };
@@ -1377,12 +1436,32 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 	return /** @type {LocalizedString} */ (`Časové pásmo sa nepodarilo rozpoznať.`)
 };
 
+export const issue_item_empty = /** @type {(inputs: Issue_Item_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Časť príspevku je prázdna. Niečo do nej napíšte alebo ju odstráňte.`)
+};
+
 export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.`)
 };
 
+export const issue_media_kind_unsupported = /** @type {(inputs: Issue_Media_Kind_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento typ príspevku neprijíma tento druh súboru.`)
+};
+
+export const issue_media_metadata_missing = /** @type {(inputs: Issue_Media_Metadata_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Rozmery alebo dĺžku súboru sa nepodarilo zistiť. Nahrajte ho znova.`)
+};
+
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tento typ príspevku nemôže obsahovať obrázky.`)
+};
+
+export const issue_media_repeated = /** @type {(inputs: Issue_Media_RepeatedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ten istý súbor je v príspevku viackrát. Táto sieť prijme každý súbor len raz.`)
+};
+
+export const issue_media_total_too_large = /** @type {(inputs: Issue_Media_Total_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbory sú pre túto sieť spolu príliš veľké.`)
 };
 
 export const issue_mime_unsupported = /** @type {(inputs: Issue_Mime_UnsupportedInputs) => LocalizedString} */ () => {
@@ -1395,6 +1474,14 @@ export const issue_missing_access = /** @type {(inputs: Issue_Missing_AccessInpu
 
 export const issue_missing_permissions = /** @type {(inputs: Issue_Missing_PermissionsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Botovi Kronautu v tomto kanáli Discordu chýba oprávnenie. Udeľte mu tam View Channel, Send Messages a Attach Files a skúste to znova.`)
+};
+
+export const issue_mixed_media_unsupported = /** @type {(inputs: Issue_Mixed_Media_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto sieť nedovoľuje obrázky a video v jednom príspevku.`)
+};
+
+export const issue_no_items = /** @type {(inputs: Issue_No_ItemsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok nemá žiadny obsah.`)
 };
 
 export const issue_not_ready = /** @type {(inputs: Issue_Not_ReadyInputs) => LocalizedString} */ () => {
@@ -1429,6 +1516,10 @@ export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_To
 	return /** @type {LocalizedString} */ (`Rozlíšenie videa je pre túto sieť príliš vysoké.`)
 };
 
+export const issue_resolution_too_low = /** @type {(inputs: Issue_Resolution_Too_LowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Rozlíšenie videa je pre túto sieť príliš nízke.`)
+};
+
 export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.`)
 };
@@ -1453,12 +1544,24 @@ export const issue_too_large = /** @type {(inputs: Issue_Too_LargeInputs) => Loc
 	return /** @type {LocalizedString} */ (`Príspevok je príliš veľký.`)
 };
 
+export const issue_too_many_hashtags = /** @type {(inputs: Issue_Too_Many_HashtagsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text má na túto sieť priveľa hashtagov.`)
+};
+
 export const issue_too_many_links = /** @type {(inputs: Issue_Too_Many_LinksInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Text má na túto sieť priveľa odkazov.`)
 };
 
 export const issue_too_many_media = /** @type {(inputs: Issue_Too_Many_MediaInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Na túto sieť je obrázkov priveľa.`)
+};
+
+export const issue_too_many_mentions = /** @type {(inputs: Issue_Too_Many_MentionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text má na túto sieť priveľa zmienok.`)
+};
+
+export const issue_too_many_videos = /** @type {(inputs: Issue_Too_Many_VideosInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na túto sieť je videí priveľa.`)
 };
 
 export const issue_unknown_post_type = /** @type {(inputs: Issue_Unknown_Post_TypeInputs) => LocalizedString} */ () => {
