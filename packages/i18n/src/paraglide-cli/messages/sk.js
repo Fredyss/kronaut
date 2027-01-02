@@ -45,6 +45,7 @@
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
 /** @typedef {{}} Deletions_Channel_OldInputs */
 /** @typedef {{}} Deletions_Channel_ReconnectedInputs */
+/** @typedef {{}} Deletions_Channel_Reconnected_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -345,7 +346,11 @@ export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldIn
 };
 
 export const deletions_channel_reconnected = /** @type {(inputs: Deletions_Channel_ReconnectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`medzitým znova pripojený: príkaz odstráni aj nové pripojenie a staré údaje zo zálohy tam ešte môžu byť`)
+	return /** @type {LocalizedString} */ (`medzitým znova pripojený: príkaz odstráni aj nové pripojenie; staré údaje zo zálohy tam ešte môžu byť`)
+};
+
+export const deletions_channel_reconnected_old = /** @type {(inputs: Deletions_Channel_Reconnected_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`medzitým znova pripojený: príkaz odstráni aj nové pripojenie; vymazané tak dávno, že to databáza už nemusí vedieť, takže tam možno nič staré nezostalo`)
 };
 
 export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {

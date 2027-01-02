@@ -376,13 +376,15 @@ describe('kronaut deletions list, for a channel connected again after the restor
     await connectedAgain(before);
     await deletedDaysAgo(before.id, 0);
     const out = await list();
-    expect(out).toMatch(new RegExp(`${mine.id} .*connected again since: the command also removes`));
+    expect(out).toMatch(
+      new RegExp(`${mine.id} .*connected again since: .*from the backup may still be`),
+    );
     expect(out).toContain(`${commandFor(mine.id)}  # unconfirmed, check first`);
     expect(out).not.toMatch(new RegExp(`${before.id} .*connected again since`));
     expect(out).toContain(`${commandFor(before.id)}\n`);
   });
 
-  it('goes by the latest deletion, and by the connection rather than by the age', async () => {
+  it('goes by the latest deletion, and says too when that is older than the audit log', async () => {
     const [again, old] = [await channel(), await channel()];
     await connectedAgain(again);
     await deletedDaysAgo(again.id, 9, 0);
@@ -390,8 +392,8 @@ describe('kronaut deletions list, for a channel connected again after the restor
     await connectedAgain(old);
     const out = await list();
     expect(out).toContain(`${commandFor(again.id)}\n`);
-    expect(out).toMatch(new RegExp(`${old.id} .*connected again since: the command`));
-    expect(out).not.toMatch(new RegExp(`${old.id} .*so long ago`));
+    expect(out).toMatch(new RegExp(`${old.id} .*connected again since: .*deleted so long ago`));
+    expect(out).toContain(`${commandFor(old.id)}  # unconfirmed, check first`);
   });
 });
 

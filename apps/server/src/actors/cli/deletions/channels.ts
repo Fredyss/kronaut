@@ -13,7 +13,8 @@ export interface ChannelBack {
   readonly id: string;
   readonly provider: string;
   readonly at: Temporal.Instant;
-  readonly doubt: 'reconnected' | 'old' | null;
+  readonly old: boolean;
+  readonly reconnected: boolean;
 }
 
 // The audit log tells whether the database knows of a deletion, and is kept this long.
@@ -79,7 +80,8 @@ async function unknownTo(db: Database, entry: LoggedWipe): Promise<ChannelBack[]
     id,
     provider,
     at,
-    doubt: reconnected ? 'reconnected' : old ? 'old' : null,
+    old,
+    reconnected: Boolean(reconnected),
   }));
 }
 
