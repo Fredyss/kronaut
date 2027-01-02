@@ -16,6 +16,8 @@ warmUp(async () => {
   await screen.findByText('Spring sale', {}, COLD);
 });
 
+const OUTDATED = "This page couldn't be refreshed, so it may be out of date.";
+
 describe('the review page', () => {
   it('trades the token for a cookie, drops it from the URL and shows the post', async () => {
     const { router, calls } = start('/review#good-token');
@@ -282,7 +284,7 @@ describe('the review page', () => {
   it('shows the dead-link message when Try again finds the link ended', async () => {
     const { state } = startFailing('/v1/review/posts');
     const again = await screen.findByRole('button', { name: 'Try again' });
-    state.cookie = false;
+    Object.assign(state, { cookie: false, failing: null });
     fireEvent.click(again);
     await screen.findByText("This review link doesn't work");
   });
@@ -296,17 +298,57 @@ describe('the review page', () => {
   });
 
   it.each(['session', 'posts'])(
-    'keeps the posts when the %s could not be read again',
+    'keeps the posts when the %s could not be read again, and says so until it could',
     async (part) => {
       const { state, queryClient } = startFailing('');
       await screen.findByText('Spring sale');
       state.failing = `/v1/review/${part}`;
       await refetch(queryClient, part);
-      await expect(
-        waitFor(() => expect(screen.queryByText('Spring sale')).toBeNull(), { timeout: 200 }),
-      ).rejects.toThrow();
+      await screen.findByText(OUTDATED);
+      expect(screen.getByText('Spring sale')).toBeDefined();
+      state.failing = null;
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(screen.queryByText(OUTDATED)).toBeNull());
+      expect(screen.getByText('Spring sale')).toBeDefined();
     },
   );
+
+  it('says so when the code went through but the page could not be read again', async () => {
+    const { state } = startFailing('');
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    const code = await screen.findByLabelText('Code from the email');
+    fireEvent.change(code, { target: { value: '123456' } });
+    state.failing = '/v1/review/session';
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByText(OUTDATED);
+    state.failing = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Approve' }).disabled).toBe(
+        false,
+      );
+    });
+  });
+
+  it('says so when a read was refused and the page can not tell why', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    Object.assign(state, { cookie: false, failing: '/v1/review/session' });
+    await refetch(queryClient, 'posts');
+    await screen.findByText(OUTDATED);
+  });
+
+  it('waits for the session before it says anything about a refused read', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    const { promise, resolve } = Promise.withResolvers<void>();
+    Object.assign(state, { cookie: false, held: { path: '/v1/review/session', until: promise } });
+    await refetch(queryClient, 'posts');
+    await waitFor(() => expect(state.held).toBeNull());
+    expect(screen.queryByText(OUTDATED)).toBeNull();
+    resolve();
+    await screen.findByText("This review link doesn't work");
+  });
 
   it('asks for the session again only when a read was refused', async () => {
     const { state, queryClient, calls } = startFailing('');

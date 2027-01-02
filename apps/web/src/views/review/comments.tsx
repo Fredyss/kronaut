@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
-import { commentKey, useDraft } from './drafts.ts';
+import { clearSent, commentKey, useDraft } from './drafts.ts';
 import { Retryable } from './retryable.tsx';
 import {
   commentsKey,
@@ -52,7 +52,10 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const send = useMutation({
     mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
     meta: { authAttempt: true },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey(postId) }),
+    onSuccess: (_sent, body) => {
+      clearSent(commentKey(postId), body);
+      return queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
+    },
     onError: (error) => {
       if (errorStatus(error) === 401) void refreshReview(queryClient);
     },
@@ -60,8 +63,7 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const body = draft.trim();
-    if (body === '') return;
-    send.mutate(body, { onSuccess: () => setDraft('') });
+    if (body !== '') send.mutate(body);
   };
   const problem = send.error === null ? null : sendProblem(send.error);
   return (

@@ -57,6 +57,7 @@
 /** @typedef {{}} Review_Outside_ApprovalInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
+/** @typedef {{}} Review_Refresh_FailedInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
 /** @typedef {{}} Review_Request_ChangesInputs */
@@ -312,6 +313,10 @@ export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) =>
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post`);
 	return /** @type {LocalizedString} */ (`${i?.count} posts`)
+};
+
+export const review_refresh_failed = /** @type {(inputs: Review_Refresh_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This page couldn't be refreshed, so it may be out of date.`)
 };
 
 export const review_reject = /** @type {(inputs: Review_RejectInputs) => LocalizedString} */ () => {

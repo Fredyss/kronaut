@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
@@ -16,6 +16,7 @@ import {
   openQuery,
   postsQuery,
   type ReviewSession,
+  refreshReview,
   sessionQuery,
   tokenFrom,
 } from './reviewer-queries.ts';
@@ -64,6 +65,11 @@ function useArrivedLink() {
   return link;
 }
 
+interface SessionRead {
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+}
+
 function useOpenedSession() {
   const client = useApiClient();
   const link = useArrivedLink();
@@ -77,7 +83,10 @@ function useOpenedSession() {
   const current = ready ? (session.data ?? undefined) : undefined;
   const openFailed = open.isError && !closed;
   const retryOpen = () => void open.refetch();
-  return { session, current, closed, openFailed, retryOpen, opening: !ready && open.isPending };
+  // Read here on every render, because a query only tells its component about what that has read before.
+  const read: SessionRead = { isError: session.isError, isFetching: session.isFetching };
+  const opening = !ready && open.isPending;
+  return { session, read, current, closed, openFailed, retryOpen, opening };
 }
 
 function Header({ session }: { readonly session: ReviewSession | undefined }) {
@@ -116,19 +125,36 @@ function Message({ title, body }: { readonly title?: string; readonly body: stri
   );
 }
 
-function Posts({ session }: { readonly session: ReviewSession }) {
+function Outdated() {
+  const queryClient = useQueryClient();
+  return (
+    <Retryable text={m.review_refresh_failed()} onRetry={() => void refreshReview(queryClient)} />
+  );
+}
+
+function Posts({ session, read }: { readonly session: ReviewSession; readonly read: SessionRead }) {
   const client = useApiClient();
   const posts = useQuery(postsQuery(client));
   if (posts.data === undefined) {
     if (!posts.isError) return <Message body={appText.loading()} />;
     return <Retryable text={m.review_load_failed()} onRetry={() => void posts.refetch()} />;
   }
-  if (posts.data.length === 0) return <Message body={m.review_empty()} />;
+  // What a refused read means is known once the session has answered.
+  const outdated = read.isError || (posts.isError && !read.isFetching) ? <Outdated /> : null;
+  if (posts.data.length === 0) {
+    return (
+      <>
+        {outdated}
+        <Message body={m.review_empty()} />
+      </>
+    );
+  }
   const verified = canDecideNow(session, Date.now());
   const deciding =
     session.canDecide && posts.data.some((post) => post.approval?.policyAllows === true);
   return (
     <>
+      {outdated}
       {deciding ? <VerifyPanel session={session} /> : null}
       <p className="text-muted-foreground text-sm">
         {m.review_post_count({ count: posts.data.length })}
@@ -151,11 +177,11 @@ function Posts({ session }: { readonly session: ReviewSession }) {
 }
 
 function Body({ state }: { readonly state: ReturnType<typeof useOpenedSession> }) {
-  const { session, current, closed, openFailed, retryOpen, opening } = state;
+  const { session, read, current, closed, openFailed, retryOpen, opening } = state;
   if (closed) return <Message title={m.review_closed_title()} body={m.review_closed_body()} />;
   if (openFailed) return <Retryable text={m.review_open_failed()} onRetry={retryOpen} />;
   if (opening) return <Message body={m.review_opening()} />;
-  if (current) return <Posts session={current} />;
+  if (current) return <Posts session={current} read={read} />;
   if (session.isError) {
     return <Retryable text={m.review_load_failed()} onRetry={() => void session.refetch()} />;
   }

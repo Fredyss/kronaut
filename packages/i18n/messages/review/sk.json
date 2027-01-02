@@ -8,6 +8,7 @@
   "review_closed_title": "Tento odkaz na posúdenie nefunguje",
   "review_closed_body": "Otvorte odkaz zo správy ešte raz. Ak to nepomôže, možno mu vypršala platnosť alebo bol zrušený, preto požiadajte toho, kto vám ho poslal, o nový.",
   "review_load_failed": "Príspevky sa nepodarilo načítať.",
+  "review_refresh_failed": "Stránku sa nepodarilo obnoviť, takže nemusí byť aktuálna.",
   "review_retry": "Skúsiť znova",
   "review_empty": "V tomto odkaze už nezostali žiadne príspevky na posúdenie.",
   "review_post_count": [

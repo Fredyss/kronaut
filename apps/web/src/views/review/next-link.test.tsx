@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { clearDrafts } from './drafts.ts';
 import { failure, refetch, start, startFailing, verify } from './testing.tsx';
@@ -86,6 +86,64 @@ it.each([
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDefined();
   },
 );
+
+it('offers the choices of the new link after a decision under the one before', async () => {
+  const { state, router } = start('/review#good-token');
+  state.links = { 'good-second': { text: 'Winter sale' } };
+  await verify();
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  await screen.findByText('You approved this post.');
+  act(() => router.history.push('/review#good-second'));
+  state.decision = null;
+  await screen.findByText('Winter sale');
+  expect(screen.queryByText('You approved this post.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDefined();
+});
+
+describe('a comment that was typed', () => {
+  const field = () => screen.findByLabelText<HTMLTextAreaElement>('Add a comment');
+  const type = async (value: string) => fireEvent.change(await field(), { target: { value } });
+  const COMMENTS = '/v1/review/posts/pst_1/comments';
+
+  it.each([
+    ['is dropped for another link', 'good-second', ''],
+    ['stays for the same link', 'good-token', 'Nice'],
+  ])('%s', async (_, token, text) => {
+    const { router, opens } = start('/review#good-token');
+    await type('Nice');
+    act(() => router.history.push(`/review#${token}`));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    await waitFor(async () => expect((await field()).value).toBe(text));
+  });
+
+  async function sending() {
+    const started = start('/review#good-token');
+    await type('Nice');
+    await screen.findByText('No comments yet.');
+    const { promise, resolve } = Promise.withResolvers<void>();
+    started.state.held = { path: COMMENTS, until: promise };
+    fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
+    await waitFor(() => expect(started.state.held).toBeNull());
+    return { ...started, resolve };
+  }
+
+  it('is gone once it is sent, also after the same link was opened again', async () => {
+    const { router, opens, resolve } = await sending();
+    act(() => router.history.push('/review#good-token'));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    expect((await field()).value).toBe('Nice');
+    resolve();
+    await waitFor(async () => expect((await field()).value).toBe(''));
+  });
+
+  it('stays when it was changed while the one before was sent', async () => {
+    const { resolve } = await sending();
+    await type('Nice, and one more thing');
+    resolve();
+    await screen.findByText('Nice', { selector: 'p' });
+    expect((await field()).value).toBe('Nice, and one more thing');
+  });
+});
 
 it('opens a new link in the page that said the old one has ended', async () => {
   const { state, queryClient, router } = start('/review#good-token');

@@ -196,8 +196,8 @@ function addComment(state: State, body: unknown): Response {
 
 function route(state: State, method: string, path: string, body: unknown): Response {
   if (path === '/v1/review/open') return open(state, body);
-  if (!state.cookie) return unauthenticated();
   if (path === state.failing) return failure(500, 'internal');
+  if (!state.cookie) return unauthenticated();
   if (path === '/v1/review/session') return Response.json(session(state));
   if (path === '/v1/review/posts') return Response.json(listed(state));
   if (path === '/v1/review/code') return new Response(null, { status: 204 });
