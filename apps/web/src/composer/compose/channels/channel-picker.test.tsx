@@ -87,6 +87,11 @@ describe('the channel picker', () => {
     expect(checked('Zeta on Bluesky')).toBe(true);
   });
 
+  it('names a channel called after its network once', async () => {
+    mount([channel('acct_1', 'instagram', 'Instagram')] as unknown as readonly Channel[]);
+    expect(await screen.findByRole('checkbox', { name: 'Instagram' })).toBeDefined();
+  });
+
   it('says once why several channels cannot be picked and ties the reason to each', async () => {
     mount([
       { ...channel('acct_1', 'bluesky', 'North'), status: 'needs_reauth' },

@@ -2,7 +2,7 @@ import { cn } from '@kronaut/ui';
 import { useId } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 
 export interface PillRow {
@@ -37,10 +37,9 @@ interface PillProps {
 }
 
 function Pill({ row: { channel, usable }, on, disabled, reasonId, onToggle }: PillProps) {
-  const network = providerUi(channel.provider).name();
   return (
     <li className="max-w-full">
-      <label title={network} className={cn(PILL, pillLook(on, usable))}>
+      <label title={providerUi(channel.provider).name()} className={cn(PILL, pillLook(on, usable))}>
         <input
           type="checkbox"
           className="absolute inset-0 size-full appearance-none rounded-full opacity-0"
@@ -51,7 +50,7 @@ function Pill({ row: { channel, usable }, on, disabled, reasonId, onToggle }: Pi
         />
         <ProviderIcon provider={channel.provider} />
         <span className="truncate">{channel.displayName}</span>
-        <span className="sr-only">{network}</span>
+        <span className="sr-only">{networkBeside(channel.displayName, channel.provider)}</span>
       </label>
     </li>
   );

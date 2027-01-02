@@ -1,5 +1,5 @@
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside } from '../../../base/providers/ui.ts';
 import { m } from '../../../i18n/post.ts';
 import { Avatar } from './avatar.tsx';
 import { Pieces } from './media.tsx';
@@ -16,13 +16,15 @@ interface CardProps {
 function Who({ version }: { readonly version: Version }) {
   const { provider, name, handle } = version;
   if (provider === null) return null;
-  const network = providerUi(provider).name();
+  const second = handle ?? networkBeside(name, provider);
   return (
     <header className="flex items-center gap-2.5 px-4 py-3">
       <Avatar name={name} className="size-9" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate font-semibold text-sm">{name}</p>
-        <p className="truncate text-[13px] text-muted-foreground">{handle ?? network}</p>
+        {second === null ? null : (
+          <p className="truncate text-[13px] text-muted-foreground">{second}</p>
+        )}
       </div>
       <ProviderIcon provider={provider} className="size-4.5 text-muted-foreground" />
     </header>

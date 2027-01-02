@@ -5,7 +5,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { ChannelAvatar } from '../../base/providers/icon.tsx';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { ChannelSignature } from '../../content/saved-texts/channel-signature.tsx';
 import { ChannelShortenLinks } from '../../content/short-links/channel-switch.tsx';
 import { m as channelsText } from '../../i18n/channels.ts';
@@ -106,6 +106,7 @@ function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
   const { locale } = useLocale();
   const [panel, setPanel] = useState<Panel>(null);
   const profile = httpsUrl(channel.profileUrl);
+  const network = networkBeside(channel.displayName, channel.provider);
   const expires =
     channel.accessExpiresAt === null
       ? null
@@ -116,7 +117,7 @@ function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
     <li className="flex flex-wrap items-start gap-3 rounded-xl border bg-card p-4">
       <ChannelAvatar provider={channel.provider} name={channel.displayName} locale={locale} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-muted-foreground text-xs">{providerUi(channel.provider).name()}</span>
+        {network === null ? null : <span className="text-muted-foreground text-xs">{network}</span>}
         <span className="truncate font-medium">{channel.displayName}</span>
         {channel.handle === null ? null : (
           <span className="truncate text-muted-foreground text-sm">{channel.handle}</span>

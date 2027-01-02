@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { useFormat, useNumberFormat } from '../../base/locale/format.ts';
 import { m as text } from '../../i18n/analytics.ts';
+import type { ChannelName } from './channel-names.ts';
 import type { Summary } from './derive.ts';
 import { Value } from './value.tsx';
 
 interface TopPostsProps {
   readonly posts: Summary['topPosts'];
-  readonly names: ReadonlyMap<string, string>;
+  readonly names: ReadonlyMap<string, ChannelName>;
 }
 
 export function TopPosts({ posts, names }: TopPostsProps) {
@@ -41,7 +42,7 @@ export function TopPosts({ posts, names }: TopPostsProps) {
                       : post.excerpt}
                   </Link>
                 </td>
-                <td className="py-2 pr-3">{names.get(post.channelId)}</td>
+                <td className="py-2 pr-3">{names.get(post.channelId)?.name}</td>
                 <td className="whitespace-nowrap py-2 pr-3">{when(post.publishedAt)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">
                   <Value value={post.engagements} format={number} />

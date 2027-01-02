@@ -1,12 +1,12 @@
 import { useNumberFormat, useSignedFormat } from '../../base/locale/format.ts';
-import { providerUi } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
+import type { ChannelName } from './channel-names.ts';
 import { byEngagements, type ChannelSummary, followerChange, latestFollowers } from './derive.ts';
 import { Value } from './value.tsx';
 
 interface ChannelTableProps {
   readonly channels: readonly ChannelSummary[];
-  readonly names: ReadonlyMap<string, string>;
+  readonly names: ReadonlyMap<string, ChannelName>;
 }
 
 function Bar({ value, max }: { readonly value: number | null; readonly max: number }) {
@@ -44,9 +44,9 @@ export function ChannelTable({ channels, names }: ChannelTableProps) {
             {ranked.map((row) => (
               <tr key={row.channelId} className="border-t">
                 <td className="py-2 pr-3">
-                  <span className="font-medium">{names.get(row.channelId)}</span>
+                  <span className="font-medium">{names.get(row.channelId)?.name}</span>
                   <span className="block text-muted-foreground text-xs">
-                    {providerUi(row.provider).name()}
+                    {names.get(row.channelId)?.network}
                   </span>
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums">{number(row.destinations)}</td>

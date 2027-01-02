@@ -1,6 +1,7 @@
 import { Button } from '@kronaut/ui';
 import { useId } from 'react';
 import { m } from '../../locale/i18n.ts';
+import { networkBeside } from '../ui.ts';
 import {
   brandedContent,
   type ConsentChoices,
@@ -156,10 +157,11 @@ export function ConsentPanel({
   readonly entry: ConsentEntry;
   readonly disabled: boolean;
 }) {
+  const { label } = entry.channel;
   return (
     <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
       <legend className="wrap-anywhere px-1 font-medium text-sm">
-        {m.tiktok_panel_title({ channel: entry.channel.label })}
+        {networkBeside(label, 'tiktok') === null ? label : m.tiktok_panel_title({ channel: label })}
       </legend>
       <Choices entry={entry} disabled={disabled} />
     </fieldset>

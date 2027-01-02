@@ -1,7 +1,7 @@
 import { Textarea } from '@kronaut/ui';
 import { useId } from 'react';
 import { useLocale } from '../../base/locale/context.ts';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../base/providers/ui.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { FEED_TEMPLATE_MAX, type FeedMode, PLACEHOLDERS } from './feeds.ts';
@@ -62,7 +62,9 @@ function ChannelChoice({
         />
         <label htmlFor={inputId} className="wrap-anywhere">
           {channel.displayName}{' '}
-          <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
+          <span className="text-muted-foreground">
+            {networkBeside(channel.displayName, channel.provider)}
+          </span>
         </label>
       </div>
       {manualBlocked ? (

@@ -4,7 +4,7 @@ import { useId } from 'react';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { ChannelAvatar } from '../../base/providers/icon.tsx';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../base/providers/ui.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { httpsUrl, stateLabel } from '../../records/posts/destinations.ts';
 import { coveredBy } from '../../records/standing-approvals/covered.ts';
@@ -24,7 +24,7 @@ function Channel({ item }: { readonly item: NeedsActionItem }) {
     <p className="flex min-w-0 flex-wrap gap-x-2 text-[13px] text-muted-foreground">
       {item.accountLabel === '' ? null : <span className="truncate">{item.accountLabel}</span>}
       {item.accountHandle === null ? null : <span className="truncate">{item.accountHandle}</span>}
-      <span>{providerUi(item.provider).name()}</span>
+      <span>{networkBeside(item.accountLabel, item.provider)}</span>
     </p>
   );
 }

@@ -13,6 +13,7 @@ import type { Doc } from '../../../records/posts/doc.ts';
 import { PostCostNote } from '../cost/post-cost.tsx';
 import { DuplicateTextNote } from '../duplicate/duplicate-text.tsx';
 import { checkCover, checkVideo, type VideoMeta, videoIssueLine } from '../media/video-rules.ts';
+import { channelOnNetwork } from './channel-label.ts';
 import type { ImageFacts, MediaFacts } from './choice.ts';
 import {
   type ItemDoc,
@@ -142,11 +143,10 @@ function entriesFor(targets: readonly Target[], list: (names: string[]) => strin
     variants.set(scope, (variants.get(scope) ?? 0) + 1);
   }
   return [...groups].map(([key, { provider, rules, text, video, item, names }]) => {
-    const network = providerUi(provider).name();
     const label =
       variants.get(scopeOf(provider, item)) === 1
-        ? network
-        : m.compose_limit_channel({ channel: list(names), network });
+        ? providerUi(provider).name()
+        : channelOnNetwork(list(names), provider, names);
     return { key, provider, label, rules, text, video, item };
   });
 }

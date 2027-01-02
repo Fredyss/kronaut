@@ -13,7 +13,7 @@ export function channelName(destination: EntryDestination, channels: Channels): 
 function channelOnNetwork(destination: EntryDestination, channels: Channels): string {
   const network = providerUi(destination.provider).name();
   const channel = channels.get(destination.accountId);
-  if (channel === undefined) return network;
+  if (channel === undefined || channel.displayName === network) return network;
   return calendarText.calendar_channel_network({ channel: channel.displayName, network });
 }
 

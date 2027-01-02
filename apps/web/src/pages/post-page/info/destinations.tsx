@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
-import { providerUi } from '../../../base/providers/ui.ts';
+import { networkBeside, providerUi } from '../../../base/providers/ui.ts';
 import { issueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
 import { m as postText } from '../../../i18n/post.ts';
@@ -124,7 +124,9 @@ function DestinationRow(props: RowProps) {
       <div className="flex min-w-0 items-center gap-2.5">
         <ProviderIcon provider={destination.provider} className="size-4" />
         <span className="truncate font-medium text-sm">{channel?.displayName ?? network}</span>
-        {channel === undefined ? null : <span className="sr-only">{network}</span>}
+        <span className="sr-only">
+          {channel && networkBeside(channel.displayName, destination.provider)}
+        </span>
         {deciding && destination.state === 'draft' ? null : (
           <span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
             {destinationLabel(destination)}

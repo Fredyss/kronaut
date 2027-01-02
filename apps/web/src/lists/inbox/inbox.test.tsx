@@ -216,6 +216,14 @@ describe('needs-action inbox', () => {
     );
   });
 
+  it.each([
+    ['without a name', ''],
+    ['called like its network', 'Bluesky'],
+  ])('names the network of a channel %s once', async (_, accountLabel) => {
+    mount(listOf([item('dst_f', 'failed', null, { accountLabel, accountHandle: null })]));
+    expect(within(await row('Hello dst_f')).getAllByText('Bluesky')).toHaveLength(1);
+  });
+
   it('shows the empty state and the truncated note', async () => {
     mount(listOf([]));
     expect(await screen.findByText('Nothing needs your attention')).toBeDefined();

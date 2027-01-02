@@ -55,6 +55,17 @@ warmUp(async () => {
 });
 
 describe('post stage', () => {
+  it('names a channel without a name by its network, once', async () => {
+    mount(
+      { destinations: [destinationOf('dest_1', 'instagram')] },
+      CHANNELS(channelOf('instagram', { displayName: '', handle: null })),
+    );
+    const header = (await article(/Instagram/)).querySelector('header');
+    expect([...(header?.querySelectorAll('p') ?? [])].map((line) => line.textContent)).toEqual([
+      'Instagram',
+    ]);
+  });
+
   it('plays the video and names it by its alt text', async () => {
     const reel = destinationOf('dest_1', 'instagram', { publishType: 'reel' });
     mount(

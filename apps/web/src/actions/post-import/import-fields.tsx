@@ -1,7 +1,7 @@
 import { Input, Select } from '@kronaut/ui';
 import { type Dispatch, type SetStateAction, useId } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { MAX_IMAGES } from '../../composer/compose/media/media.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import type { Channel } from '../../records/channels/queries.ts';
@@ -58,7 +58,9 @@ function DefaultChannels({ channels, settings }: Pick<FieldsProps, 'channels' | 
             />
             <label htmlFor={id} className="wrap-anywhere text-sm">
               {channel.displayName}{' '}
-              <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
+              <span className="text-muted-foreground">
+                {networkBeside(channel.displayName, channel.provider)}
+              </span>
             </label>
           </li>
         );

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { BOUND } from '../queue/testing.tsx';
-import { destinationOf, openPage, requestOf, WS, waitingPost } from '../testing.tsx';
+import { channelOf, destinationOf, openPage, requestOf, WS, waitingPost } from '../testing.tsx';
 
 afterEach(cleanup);
 
@@ -59,6 +59,24 @@ describe('a post whose main post is live', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText(/It stays live on 1 channel/)).toBeDefined();
   });
+});
+
+it('names a channel without a name by its network, once', async () => {
+  const { queryClient } = openPage('/posts/post_1', () => ({
+    [`${WS}/posts`]: { items: [], truncated: false },
+    [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text'),
+    [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
+    [`${WS}/channels`]: { items: [channelOf('bluesky', { displayName: '', handle: null })] },
+  }));
+  await screen.findByRole('article', { name: /Bluesky/ });
+  await waitFor(() =>
+    expect(queryClient.getQueryData(['channels', 'ws_1'])).toMatchObject([
+      { displayName: 'Bluesky' },
+    ]),
+  );
+  const rows = screen.getAllByRole('listitem').filter((row) => /^Bluesky/.test(row.textContent));
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.textContent).not.toContain('BlueskyBluesky');
 });
 
 describe('the time of an approved post', () => {

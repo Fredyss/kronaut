@@ -172,6 +172,33 @@ describe('a post with one channel scheduled and another waiting', () => {
   });
 });
 
+it('calls a channel without a name by its network, once', async () => {
+  mount('week', {
+    ranged: [post([destination('b', 'threads', 'scheduled')])],
+    channels: [BLUESKY, { ...THREADS, displayName: '', handle: null }],
+  });
+  expect(await label()).toMatch(/^[^,]+, Threads, Scheduled: Hello cards$/);
+  const names = (await screen.findAllByRole('link', { name: /^Threads/ })).map((link) =>
+    link.getAttribute('aria-label'),
+  );
+  expect(names).toEqual(['Threads']);
+});
+
+it.each([
+  ['without a name', '', 1],
+  ['called like its network', 'Threads', 1],
+  ['with a name of its own', 'Ada', 2],
+])('shows a channel %s on a wide card', async (_, displayName, texts) => {
+  mount('day', {
+    date: '2026-10-13',
+    ranged: [post([destination('b', 'threads', 'scheduled')])],
+    channels: [BLUESKY, { ...THREADS, displayName, handle: null }],
+  });
+  const text = await screen.findByText('Hello cards', {}, COLD);
+  const shown = within(text.parentElement as HTMLElement).getAllByText(/^(Threads|Ada)$/);
+  expect(shown).toHaveLength(texts);
+});
+
 describe('the state on a card', () => {
   it('says in the week view that the rest of a live post is scheduled', async () => {
     const live = {
@@ -369,6 +396,15 @@ describe('channels beside the calendar', () => {
       'Ada on Threads, Threads, Needs reconnecting',
       'Ada on Bluesky, Bluesky',
     ]);
+  });
+
+  it('names a channel without a name by its network, once, in the named list', async () => {
+    mount('week', { channels: [{ ...THREADS, displayName: '', handle: null }] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the channel list' }));
+    const panel = screen.getByRole('complementary', { name: 'Channels' });
+    const link = await within(panel).findByRole('link', { name: /Threads/ });
+    expect(within(link).getAllByText('Threads')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the channel list' }));
   });
 
   it('opens the named list and remembers it', async () => {

@@ -61,6 +61,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Error_Ai_MarkedInputs */
 /** @typedef {{}} Compose_Error_Approval_RequiredInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Board_MissingInputs */
+/** @typedef {{}} Compose_Error_Board_Missing_NetworkInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Error_Channel_GoneInputs */
 /** @typedef {{}} Compose_Error_Cover_Ai_MarkedInputs */
 /** @typedef {{}} Compose_Error_Cover_UploadInputs */
@@ -75,6 +76,7 @@
 /** @typedef {{}} Compose_Error_Tags_OpenedInputs */
 /** @typedef {{}} Compose_Error_Tags_UnscheduledInputs */
 /** @typedef {{ network: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Title_MissingInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Compose_Error_Title_Missing_NetworkInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Error_UploadInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
@@ -443,6 +445,10 @@ export const compose_error_board_missing = /** @type {(inputs: Compose_Error_Boa
 	return /** @type {LocalizedString} */ (`Choose a Pinterest board for ${i?.channel}.`)
 };
 
+export const compose_error_board_missing_network = /** @type {(inputs: Compose_Error_Board_Missing_NetworkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose a Pinterest board.`)
+};
+
 export const compose_error_channel_gone = /** @type {(inputs: Compose_Error_Channel_GoneInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`This post can't be saved because a channel it goes to is no longer available: ${i?.channels}.`)
 };
@@ -497,6 +503,10 @@ export const compose_error_tags_unscheduled = /** @type {(inputs: Compose_Error_
 
 export const compose_error_title_missing = /** @type {(inputs: Compose_Error_Title_MissingInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Add a ${i?.network} title for ${i?.channel}.`)
+};
+
+export const compose_error_title_missing_network = /** @type {(inputs: Compose_Error_Title_Missing_NetworkInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Add a ${i?.network} title.`)
 };
 
 export const compose_error_upload = /** @type {(inputs: Compose_Error_UploadInputs) => LocalizedString} */ (i) => {

@@ -54,6 +54,24 @@ describe('what a reviewer sees of a post', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
+  it.each([
+    ['without a name', ''],
+    ['called like its network', 'Instagram'],
+  ])('names a channel %s by its network, once', (_, channelName) => {
+    show({
+      id: 'dst_1',
+      channelName,
+      network: 'instagram',
+      publishType: 'post',
+      state: 'published',
+      scheduledAt: null,
+      remoteUrl: null,
+      items: [item('main', 'Sale', null)],
+    });
+    const heading = screen.getByRole('heading', { name: 'Instagram' });
+    expect([...heading.children].map((part) => part.textContent)).toEqual(['', 'Instagram']);
+  });
+
   it('names the delay beside each part that waits, and only there', () => {
     const destination: ReviewDestination = {
       id: 'dst_1',

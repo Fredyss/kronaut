@@ -7,7 +7,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { ChannelAvatar } from '../../base/providers/icon.tsx';
-import { providerUi } from '../../base/providers/ui.ts';
+import { networkBeside } from '../../base/providers/ui.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { statusLabel } from '../../records/channels/status-label.ts';
@@ -66,7 +66,7 @@ function useHinted(workspaceId: string) {
 type Hinted = NonNullable<ReturnType<typeof useHinted>>[number];
 
 function StripAvatar({ channel, hint, locale }: Hinted) {
-  const label = [channel.displayName, providerUi(channel.provider).name(), hint]
+  const label = [channel.displayName, networkBeside(channel.displayName, channel.provider), hint]
     .filter((part) => part !== null)
     .join(', ');
   return (
@@ -143,6 +143,7 @@ export function ChannelStrip({ workspaceId, panel }: StripProps) {
 }
 
 function PanelRow({ channel, hint, locale }: Hinted) {
+  const network = networkBeside(channel.displayName, channel.provider);
   return (
     <Link
       to="/channels"
@@ -151,9 +152,9 @@ function PanelRow({ channel, hint, locale }: Hinted) {
       <ChannelAvatar provider={channel.provider} name={channel.displayName} locale={locale} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-sm">{channel.displayName}</span>
-        <span className="truncate text-muted-foreground text-xs">
-          {providerUi(channel.provider).name()}
-        </span>
+        {network === null ? null : (
+          <span className="truncate text-muted-foreground text-xs">{network}</span>
+        )}
         {hint === null ? null : (
           <span className={cn('truncate font-medium text-xs', WAITING_TEXT)}>{hint}</span>
         )}

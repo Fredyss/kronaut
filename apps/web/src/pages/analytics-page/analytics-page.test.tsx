@@ -194,7 +194,11 @@ it('keeps the wording of the shown answer while the next one loads', async () =>
 
 it('adds the handle to channels that share a name and a network', async () => {
   const twin = { ...CHANNELS[1], id: `acct_${'0'.repeat(25)}3`, handle: 'studio.two' };
-  const rows = SUMMARY.channels.map((row) => ({ ...row, channelId: INSTAGRAM }));
+  const rows = SUMMARY.channels.map((row) => ({
+    ...row,
+    channelId: INSTAGRAM,
+    provider: 'instagram',
+  }));
   mount('/analytics', () => ({ ...SUMMARY, channels: rows, topPosts: [TOP_POST] }), [
     ...CHANNELS,
     twin as (typeof CHANNELS)[number],
@@ -209,8 +213,40 @@ it('adds the handle to channels that share a name and a network', async () => {
     'Studio (studio) · Instagram',
     'Studio (studio.two) · Instagram',
   ]);
-  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^Studio \(studio\)Bluesky/)]);
+  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^Studio \(studio\)Instagram/)]);
   expect(await rowsOf('Top posts')).toEqual([expect.stringMatching(/^HelloStudio \(studio\)/)]);
+});
+
+it('tells channels apart that are named after their network', async () => {
+  const named = ['studio', 'studio.two'].map((handle, at) => ({
+    ...CHANNELS[1],
+    id: `acct_${'0'.repeat(25)}${at + 4}`,
+    displayName: 'Instagram',
+    handle,
+  }));
+  const wiped = { ...CHANNELS[1], displayName: '', handle: null };
+  const rows = named.map(({ id }) => ({
+    ...TOTALS,
+    channelId: id,
+    provider: 'instagram',
+    followers: [],
+    before: null,
+  }));
+  const summary = { ...SUMMARY, channels: rows } as Summary;
+  mount('/analytics', () => summary, [...named, wiped] as unknown as typeof CHANNELS);
+  const channel = await screen.findByRole('combobox', { name: 'Filter by channel' });
+  const names = within(channel)
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(names).toEqual([
+    'All channels',
+    'Instagram (studio)',
+    'Instagram (studio.two)',
+    'Instagram',
+  ]);
+  for (const name of ['Instagram (studio)', 'Instagram (studio.two)']) {
+    expect(screen.getByText(name, { selector: 'td span' }).closest('td')?.textContent).toBe(name);
+  }
 });
 
 it('names a channel whose profile was purged after its network', async () => {
@@ -225,7 +261,7 @@ it('names a channel whose profile was purged after its network', async () => {
     .getAllByRole('option')
     .map((option) => option.textContent);
   expect(names).toEqual(['All channels', 'Bluesky', 'Studio · Instagram']);
-  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^BlueskyBluesky3/)]);
+  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^Bluesky3/)]);
   expect(await rowsOf('Top posts')).toEqual([expect.stringMatching(/^HelloBluesky/)]);
 });
 
