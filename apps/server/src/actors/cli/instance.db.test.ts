@@ -5,7 +5,7 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createTestInstance,
   createTestUser,
@@ -48,6 +48,19 @@ async function rows<T>(query: RawBuilder<T>): Promise<T[]> {
 }
 
 describe('kronaut restore-complete', () => {
+  let shipped = '';
+
+  beforeAll(async () => {
+    const [row] = await rows(sql<{ definition: string }>`
+      select pg_get_functiondef('instance_mark_restored()'::regprocedure) as definition`);
+    shipped = row?.definition ?? '';
+  });
+
+  // Two tests leave an older instance_mark_restored() behind, and the order is random.
+  beforeEach(async () => {
+    await rows(sql.raw(shipped));
+  });
+
   async function anySession(): Promise<number> {
     return (await rows(sql`select id from sessions`)).length;
   }
