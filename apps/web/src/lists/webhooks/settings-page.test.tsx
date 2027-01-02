@@ -143,7 +143,7 @@ describe('webhook settings', () => {
       'For the next 24 hours, deliveries carry signatures from the new and the current secret',
     );
     expect(textContent).toContain(
-      'If the secret was already rotated in the last 24 hours, the one before it stops right away.',
+      'If an older secret still works from an earlier rotation, it stops right away.',
     );
   });
 
