@@ -50,11 +50,29 @@ export class PastTimeError extends Error {
   }
 }
 
+export class EarlierTryError extends Error {
+  readonly postId: string;
+
+  constructor(postId: string) {
+    super('the post moved on, so this form can no longer change it');
+    this.name = 'EarlierTryError';
+    this.postId = postId;
+  }
+}
+
+export interface KeptPost {
+  readonly postId: string | null;
+}
+
 export class SubmitError extends Error {
   readonly step: SubmitStep;
   readonly destinations: readonly SubmitTarget[];
   readonly image: FailedImage | null;
   unscheduled = false;
+  nowDraft = false;
+  offSchedule = false;
+  outdated = false;
+  kept: KeptPost | null = null;
 
   constructor(
     step: SubmitStep,

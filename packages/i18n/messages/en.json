@@ -539,6 +539,10 @@
   "post_discard_body": "What you've written so far isn't saved.",
   "post_discard_confirm": "Discard",
   "post_discard_keep": "Keep editing",
+  "post_leave_title": "Leave this post?",
+  "post_leave_body": "Kronaut may already have saved this post, and scheduled or published it if you asked for that. Leaving doesn't undo that. What you've changed since then isn't saved.",
+  "post_leave_confirm": "Leave",
+  "post_leave_open": "Open the post",
   "post_delete_forbidden": "Your role can't cancel this post's pending channels, so you can't delete it. Ask an editor or admin.",
   "post_delete_unconfirmed": [
     {

@@ -23,9 +23,9 @@ const POST_ID = 'post_01jbcdefghjkmnpqrstvwxyz01';
 const COPY_ID = 'post_01jbcdefghjkmnpqrstvwxyz02';
 const POSTS = '/v1/workspaces/ws_1/posts';
 
-function stored(id: string, state: string) {
+function stored(id: string, state: string, text = 'Hello') {
   const base = post('draft', state);
-  const doc = { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] };
+  const doc = { type: 'paragraph', content: [{ type: 'text', text }] };
   return {
     ...base,
     id,
@@ -61,6 +61,13 @@ function start(url: string, posts: readonly ReturnType<typeof stored>[], overrid
   });
   return { ...mounted, back };
 }
+
+const silentOn =
+  (method: string, path: string): Override =>
+  (call) =>
+    call.method === method && call.path === path
+      ? Response.json({ error: { code: 'unavailable', message: '' } }, { status: 503 })
+      : undefined;
 
 const close = async () => fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
 
@@ -146,6 +153,45 @@ describe('composer dialog', () => {
     fireEvent(input, new Event('cancel', { bubbles: true }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(router.state.location.search).toEqual({ compose: 'new' });
+  });
+
+  it('says that a post whose save got no answer may be saved', async () => {
+    start('/?compose=new', [], silentOn('POST', POSTS));
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    await screen.findByRole('alert');
+    await close();
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('Leave this post?');
+  });
+
+  it.each(['Open the post', 'Leave'])(
+    'shows what an edit without an answer changed on the page below after %s',
+    async (press) => {
+      const posts = [stored(POST_ID, 'draft')];
+      start(`/posts/${POST_ID}`, posts, silentOn('PATCH', `${POSTS}/${POST_ID}`));
+      fireEvent.click(await screen.findByRole('link', { name: 'Edit' }));
+      await saveEdit();
+      await screen.findByRole('alert');
+      await close();
+      posts[0] = stored(POST_ID, 'draft', 'Arrived late');
+      fireEvent.click(await screen.findByRole('button', { name: press }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(await screen.findAllByText('Arrived late')).not.toHaveLength(0);
+    },
+  );
+
+  it('shows the post as it is now when the answer to the save was older', async () => {
+    const posts = [stored(POST_ID, 'draft')];
+    start(`/posts/${POST_ID}`, posts, ({ method }) => {
+      if (method !== 'PATCH') return undefined;
+      posts[0] = stored(POST_ID, 'draft', 'By someone else');
+      return Response.json(stored(POST_ID, 'draft', 'Changed'));
+    });
+    fireEvent.click(await screen.findByRole('link', { name: 'Edit' }));
+    await saveEdit();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findAllByText('By someone else')).not.toHaveLength(0);
   });
 
   it('ignores Close during a save, then closes once when it finishes', async () => {

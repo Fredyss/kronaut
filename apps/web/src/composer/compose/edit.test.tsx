@@ -225,7 +225,7 @@ describe('composer edit mode', () => {
     await screen.findByText('The post is now a draft. Saving again continues from there.');
   });
 
-  it('says a conflict after the unschedule left the post a draft', async () => {
+  it('says that a conflict after the unschedule left the post without its schedule', async () => {
     start(scheduledDraft(FIXED), (call) => {
       if (call.path.endsWith('/unschedule')) return Response.json({ ...draft(), version: 5 });
       if (call.method !== 'PATCH') return undefined;
@@ -234,7 +234,8 @@ describe('composer edit mode', () => {
     fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
     await screen.findByText(/This post changed after you opened it/);
-    screen.getByText('The post is now a draft. Saving again continues from there.');
+    screen.getByText('The post was already taken out of the schedule.');
+    expect(screen.queryByText(/Saving again continues from there/)).toBeNull();
   });
 
   it('notes an open approval request and a series draft with a planned time', async () => {

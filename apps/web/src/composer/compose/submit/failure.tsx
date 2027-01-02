@@ -1,5 +1,6 @@
 import { ApiRequestError } from '@kronaut/sdk';
-import { Button } from '@kronaut/ui';
+import { Button, buttonVariants } from '@kronaut/ui';
+import { Link } from '@tanstack/react-router';
 import { errorDetails, errorStatus, isUnauthenticated } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
 import { m } from '../../../base/locale/i18n.ts';
@@ -8,6 +9,7 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import { needsApproval, postRefusal } from '../../../records/posts/refusal.ts';
 import { destinationIndex, issueMessage } from '../issues.ts';
 import {
+  EarlierTryError,
   isStalePick,
   MarkedImageError,
   PastTimeError,
@@ -67,7 +69,9 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   if (tags !== null) return tags;
   if (cause instanceof MarkedImageError) return markedLine(error);
   if (cause instanceof PastTimeError) return issueMessage('in_past');
+  if (cause instanceof EarlierTryError) return composeText.compose_error_moved_on();
   if (error.step === 'upload') return uploadHeadline(error, nameOf);
+  if (error.outdated) return m.compose_error_conflict();
   const refusal = postRefusal(cause);
   if (refusal === 'outside_approved_schedule') return m.approval_outside_schedule();
   if (refusal === 'in_past' || refusal === 'invalid') return composeText.compose_error_fix();
@@ -94,6 +98,21 @@ function reasonOf(error: SubmitError): string | null {
   if (status === 415) return issueMessage('mime_unsupported');
   if (status === 413) return issueMessage('file_too_large');
   return causeMessage(error.cause);
+}
+
+function OpenPost({ cause }: { readonly cause: unknown }) {
+  if (!(cause instanceof EarlierTryError)) return null;
+  return (
+    <div>
+      <Link
+        to="/posts/$postId"
+        params={{ postId: cause.postId }}
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      >
+        {composeText.compose_open_post()}
+      </Link>
+    </div>
+  );
 }
 
 export function Failure({
@@ -126,7 +145,8 @@ export function Failure({
         {changed ? composeText.compose_error_post_changed() : failureHeadline(error, nameOf)}
       </p>
       {reason === null ? null : <p>{reason}</p>}
-      {error.unscheduled ? <p>{composeText.compose_error_now_draft()}</p> : null}
+      {error.nowDraft ? <p>{composeText.compose_error_now_draft()}</p> : null}
+      {error.offSchedule ? <p>{composeText.compose_error_off_schedule()}</p> : null}
       {changed ? (
         <div>
           <Button type="button" size="sm" variant="outline" onClick={onReload}>
@@ -134,6 +154,7 @@ export function Failure({
           </Button>
         </div>
       ) : null}
+      <OpenPost cause={error.cause} />
       {details.length === 0 ? null : (
         <ul className="list-disc pl-5">
           {details.map((detail) => {

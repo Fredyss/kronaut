@@ -120,6 +120,7 @@ export function post(summary: string, state: string) {
     scheduleMode: summary === 'draft' ? 'unscheduled' : 'asap',
     scheduleLocal: null,
     scheduleTz: null,
+    seriesId: null,
     tags: [],
     publishSummary: summary,
     items: [{ position: 0, role: 'main', doc: {}, media: [] }],
@@ -207,7 +208,11 @@ async function readBody(request: Request): Promise<unknown> {
   return { bytes: bytes.byteLength };
 }
 
-export function mount(override: Override = () => undefined, url = '/compose') {
+export function mount(
+  override: Override = () => undefined,
+  url = '/compose',
+  history = createMemoryHistory({ initialEntries: [url] }),
+) {
   const calls: Call[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -226,7 +231,7 @@ export function mount(override: Override = () => undefined, url = '/compose') {
       return defaultResponse(path);
     },
   });
-  const { router, queryClient } = createApp(client, createMemoryHistory({ initialEntries: [url] }));
+  const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
   return { router, queryClient, calls, mutations: () => calls.filter((c) => c.method !== 'GET') };
 }

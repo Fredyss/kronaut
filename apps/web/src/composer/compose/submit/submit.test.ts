@@ -91,6 +91,18 @@ describe('saving an opened post', () => {
     expect(sent[2]?.body.expectedVersion).toBe(3);
   });
 
+  it('calls it a draft after that conflict, also when an earlier save met one', async () => {
+    const servers = [opened('scheduled'), voidedPost()];
+    const { submit } = harness('scheduled', (sent) => {
+      if (sent.line.startsWith('PATCH')) return new Response(null, { status: 429 });
+      const stub = conflictOn('/unschedule', servers[0]);
+      if (sent.line.startsWith('GET')) servers.shift();
+      return stub(sent);
+    });
+    await submit(input('Edited')).catch(() => undefined);
+    await expect(submit(input('Edited'))).rejects.toMatchObject({ step: 'update', nowDraft: true });
+  });
+
   it.each([
     ['the post changed too', opened('draft', 5)],
     ['it was published meanwhile', opened('published')],
@@ -161,7 +173,8 @@ describe('keeping a draft after a schedule that may have committed', () => {
   it('reads the post first and unschedules what committed', async () => {
     const { submit, sent, lines } = harness('draft', ({ line }) => {
       if (line.endsWith('/schedule')) return timedOut();
-      return line.startsWith('GET') ? Response.json(opened('scheduled', 9)) : undefined;
+      const post = { ...opened('scheduled', 4), scheduleMode: 'asap' };
+      return line.startsWith('GET') ? Response.json(post) : undefined;
     });
     await submit(input('Hello')).catch(() => undefined);
     await submit(input('Hello', { when: { mode: 'draft' } }));
@@ -170,20 +183,36 @@ describe('keeping a draft after a schedule that may have committed', () => {
       `GET ${POST_PATH}`,
       `POST ${POST_PATH}/unschedule`,
     ]);
-    expect(sent[2]?.body.expectedVersion).toBe(9);
+    expect(sent[2]?.body.expectedVersion).toBe(4);
   });
 
   it('reads only once, and not at all without a pending schedule', async () => {
-    const { submit, lines } = harness('draft', ({ line }) =>
-      line.endsWith('/schedule') ? timedOut() : undefined,
-    );
+    const { submit, lines } = harness('draft', ({ line }) => {
+      if (line.endsWith('/schedule')) return timedOut();
+      return line.startsWith('GET') ? Response.json(opened('draft')) : undefined;
+    });
     await submit(input('Hello', { when: { mode: 'draft' } }));
     expect(lines()).toEqual([]);
     await submit(input('Hello')).catch(() => undefined);
     await submit(input('Hello', { when: { mode: 'draft' } }));
     await submit(input('Hello', { when: { mode: 'draft' } }));
-    expect(lines()).toEqual([`POST ${POST_PATH}/schedule`, `GET ${POST_PATH}`]);
+    expect(lines()).toEqual([
+      `POST ${POST_PATH}/schedule`,
+      `GET ${POST_PATH}`,
+      `PATCH ${POST_PATH}`,
+    ]);
   });
+});
+
+it('writes nothing for Keep as draft after a schedule was refused', async () => {
+  const refusal = { error: { code: 'preflight_failed', message: '' } };
+  const { submit, lines } = harness('draft', ({ line }) => {
+    if (line.endsWith('/schedule')) return Response.json(refusal, { status: 422 });
+    return line.startsWith('GET') ? Response.json(opened('draft')) : undefined;
+  });
+  await submit(input('Hello')).catch(() => undefined);
+  await submit(input('Hello', { when: { mode: 'draft' } }));
+  expect(lines()).toEqual([`POST ${POST_PATH}/schedule`, `GET ${POST_PATH}`]);
 });
 
 describe('saving tags', () => {
@@ -338,7 +367,7 @@ it('names the channels of a refusal as the post that was sent lists them', async
   const refusal = { code: 'preflight_failed', message: '' };
   let schedules = 0;
   const { client } = stubbed(({ line }) => {
-    if (line.startsWith('GET')) {
+    if (line.startsWith('GET') || line.startsWith('PATCH')) {
       return Response.json({ ...opened('draft', 6), destinations: [other, mine] });
     }
     if (!line.endsWith('/schedule')) return undefined;

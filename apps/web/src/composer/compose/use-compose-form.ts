@@ -34,7 +34,7 @@ import {
 } from './submit/plan.ts';
 import type { OpenedPost } from './submit/save-session.ts';
 import { createSubmitter } from './submit/submit.ts';
-import { SubmitError, stalePickAccounts } from './submit/submit-error.ts';
+import { type KeptPost, SubmitError, stalePickAccounts } from './submit/submit-error.ts';
 import { useOpenedWhen } from './when/opened-when.ts';
 import { useQueueChoice } from './when/queue-choice.ts';
 import { type RepeatControl, useRepeatControl } from './when/repeat.ts';
@@ -65,16 +65,21 @@ function usePublish(
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [submit] = useState(() => createSubmitter(client, workspaceId, opened));
+  const [kept, setKept] = useState<KeptPost | null>(null);
   const run = useMutation({
     mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
     onSuccess: async (post) => {
-      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
+      // In this order, because the answer to a request that was sent again can be older than the post.
       queryClient.setQueryData(postKey(workspaceId, post.id), post);
+      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
       if (onDone !== undefined) return onDone(post);
       await navigate({ to: '/posts/$postId', params: { postId: post.id } });
     },
     onError: (error) => {
-      if (error instanceof SubmitError) onRefused(error);
+      if (error instanceof SubmitError) {
+        setKept(error.kept);
+        onRefused(error);
+      }
       return queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     },
   });
@@ -85,7 +90,7 @@ function usePublish(
   const save = (input: ComposeInput) => {
     if (!isBusy()) run.mutate(input);
   };
-  return { save, reset: run.reset, failure, pending: run.isPending };
+  return { save, reset: run.reset, failure, kept, pending: run.isPending };
 }
 
 function useStalePickReset(workspaceId: string, setSources: Dispatch<SetStateAction<Sources>>) {
@@ -174,15 +179,15 @@ function prevented(run: () => void) {
 // An edit takes a scheduled post back to draft before the question comes, so "Not now" leaves it a draft.
 function useRisk(failure: SubmitError | null, reset: () => void, onConfirm: () => void) {
   const [leftDraft, setLeftDraft] = useState(false);
-  const unscheduled = failure?.unscheduled === true;
+  const isDraft = failure?.nowDraft === true;
   if (postRefusal(failure?.cause) !== 'duplicate_risk') {
     return { risk: null, nowDraft: failure === null && leftDraft };
   }
   const onClose = () => {
-    setLeftDraft(unscheduled);
+    setLeftDraft(isDraft);
     reset();
   };
-  return { risk: { onConfirm, onClose }, nowDraft: unscheduled };
+  return { risk: { onConfirm, onClose }, nowDraft: isDraft };
 }
 
 export interface OpenedCompose {
@@ -243,11 +248,8 @@ function useOpenedForm(workspaceId: string, { opened, image }: ComposeStart) {
 }
 
 export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
-  const { channels, list, selected, setSelected, content, plan, edited, ...form } = useOpenedForm(
-    workspaceId,
-    start,
-  );
-  const { save, reset, failure, pending } = usePublishing(workspaceId, start.onDone, form);
+  const { list, selected, content, plan, edited, ...form } = useOpenedForm(workspaceId, start);
+  const { save, reset, failure, kept, pending } = usePublishing(workspaceId, start.onDone, form);
   const approval = useApprovalMode(workspaceId, failure, planBrands(list, plan));
   const { when, whenChanged } = useOpenedWhen(start, approval.request);
   const repeat = useRepeatControl(when.date);
@@ -284,11 +286,11 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     send(true);
   };
   return {
-    channels,
+    channels: form.channels,
     list,
     content,
     selected,
-    setSelected,
+    setSelected: form.setSelected,
     picks: form.picks,
     tags: form.tags,
     when,
@@ -305,6 +307,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     requestInstead,
     consent,
     queue,
-    dirty: form.dirty || whenChanged,
+    kept,
+    dirty: form.dirty || whenChanged || kept !== null,
   };
 }

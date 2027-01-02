@@ -328,6 +328,10 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Leave_BodyInputs */
+/** @typedef {{}} Post_Leave_ConfirmInputs */
+/** @typedef {{}} Post_Leave_OpenInputs */
+/** @typedef {{}} Post_Leave_TitleInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -1849,6 +1853,22 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} image`);
 	return /** @type {LocalizedString} */ (`${i?.count} images`)
+};
+
+export const post_leave_body = /** @type {(inputs: Post_Leave_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut may already have saved this post, and scheduled or published it if you asked for that. Leaving doesn't undo that. What you've changed since then isn't saved.`)
+};
+
+export const post_leave_confirm = /** @type {(inputs: Post_Leave_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave`)
+};
+
+export const post_leave_open = /** @type {(inputs: Post_Leave_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open the post`)
+};
+
+export const post_leave_title = /** @type {(inputs: Post_Leave_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave this post?`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

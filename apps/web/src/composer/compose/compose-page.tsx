@@ -16,7 +16,7 @@ import { ComposeBar } from './compose-bar.tsx';
 import { ConsentSection } from './consent/consent-section.tsx';
 import { ContentSection } from './content/content-section.tsx';
 import { PreviewPane } from './content/preview-pane.tsx';
-import { Discard, useLeaveGuard } from './leave-guard.tsx';
+import { type Guarded, LeaveQuestion, useLeaveGuard } from './leave-guard.tsx';
 import { type OpenedPostData, openedPostQuery } from './opened-post.ts';
 import { startImageQuery } from './start-image.ts';
 import { type ComposeStart, useComposeForm } from './use-compose-form.ts';
@@ -30,11 +30,9 @@ const TagPicker = lazy(() =>
 const route = getRouteApi('/app/compose');
 const NOT_STORED: ReadonlySet<string> = new Set();
 
-export interface ComposeFormProps extends ComposeStart {
+export interface ComposeFormProps extends ComposeStart, Partial<Guarded> {
   readonly workspaceId: string;
   readonly role: string;
-  readonly onDirtyChange?: ((dirty: boolean) => void) | undefined;
-  readonly onPendingChange?: ((pending: boolean) => void) | undefined;
   readonly onReload?: (() => void) | undefined;
 }
 
@@ -97,12 +95,13 @@ function WriteColumn(props: WriteColumnProps) {
 }
 
 export function ComposeForm(props: ComposeFormProps) {
-  const { workspaceId, role, onDirtyChange, onPendingChange, onReload, ...start } = props;
+  const { workspaceId, role, onDirtyChange, onPendingChange, onKept, onReload, ...start } = props;
   const form = useComposeForm(workspaceId, start);
-  const { dirty, pending } = form;
+  const { dirty, pending, kept } = form;
   const [previewing, setPreviewing] = useState(false);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => onPendingChange?.(pending), [pending, onPendingChange]);
+  useEffect(() => onKept?.(kept), [kept, onKept]);
   const limitsId = useId();
   const consentId = useId();
   const showConsent = () => {
@@ -171,15 +170,13 @@ function ImageStartForm({ mediaId, ...form }: ComposeFormProps & { readonly medi
   return <ComposeForm {...form} image={image.data ?? undefined} />;
 }
 
-export interface EditFormProps {
+export interface EditFormProps extends Partial<Guarded> {
   readonly workspaceId: string;
   readonly role: string;
   readonly postId: string;
   readonly at?: string | undefined;
   readonly tz?: string | undefined;
   readonly onDone?: ComposeStart['onDone'];
-  readonly onDirtyChange?: ComposeFormProps['onDirtyChange'];
-  readonly onPendingChange?: ComposeFormProps['onPendingChange'];
 }
 
 function usableOpened(role: string, data: OpenedPostData | undefined) {
@@ -229,8 +226,7 @@ function GuardedForm({ workspaceId, role, at, tz, post, image }: GuardedFormProp
   const form = {
     workspaceId,
     role,
-    onDirtyChange: guard.setDirty,
-    onPendingChange: guard.setSaving,
+    ...guard.form,
     onDone: (done: Post) => {
       saved.current = done;
       guard.leave();
@@ -247,7 +243,7 @@ function GuardedForm({ workspaceId, role, at, tz, post, image }: GuardedFormProp
           <ComposeForm {...form} at={at} tz={tz} />
         )}
       </div>
-      {guard.prompt ? <Discard onKeep={guard.keep} onDiscard={guard.leave} /> : null}
+      <LeaveQuestion guard={guard} />
     </div>
   );
 }

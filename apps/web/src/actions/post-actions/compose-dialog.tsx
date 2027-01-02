@@ -2,7 +2,7 @@ import { Button, Modal } from '@kronaut/ui';
 import { useRouter } from '@tanstack/react-router';
 import { lazy, Suspense, useId, useRef } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import { Discard, useLeaveGuard } from '../../composer/compose/leave-guard.tsx';
+import { LeaveQuestion, useLeaveGuard } from '../../composer/compose/leave-guard.tsx';
 import type { Post } from '../../records/posts/queries.ts';
 
 const load = () => import('../../composer/compose/compose-page.tsx');
@@ -44,8 +44,7 @@ export function ComposeDialog(props: ComposeDialogProps) {
     workspaceId,
     role,
     onDone,
-    onDirtyChange: guard.setDirty,
-    onPendingChange: guard.setSaving,
+    ...guard.form,
   };
   return (
     <Modal labelledBy={titleId} fill onCancel={guard.close}>
@@ -73,7 +72,7 @@ export function ComposeDialog(props: ComposeDialogProps) {
             )}
           </Suspense>
         </div>
-        {guard.prompt ? <Discard onKeep={guard.keep} onDiscard={guard.leave} /> : null}
+        <LeaveQuestion guard={guard} />
       </div>
     </Modal>
   );

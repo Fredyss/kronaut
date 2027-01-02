@@ -82,6 +82,18 @@ describe('changing only the time of a scheduled post', () => {
     expect(sent[0]?.body).toMatchObject({ consent: { dest_a: consent } });
   });
 
+  it.each([
+    ['asap', 'asap'],
+    ['queue', 'local_per_destination'],
+  ] as const)(
+    'leaves an unchanged %s post alone, as no move can carry a consent',
+    async (mode, scheduleMode) => {
+      const { submit, lines } = harness('scheduled', undefined, { scheduleMode });
+      await submit(input('Hello', { when: { mode }, consent: given }));
+      expect(lines()).toEqual([]);
+    },
+  );
+
   it('sends consent on a reschedule only for scheduled destinations', async () => {
     const published = { id: 'dest_b', accountId: 'acct_b', variant: null, state: 'published' };
     const destinations = [opened('scheduled').destinations[0], published];

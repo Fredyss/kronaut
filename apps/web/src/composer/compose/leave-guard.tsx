@@ -1,7 +1,18 @@
 import { Button } from '@kronaut/ui';
-import { useBlocker } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import type { KeptPost } from './submit/submit-error.ts';
+
+const BROWSER_STEPS: ReadonlySet<string | undefined> = new Set(['BACK', 'FORWARD', 'GO']);
+
+// The router undoes a blocked step of the browser with another one, and takes the next step it hears of for that one.
+function stepUndone(): Promise<void> {
+  return new Promise((resolve) => {
+    window.addEventListener('popstate', () => resolve(), { once: true });
+  });
+}
 
 function rememberFocus(): () => void {
   const element = document.activeElement;
@@ -16,7 +27,25 @@ function rememberFocus(): () => void {
   };
 }
 
-export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): void }) {
+function wordsOf(kept: KeptPost | null) {
+  return kept === null
+    ? {
+        title: m.post_discard_title(),
+        body: m.post_discard_body(),
+        confirm: m.post_discard_confirm(),
+      }
+    : {
+        title: m.post_leave_title(),
+        body: m.post_leave_body(),
+        confirm: m.post_leave_confirm(),
+      };
+}
+
+type Guard = ReturnType<typeof useLeaveGuard>;
+
+function Question({ guard: { kept, keep: onKeep, leave, open } }: { readonly guard: Guard }) {
+  const words = wordsOf(kept);
+  const postId = kept?.postId ?? null;
   const titleId = useId();
   const bodyId = useId();
   const keep = useRef<HTMLButtonElement>(null);
@@ -38,17 +67,22 @@ export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): vo
         className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-card p-5 shadow-lg"
       >
         <h3 id={titleId} className="font-medium text-lg">
-          {m.post_discard_title()}
+          {words.title}
         </h3>
         <p id={bodyId} className="text-muted-foreground text-sm">
-          {m.post_discard_body()}
+          {words.body}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button ref={keep} type="button" variant="ghost" onClick={onKeep}>
             {m.post_discard_keep()}
           </Button>
-          <Button type="button" variant="destructive" onClick={onDiscard}>
-            {m.post_discard_confirm()}
+          {postId === null ? null : (
+            <Button type="button" variant="outline" onClick={() => void open(postId)}>
+              {m.post_leave_open()}
+            </Button>
+          )}
+          <Button type="button" variant="destructive" onClick={leave}>
+            {words.confirm}
           </Button>
         </div>
       </div>
@@ -56,7 +90,20 @@ export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): vo
   );
 }
 
+export function LeaveQuestion({ guard }: { readonly guard: Guard }) {
+  return guard.prompt ? <Question guard={guard} /> : null;
+}
+
+export interface Guarded {
+  onDirtyChange(dirty: boolean): void;
+  onPendingChange(pending: boolean): void;
+  onKept(kept: KeptPost | null): void;
+}
+
 export function useLeaveGuard(onClose: () => void) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [kept, setKept] = useState<KeptPost | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -78,12 +125,26 @@ export function useLeaveGuard(onClose: () => void) {
     if (saving && !isEnded) reset?.();
   }, [saving, isEnded, reset]);
   const prompt = asking || (blocked && !saving);
+  // A request without an answer may have arrived since, and the page below the dialog was read before.
+  const readAnew = () => {
+    if (kept !== null) void queryClient.invalidateQueries({ queryKey: ['posts'] });
+  };
   const leave = () => {
     if (guarded.current.leaving) return;
     guarded.current.leaving = true;
     setAsking(false);
+    readAnew();
     if (blocker.status === 'blocked') blocker.proceed();
     else onClose();
+  };
+  const open = async (postId: string) => {
+    if (guarded.current.leaving) return;
+    guarded.current.leaving = true;
+    const undone = BROWSER_STEPS.has(blocker.action) ? stepUndone() : undefined;
+    keep();
+    await undone;
+    readAnew();
+    void navigate({ to: '/posts/$postId', params: { postId } });
   };
   const keep = () => {
     setAsking(false);
@@ -95,5 +156,6 @@ export function useLeaveGuard(onClose: () => void) {
     else if (dirty) setAsking(true);
     else leave();
   };
-  return { prompt, setDirty, setSaving, leave, keep, close };
+  const form: Guarded = { onDirtyChange: setDirty, onPendingChange: setSaving, onKept: setKept };
+  return { form, prompt, kept, leave, open, keep, close };
 }

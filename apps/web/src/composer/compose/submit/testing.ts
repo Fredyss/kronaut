@@ -22,7 +22,14 @@ export function opened(state: string, version = 3) {
     state,
     stateReason: null,
   };
-  return { id: 'post_1', version, publishSummary: 'draft', destinations: [destination], tags: [] };
+  return {
+    id: 'post_1',
+    version,
+    publishSummary: state === 'scheduled' ? 'scheduled' : 'draft',
+    seriesId: null as string | null,
+    destinations: [destination],
+    tags: [],
+  };
 }
 
 export const asPost = (value: unknown) => value as Post;

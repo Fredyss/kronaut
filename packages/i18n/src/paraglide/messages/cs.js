@@ -328,6 +328,10 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Leave_BodyInputs */
+/** @typedef {{}} Post_Leave_ConfirmInputs */
+/** @typedef {{}} Post_Leave_OpenInputs */
+/** @typedef {{}} Post_Leave_TitleInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -1875,6 +1879,22 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} obrázky`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} obrázku`);
 	return /** @type {LocalizedString} */ (`${i?.count} obrázků`)
+};
+
+export const post_leave_body = /** @type {(inputs: Post_Leave_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už možná tento příspěvek uložil, a pokud jste to chtěli, i naplánoval nebo zveřejnil. Zavřením se to nezruší. To, co jste od té doby změnili, se neuloží.`)
+};
+
+export const post_leave_confirm = /** @type {(inputs: Post_Leave_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřít`)
+};
+
+export const post_leave_open = /** @type {(inputs: Post_Leave_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřít příspěvek`)
+};
+
+export const post_leave_title = /** @type {(inputs: Post_Leave_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřít tento příspěvek?`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

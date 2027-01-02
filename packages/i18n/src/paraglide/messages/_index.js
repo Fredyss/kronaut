@@ -330,6 +330,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Leave_BodyInputs */
+/** @typedef {{}} Post_Leave_ConfirmInputs */
+/** @typedef {{}} Post_Leave_OpenInputs */
+/** @typedef {{}} Post_Leave_TitleInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -5458,6 +5462,66 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 	if (locale === "sk") return __sk.post_images(inputs)
 	if (locale === "cs") return __cs.post_images(inputs)
 	return __en.post_images(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut may already have saved this post, and scheduled or published it if you asked for that. Leaving doesn't undo that. What you've changed since then isn'..." |
+*
+* @param {Post_Leave_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_leave_body = /** @type {((inputs?: Post_Leave_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Leave_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_leave_body(inputs)
+	if (locale === "cs") return __cs.post_leave_body(inputs)
+	return __en.post_leave_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Leave" |
+*
+* @param {Post_Leave_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_leave_confirm = /** @type {((inputs?: Post_Leave_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Leave_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_leave_confirm(inputs)
+	if (locale === "cs") return __cs.post_leave_confirm(inputs)
+	return __en.post_leave_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open the post" |
+*
+* @param {Post_Leave_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_leave_open = /** @type {((inputs?: Post_Leave_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Leave_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_leave_open(inputs)
+	if (locale === "cs") return __cs.post_leave_open(inputs)
+	return __en.post_leave_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Leave this post?" |
+*
+* @param {Post_Leave_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_leave_title = /** @type {((inputs?: Post_Leave_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Leave_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_leave_title(inputs)
+	if (locale === "cs") return __cs.post_leave_title(inputs)
+	return __en.post_leave_title(inputs)
 });
 /**
 * | output |
