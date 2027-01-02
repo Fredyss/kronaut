@@ -863,7 +863,31 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                           },
                         ],
                       },
+                      "maxHashtags": {
+                        "anyOf": [
+                          {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
                       "maxLinks": {
+                        "anyOf": [
+                          {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "maxMentions": {
                         "anyOf": [
                           {
                             "maximum": 9007199254740991,
@@ -1151,6 +1175,30 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                 "minimum": -9007199254740991,
                                 "type": "integer",
                               },
+                              "minHeight": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "minWidth": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                             },
                             "required": [
                               "mimes",
@@ -1160,6 +1208,8 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                               "aspect",
                               "maxFrameRate",
                               "maxPixels",
+                              "minWidth",
+                              "minHeight",
                               "cover",
                             ],
                             "type": "object",
@@ -1174,6 +1224,8 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                       "id",
                       "text",
                       "maxLinks",
+                      "maxHashtags",
+                      "maxMentions",
                       "media",
                       "imageAspect",
                       "video",

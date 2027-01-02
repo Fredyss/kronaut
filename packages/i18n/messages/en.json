@@ -139,6 +139,8 @@
   "compose_video_issue_too_long": "The video is longer than {channel} allows ({max}).",
   "compose_video_issue_frame_rate": "The video's frame rate is higher than {channel} allows ({max} fps).",
   "compose_video_issue_resolution": "The video's resolution is higher than {channel} allows.",
+  "compose_video_issue_resolution_low": "The video's resolution is lower than {channel} needs.",
+  "compose_video_issue_total": "The video and the images together are larger than {channel} allows ({max}).",
   "compose_video_issue_metadata": "The video's length or size couldn't be read for {channel}.",
   "compose_when_title": "When",
   "compose_publish_now": "Publish now",
@@ -223,6 +225,26 @@
       }
     }
   ],
+  "compose_limit_too_many_hashtags": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} allows up to {max} hashtag",
+        "maxPlural=*": "{channel} allows up to {max} hashtags"
+      }
+    }
+  ],
+  "compose_limit_too_many_mentions": [
+    {
+      "declarations": ["input channel", "input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "{channel} allows up to {max} mention",
+        "maxPlural=*": "{channel} allows up to {max} mentions"
+      }
+    }
+  ],
   "technical_details": "Technical details",
   "issue_text_too_long": "The text is too long for this network.",
   "issue_too_many_links": "There are too many links for this network.",
@@ -238,6 +260,21 @@
   "issue_image_too_narrow": "An image is too narrow for this network.",
   "issue_alt_text_too_long": "An alt text is too long for this network.",
   "issue_alt_text_required": "This network needs alt text on every image.",
+  "issue_item_empty": "A part of the post is empty. Write something there or remove it.",
+  "issue_too_many_hashtags": "There are too many hashtags for this network.",
+  "issue_too_many_mentions": "There are too many mentions for this network.",
+  "issue_media_total_too_large": "The files are too large together for this network.",
+  "issue_media_repeated": "The same file is in the post more than once. This network takes each file only once.",
+  "issue_too_many_videos": "There are too many videos for this network.",
+  "issue_image_sides_too_long": "An image's dimensions are too large for this network. Make it smaller.",
+  "issue_resolution_too_low": "The video's resolution is too low for this network.",
+  "issue_duration_too_short": "The video is too short for this network.",
+  "issue_duration_too_long": "The video is too long for this network.",
+  "issue_media_metadata_missing": "The size or length of a file couldn't be read. Upload it again.",
+  "issue_media_kind_unsupported": "This kind of post doesn't accept this kind of file.",
+  "issue_mixed_media_unsupported": "This network doesn't allow images and a video in one post.",
+  "issue_no_items": "The post has no content.",
+  "issue_invalid_item_roles": "The parts of the post are in an order that can't be published.",
   "issue_in_past": "That time has already passed. Pick a later one.",
   "issue_invalid_time_zone": "The time zone isn't recognised.",
   "issue_queue_empty": "The channel's queue is empty.",

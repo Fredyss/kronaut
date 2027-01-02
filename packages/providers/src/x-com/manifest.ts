@@ -49,6 +49,7 @@ export const xManifest: ProviderManifest<XSettings> = {
       media: {
         minCount: 0,
         maxCount: 4,
+        maxVideos: 1,
         image: { mimes: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5_000_000 },
         video: {
           mimes: ['video/mp4'],

@@ -62,7 +62,12 @@ describe('threads video', () => {
     expect(threadsManifest.postTypes.map((type) => type.id)).toEqual(['post', 'video']);
     const spec = threadsManifest.postTypes.find((type) => type.id === 'video');
     expect(spec?.media.video?.maxDurationMs).toBe(300_000);
-    expect(spec?.media.altText).toEqual({ supported: true, required: false, maxLength: 1000 });
+    expect(spec?.media.altText).toEqual({
+      supported: true,
+      required: false,
+      maxLength: 1000,
+      counting: 'code-points',
+    });
   });
 
   it('creates a VIDEO container with video_url, text and alt_text', async () => {

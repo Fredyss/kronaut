@@ -12,7 +12,13 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import { PostCostNote } from '../cost/post-cost.tsx';
 import { DuplicateTextNote } from '../duplicate/duplicate-text.tsx';
-import { checkCover, checkVideo, type VideoMeta, videoIssueLine } from '../media/video-rules.ts';
+import {
+  checkCover,
+  checkTotal,
+  checkVideo,
+  type VideoMeta,
+  videoIssueLine,
+} from '../media/video-rules.ts';
 import type { ImageFacts, MediaFacts } from './choice.ts';
 import {
   type ItemDoc,
@@ -62,10 +68,12 @@ interface Entry {
   readonly item: LimitItem | null;
 }
 
-function mainRules(postType: PostTypeRules): TextRules {
+function mainRules({ text, maxLinks, maxHashtags, maxMentions }: PostTypeRules): TextRules {
   return {
-    text: postType.text,
-    ...(postType.maxLinks === null ? {} : { maxLinks: postType.maxLinks }),
+    text,
+    ...(maxLinks === null ? {} : { maxLinks }),
+    ...(maxHashtags === null ? {} : { maxHashtags }),
+    ...(maxMentions === null ? {} : { maxMentions }),
   };
 }
 
@@ -86,15 +94,19 @@ function targetFor(target: LimitTarget): Target[] {
   const text = toPlainText(doc);
   const { forbiddenChars: forbidden } = postType;
   const issues = [
-    ...(video === null ? [] : checkVideo(postType.video, video)),
+    ...(video === null
+      ? []
+      : [
+          ...checkVideo(postType.video, video),
+          ...checkTotal(postType.media, target.media.images, video),
+        ]),
     ...checkCover(postType.video, cover),
   ];
-  const { maxLinks } = postType;
-  const key = JSON.stringify([postType.text, maxLinks, postType.video, forbidden, text, issues]);
+  const rules = { ...mainRules(postType), ...(forbidden === undefined ? {} : { forbidden }) };
   const main: Target = {
     channel,
-    rules: { ...mainRules(postType), ...(forbidden === undefined ? {} : { forbidden }) },
-    key,
+    rules,
+    key: JSON.stringify([rules, postType.video, text, issues]),
     text,
     shown,
     video: issues,
@@ -176,8 +188,16 @@ function issueLines(entry: Entry, format: (n: number) => string, locale: string)
   const video = entry.video.map((issue) => videoIssueLine(issue, entry.label, locale));
   const text = checkText(entry.rules, [{ text: entry.text }]).map((issue) => {
     const max = issue.limit ?? 0;
-    if (issue.code === 'too_many_links') return linksLine(entry, max);
-    return tooLongLine(entry, format(issue.actual ?? 0), format(max));
+    switch (issue.code) {
+      case 'too_many_links':
+        return linksLine(entry, max);
+      case 'too_many_hashtags':
+        return m.compose_limit_too_many_hashtags({ channel: entry.label, max });
+      case 'too_many_mentions':
+        return m.compose_limit_too_many_mentions({ channel: entry.label, max });
+      default:
+        return tooLongLine(entry, format(issue.actual ?? 0), format(max));
+    }
   });
   return [...text, ...forbiddenLines(entry, locale), ...video];
 }

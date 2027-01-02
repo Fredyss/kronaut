@@ -3104,7 +3104,9 @@ export type ChannelsListResponses = {
                         width: number;
                     };
                 } | null;
+                maxHashtags: number | null;
                 maxLinks: number | null;
+                maxMentions: number | null;
                 media: {
                     image: {
                         maxBytes: number;
@@ -3154,6 +3156,8 @@ export type ChannelsListResponses = {
                     maxPixels: number | null;
                     mimes: Array<string>;
                     minDurationMs: number;
+                    minHeight: number | null;
+                    minWidth: number | null;
                 } | null;
             }>;
             preview: 'short-feed' | 'pro-feed' | 'media-grid' | 'vertical-video' | 'chat' | 'article';

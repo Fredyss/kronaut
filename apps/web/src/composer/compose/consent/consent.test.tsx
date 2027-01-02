@@ -27,6 +27,8 @@ const TIKTOK_VIDEO = {
   media: mediaOf('tiktok', 'video'),
   text: [{ counting: 'utf16', max: 2200 }],
   maxLinks: null,
+  maxHashtags: null,
+  maxMentions: null,
   imageAspect: null,
   video: {
     mimes: ['video/mp4'],
@@ -36,6 +38,8 @@ const TIKTOK_VIDEO = {
     aspect: null,
     maxFrameRate: 60,
     maxPixels: null,
+    minWidth: null,
+    minHeight: null,
   },
 };
 

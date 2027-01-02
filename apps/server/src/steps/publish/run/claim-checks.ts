@@ -205,6 +205,6 @@ export async function checkContent(
     resolved,
     acked: new Set(dest.preflight_acked_codes),
   });
-  if (checked.kind === 'fail') return fail(scope, 'preflight_invalid', checked.issue);
+  if (checked.kind === 'fail') return fail(scope, checked.issue, 'preflight_invalid');
   return { kind: 'inputs', entry, checked, resolved, consent: cover.consent };
 }

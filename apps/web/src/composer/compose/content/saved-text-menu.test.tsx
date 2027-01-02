@@ -29,6 +29,8 @@ const CHANNEL = {
       media: mediaOf('threads', 'post'),
       text: [{ counting: 'threads', max: 500 }],
       maxLinks: 5,
+      maxHashtags: null,
+      maxMentions: null,
       imageAspect: null,
       video: null,
       thread: { maxItems: 10 },

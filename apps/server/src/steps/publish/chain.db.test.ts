@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { MediaLimits } from '@kronaut/core';
+import type { MediaLimits, PostTypeSpec } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -39,10 +39,10 @@ afterEach(() => {
   fake.configure(fakeVerifyDefaults);
 });
 
+const [POST] = fakeManifest.postTypes as [PostTypeSpec];
+
 function postMedia(): MediaLimits {
-  const media = fakeManifest.postTypes[0]?.media;
-  if (media === undefined) throw new Error('the fake provider has no post type');
-  return media;
+  return POST.media;
 }
 
 function threads(count: number) {
@@ -230,6 +230,27 @@ describe('reply chains', () => {
     );
     expect(event.payload).toMatchObject({ data: { failed_item_position: 1 } });
   });
+
+  it.each(['thread', 'comment'] as const)(
+    'sends the post although its %s is blank',
+    async (role) => {
+      const comment = { text: [{ counting: 'graphemes', max: 100 }], steps: POST.steps } as const;
+      fake.configureChain({ thread: { maxItems: 10, media: postMedia() }, comment });
+      const seeded = await seed({ items: [{ role, text: ' ' }] });
+      fake.script(
+        { kind: 'publish', remoteId: 'r0' },
+        { kind: 'fail', error: { kind: 'permanent', code: 'text_empty' }, at: 'before_public' },
+      );
+      await publish(seeded);
+      await publish(seeded);
+      expect(await destination(seeded)).toMatchObject({
+        state: 'failed',
+        state_reason: 'thread_incomplete',
+        remote_id: 'r0',
+      });
+      expect((await items(seeded)).map((item) => item.state)).toEqual(['confirmed', 'failed']);
+    },
+  );
 
   it('gives each part its own working state and keeps none once it is live', async () => {
     allowThreads();

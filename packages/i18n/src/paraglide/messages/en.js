@@ -90,7 +90,9 @@
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_HashtagsInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_MentionsInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
 /** @typedef {{}} Compose_Preview_TitleInputs */
 /** @typedef {{}} Compose_Publish_NowInputs */
@@ -117,9 +119,11 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MetadataInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_MimeInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_ResolutionInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Video_Issue_Resolution_LowInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LargeInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, min: NonNullable<unknown> }} Compose_Video_Issue_Too_ShortInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Video_Issue_TotalInputs */
 /** @typedef {{}} Compose_Video_Preview_CardInputs */
 /** @typedef {{}} Compose_Video_Rejected_Stream_MissingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_Rejected_Too_LargeInputs */
@@ -198,21 +202,32 @@
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
 /** @typedef {{}} Issue_Delays_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_LongInputs */
+/** @typedef {{}} Issue_Duration_Too_ShortInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
 /** @typedef {{}} Issue_Frame_Rate_Too_HighInputs */
 /** @typedef {{}} Issue_GenericInputs */
+/** @typedef {{}} Issue_Image_Sides_Too_LongInputs */
 /** @typedef {{}} Issue_Image_Too_NarrowInputs */
 /** @typedef {{}} Issue_Image_Too_WideInputs */
 /** @typedef {{}} Issue_In_PastInputs */
+/** @typedef {{}} Issue_Invalid_Item_RolesInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Item_EmptyInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_Kind_UnsupportedInputs */
+/** @typedef {{}} Issue_Media_Metadata_MissingInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
+/** @typedef {{}} Issue_Media_RepeatedInputs */
+/** @typedef {{}} Issue_Media_Total_Too_LargeInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
 /** @typedef {{}} Issue_Missing_PermissionsInputs */
+/** @typedef {{}} Issue_Mixed_Media_UnsupportedInputs */
+/** @typedef {{}} Issue_No_ItemsInputs */
 /** @typedef {{}} Issue_Not_ReadyInputs */
 /** @typedef {{}} Issue_Post_Type_UnavailableInputs */
 /** @typedef {{}} Issue_Provider_UnavailableInputs */
@@ -221,14 +236,18 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Resolution_Too_LowInputs */
 /** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
 /** @typedef {{}} Issue_Too_Few_MediaInputs */
 /** @typedef {{}} Issue_Too_LargeInputs */
+/** @typedef {{}} Issue_Too_Many_HashtagsInputs */
 /** @typedef {{}} Issue_Too_Many_LinksInputs */
 /** @typedef {{}} Issue_Too_Many_MediaInputs */
+/** @typedef {{}} Issue_Too_Many_MentionsInputs */
+/** @typedef {{}} Issue_Too_Many_VideosInputs */
 /** @typedef {{}} Issue_Unknown_Post_TypeInputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} Locale_CsInputs */
@@ -883,10 +902,22 @@ export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_Long
 	return /** @type {LocalizedString} */ (`Too long for ${i?.channel} (${i?.count}/${i?.max})`)
 };
 
+export const compose_limit_too_many_hashtags = /** @type {(inputs: Compose_Limit_Too_Many_HashtagsInputs) => LocalizedString} */ (i) => {
+	const maxPlural = __paraglideRegistry.plural("en", i?.max, {}, true);
+	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} hashtag`);
+	return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} hashtags`)
+};
+
 export const compose_limit_too_many_links = /** @type {(inputs: Compose_Limit_Too_Many_LinksInputs) => LocalizedString} */ (i) => {
 	const maxPlural = __paraglideRegistry.plural("en", i?.max, {}, true);
 	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} link`);
 	return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} links`)
+};
+
+export const compose_limit_too_many_mentions = /** @type {(inputs: Compose_Limit_Too_Many_MentionsInputs) => LocalizedString} */ (i) => {
+	const maxPlural = __paraglideRegistry.plural("en", i?.max, {}, true);
+	if (maxPlural === "one") return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} mention`);
+	return /** @type {LocalizedString} */ (`${i?.channel} allows up to ${i?.max} mentions`)
 };
 
 export const compose_limit_usage = /** @type {(inputs: Compose_Limit_UsageInputs) => LocalizedString} */ (i) => {
@@ -993,6 +1024,10 @@ export const compose_video_issue_resolution = /** @type {(inputs: Compose_Video_
 	return /** @type {LocalizedString} */ (`The video's resolution is higher than ${i?.channel} allows.`)
 };
 
+export const compose_video_issue_resolution_low = /** @type {(inputs: Compose_Video_Issue_Resolution_LowInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The video's resolution is lower than ${i?.channel} needs.`)
+};
+
 export const compose_video_issue_too_large = /** @type {(inputs: Compose_Video_Issue_Too_LargeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`The video is larger than ${i?.channel} allows (${i?.max}).`)
 };
@@ -1003,6 +1038,10 @@ export const compose_video_issue_too_long = /** @type {(inputs: Compose_Video_Is
 
 export const compose_video_issue_too_short = /** @type {(inputs: Compose_Video_Issue_Too_ShortInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`The video is shorter than ${i?.channel} needs (${i?.min}).`)
+};
+
+export const compose_video_issue_total = /** @type {(inputs: Compose_Video_Issue_TotalInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The video and the images together are larger than ${i?.channel} allows (${i?.max}).`)
 };
 
 export const compose_video_preview_card = /** @type {(inputs: Compose_Video_Preview_CardInputs) => LocalizedString} */ () => {
@@ -1321,6 +1360,14 @@ export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongIn
 	return /** @type {LocalizedString} */ (`The delays of the replies and the first comment add up to more than 24 hours.`)
 };
 
+export const issue_duration_too_long = /** @type {(inputs: Issue_Duration_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video is too long for this network.`)
+};
+
+export const issue_duration_too_short = /** @type {(inputs: Issue_Duration_Too_ShortInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video is too short for this network.`)
+};
+
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`An image file is too large.`)
 };
@@ -1341,6 +1388,10 @@ export const issue_generic = /** @type {(inputs: Issue_GenericInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Something went wrong. The technical details say more.`)
 };
 
+export const issue_image_sides_too_long = /** @type {(inputs: Issue_Image_Sides_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An image's dimensions are too large for this network. Make it smaller.`)
+};
+
 export const issue_image_too_narrow = /** @type {(inputs: Issue_Image_Too_NarrowInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`An image is too narrow for this network.`)
 };
@@ -1353,6 +1404,10 @@ export const issue_in_past = /** @type {(inputs: Issue_In_PastInputs) => Localiz
 	return /** @type {LocalizedString} */ (`That time has already passed. Pick a later one.`)
 };
 
+export const issue_invalid_item_roles = /** @type {(inputs: Issue_Invalid_Item_RolesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The parts of the post are in an order that can't be published.`)
+};
+
 export const issue_invalid_repeat = /** @type {(inputs: Issue_Invalid_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`These repeat settings aren't supported.`)
 };
@@ -1361,12 +1416,32 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 	return /** @type {LocalizedString} */ (`The time zone isn't recognised.`)
 };
 
+export const issue_item_empty = /** @type {(inputs: Issue_Item_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A part of the post is empty. Write something there or remove it.`)
+};
+
 export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The video was deleted after publishing. Add it again to publish this post.`)
 };
 
+export const issue_media_kind_unsupported = /** @type {(inputs: Issue_Media_Kind_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This kind of post doesn't accept this kind of file.`)
+};
+
+export const issue_media_metadata_missing = /** @type {(inputs: Issue_Media_Metadata_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The size or length of a file couldn't be read. Upload it again.`)
+};
+
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This kind of post can't include images.`)
+};
+
+export const issue_media_repeated = /** @type {(inputs: Issue_Media_RepeatedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The same file is in the post more than once. This network takes each file only once.`)
+};
+
+export const issue_media_total_too_large = /** @type {(inputs: Issue_Media_Total_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The files are too large together for this network.`)
 };
 
 export const issue_mime_unsupported = /** @type {(inputs: Issue_Mime_UnsupportedInputs) => LocalizedString} */ () => {
@@ -1379,6 +1454,14 @@ export const issue_missing_access = /** @type {(inputs: Issue_Missing_AccessInpu
 
 export const issue_missing_permissions = /** @type {(inputs: Issue_Missing_PermissionsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut's bot lacks a permission in this Discord channel. Give it View Channel, Send Messages and Attach Files there, then try again.`)
+};
+
+export const issue_mixed_media_unsupported = /** @type {(inputs: Issue_Mixed_Media_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This network doesn't allow images and a video in one post.`)
+};
+
+export const issue_no_items = /** @type {(inputs: Issue_No_ItemsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The post has no content.`)
 };
 
 export const issue_not_ready = /** @type {(inputs: Issue_Not_ReadyInputs) => LocalizedString} */ () => {
@@ -1413,6 +1496,10 @@ export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_To
 	return /** @type {LocalizedString} */ (`The video's resolution is too high for this network.`)
 };
 
+export const issue_resolution_too_low = /** @type {(inputs: Issue_Resolution_Too_LowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video's resolution is too low for this network.`)
+};
+
 export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand.`)
 };
@@ -1437,12 +1524,24 @@ export const issue_too_large = /** @type {(inputs: Issue_Too_LargeInputs) => Loc
 	return /** @type {LocalizedString} */ (`The post is too large.`)
 };
 
+export const issue_too_many_hashtags = /** @type {(inputs: Issue_Too_Many_HashtagsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`There are too many hashtags for this network.`)
+};
+
 export const issue_too_many_links = /** @type {(inputs: Issue_Too_Many_LinksInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`There are too many links for this network.`)
 };
 
 export const issue_too_many_media = /** @type {(inputs: Issue_Too_Many_MediaInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`There are too many images for this network.`)
+};
+
+export const issue_too_many_mentions = /** @type {(inputs: Issue_Too_Many_MentionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`There are too many mentions for this network.`)
+};
+
+export const issue_too_many_videos = /** @type {(inputs: Issue_Too_Many_VideosInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`There are too many videos for this network.`)
 };
 
 export const issue_unknown_post_type = /** @type {(inputs: Issue_Unknown_Post_TypeInputs) => LocalizedString} */ () => {

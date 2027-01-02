@@ -34,7 +34,9 @@ function shapeIssues(rules: VideoRules, video: VideoMeta): ValidationIssue[] {
   const { width, height, durationMs } = video;
   const { aspect } = rules;
   const issues: ValidationIssue[] = [];
-  const needsSize = aspect !== null || rules.maxPixels !== null;
+  const needsSize = [aspect, rules.maxPixels, rules.minWidth, rules.minHeight].some(
+    (rule) => rule !== null,
+  );
   if (durationMs === null || (needsSize && (width === null || height === null))) {
     issues.push({ code: 'media_metadata_missing' });
   }
@@ -50,6 +52,9 @@ function shapeIssues(rules: VideoRules, video: VideoMeta): ValidationIssue[] {
   return issues;
 }
 
+const below = (side: number | null, min: number | null) =>
+  side !== null && min !== null && side < min;
+
 function capIssues(rules: VideoRules, { width, height, frameRate }: VideoMeta): ValidationIssue[] {
   const { maxFrameRate, maxPixels } = rules;
   const issues: ValidationIssue[] = [];
@@ -59,6 +64,9 @@ function capIssues(rules: VideoRules, { width, height, frameRate }: VideoMeta): 
   const pixels = width === null || height === null ? null : width * height;
   if (maxPixels !== null && pixels !== null && pixels > maxPixels) {
     issues.push({ code: 'resolution_too_high', limit: maxPixels, actual: pixels });
+  }
+  if (below(width, rules.minWidth) || below(height, rules.minHeight)) {
+    issues.push({ code: 'resolution_too_low' });
   }
   return issues;
 }
@@ -77,6 +85,18 @@ export function checkCover(rules: VideoRules | null, file: ImageFacts | null): V
 export function checkVideo(rules: VideoRules | null, video: VideoMeta): ValidationIssue[] {
   if (rules === null) return [{ code: 'media_kind_unsupported' }];
   return [...fileIssues(rules, video), ...shapeIssues(rules, video), ...capIssues(rules, video)];
+}
+
+export function checkTotal(
+  { maxTotalBytes }: Channel['postTypes'][number]['media'],
+  images: readonly ImageFacts[],
+  { bytes }: VideoMeta,
+): ValidationIssue[] {
+  if (maxTotalBytes === null || bytes === null || images.length === 0) return [];
+  const actual = images.reduce((sum, { size }) => sum + size, bytes);
+  return actual > maxTotalBytes
+    ? [{ code: 'media_total_too_large', limit: maxTotalBytes, actual }]
+    : [];
 }
 
 export function videoIssueLine(issue: ValidationIssue, channel: string, locale: string): string {
@@ -99,6 +119,10 @@ export function videoIssueLine(issue: ValidationIssue, channel: string, locale: 
       });
     case 'resolution_too_high':
       return m.compose_video_issue_resolution({ channel });
+    case 'resolution_too_low':
+      return m.compose_video_issue_resolution_low({ channel });
+    case 'media_total_too_large':
+      return m.compose_video_issue_total({ channel, max: formatMegabytes(limit, locale) });
     case 'cover_type_unsupported':
       return m.compose_cover_issue_type({ channel });
     case 'cover_too_large':

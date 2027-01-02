@@ -6,6 +6,7 @@ import type {
   PublishInput,
   VideoLimits,
 } from '@kronaut/core';
+import { countHashtags, countMentions } from '@kronaut/core/text-marks';
 import { permanent } from '../_kit/failure.ts';
 import type { Plan } from '../_kit/meta-container-state.ts';
 import { checkAspect, checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
@@ -13,15 +14,6 @@ import { type InstagramSettings, instagramManifest } from './manifest.ts';
 import type { InstagramCredentials } from './runtime.ts';
 
 export type Input = PublishInput<InstagramCredentials, InstagramSettings>;
-
-const HASHTAG = /(?<=^|\s)#(?=\S)/gu;
-const MENTION = /(?<=^|\s)@(?=\S)/gu;
-const MAX_HASHTAGS = 30;
-const MAX_MENTIONS = 20;
-
-function countTokens(text: string, pattern: RegExp): number {
-  return text.match(pattern)?.length ?? 0;
-}
 
 function checkImage(limits: MediaLimits, image: ImageLimits, ref: MediaRef): void {
   checkImageFile(image, ref);
@@ -58,8 +50,11 @@ function checkCaption(spec: PostTypeSpec, text: string): void {
     if (limit.counting !== 'utf16') throw new Error(`instagram counts ${limit.counting}`);
     if (text.length > limit.max) throw permanent('caption_too_long');
   }
-  if (countTokens(text, HASHTAG) > MAX_HASHTAGS) throw permanent('too_many_hashtags');
-  if (countTokens(text, MENTION) > MAX_MENTIONS) throw permanent('too_many_mentions');
+  const { maxHashtags, maxMentions } = spec;
+  if (maxHashtags !== undefined && countHashtags(text) > maxHashtags)
+    throw permanent('too_many_hashtags');
+  if (maxMentions !== undefined && countMentions(text) > maxMentions)
+    throw permanent('too_many_mentions');
 }
 
 export function checkInput(input: Input): Plan {

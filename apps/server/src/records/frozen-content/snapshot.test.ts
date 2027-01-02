@@ -96,6 +96,7 @@ describe('snapshot', () => {
       { position: 1, role: 'thread', text: 'second', media: [], language: 'sk' },
     ]);
     expect(draftItems(resolved)[0]?.media[0]).toEqual({
+      id: ASSET,
       kind: 'image',
       mime: 'image/jpeg',
       bytes: 1000,

@@ -46,6 +46,8 @@ const CHANNELS = [
       media: mediaOf('instagram', id),
       text: IG_TEXT,
       maxLinks: null,
+      maxHashtags: null,
+      maxMentions: null,
       imageAspect: IG_ASPECT,
     })),
   },

@@ -11,7 +11,7 @@ export const PHOTO_MAX_BYTES = 10_000_000;
 export const VIDEO_MAX_BYTES = 50_000_000;
 // Every file of a send travels in one request under the 30 s provider egress deadline.
 export const REQUEST_MAX_BYTES = 50_000_000;
-export const PHOTO_MAX_SIDES = 10_000;
+export const PHOTO_SHAPE = { maxSides: 10_000, maxRatio: 20 } as const;
 export const ALBUM_MAX_ITEMS = 10;
 export const PHOTO_MIMES = ['image/jpeg', 'image/png'] as const;
 export const VIDEO_MIME = 'video/mp4';
@@ -37,8 +37,9 @@ const TELEGRAM_MEDIA: PostTypeSpec = {
     image: {
       mimes: PHOTO_MIMES,
       maxBytes: PHOTO_MAX_BYTES,
-      minAspect: { width: 1, height: 20 },
-      maxAspect: { width: 20, height: 1 },
+      maxWidthPlusHeight: PHOTO_SHAPE.maxSides,
+      minAspect: { width: 1, height: PHOTO_SHAPE.maxRatio },
+      maxAspect: { width: PHOTO_SHAPE.maxRatio, height: 1 },
     },
     video: {
       mimes: [VIDEO_MIME],

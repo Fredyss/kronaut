@@ -15,8 +15,9 @@
   - A customized copy never follows the shared content, except an image's AI label, which belongs to the image and is the same in every version. When the shared text, media, replies or first comment change while a picked channel has its own copy, the shared tab names the channels the change doesn't reach, and the copy's tab says the shared content has moved on. Editing or resetting the copy clears both; changing the AI label does not. A change to replies or the first comment doesn't count for a channel that takes none. For a saved post the comparison starts from the content it was opened with.
 - **Live validation strip** from the shared manifest ("X 291/280", "IG Reel needs 9:16, 3–90 s", Bluesky graphemes + bytes):
   - From 90% of a limit up to the limit itself, the counter turns amber and a line under it names the channels that are close, for the main text and for each reply and first comment, which it names too. It never blocks.
+  - A text with more links, hashtags or mentions than a network takes, a video below its smallest size, and a video that is too large together with the images beside it each get a line that names the network, and block scheduling. Three rules show only after the server refused, each with its own text: the same file twice, both sides of an image together, and the length of an alt text.
   - Media is checked in a Web Worker (`createImageBitmap`, mediabunny) *before* upload.
-  - Schedule stays disabled until everything is valid, and each error comes with a fix action.
+  - Schedule stays disabled until everything that the page checks is valid, and each error comes with a fix action.
   - "Add to queue" sits next to ASAP and a fixed time. It shows each selected channel's next free slot, and is disabled with the reason when a channel has no slots. Each channel's queue is edited from the channel list.
   - "Repeat" sits under a fixed time: presets only (daily, weekly on days, monthly on a day, every N, end never/on a date/after N). The post page shows the series, its next time and a stop action.
   - The post page has an "Evergreen" switch (add to or remove from the pool) and lists its recent copies. The queue editor says that free slots are filled from the pool 24 h ahead.
@@ -174,7 +175,7 @@
 - **Autosave:** IndexedDB on every change (1 s debounce) + server revision; a multi-tab conflict banner.
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB
-  - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 14 KB for sk and cs; en is preloaded
+  - shell message catalogs (en, sk, cs) lazy, ≤ 13 KB for en and ≤ 15 KB for sk and cs; en is preloaded
   - each route catalog (per group and locale) ≤ 8 KB, except integrations ≤ 9 KB, which holds the keys, agents, their check and webhooks, and settings ≤ 12 KB, which holds the texts of most settings pages, the brand style among them; the account page, the second factor and passkeys have the group `account`, and the next page with many texts gets a group of its own too
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB

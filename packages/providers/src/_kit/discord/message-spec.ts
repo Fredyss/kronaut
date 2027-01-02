@@ -34,5 +34,6 @@ export const DISCORD_MESSAGE: PostTypeSpec = {
     mixed: true,
     altText: { supported: true, required: false, maxLength: 1_024 },
     aiLabel: false,
+    maxTotalBytes: MESSAGE_MAX_BYTES,
   },
 };

@@ -50,9 +50,6 @@ export function readUrl(
   return graphUrl(path, { ...query, ...signedFields(page) });
 }
 
-const REEL_MIN_WIDTH = 540;
-const REEL_MIN_HEIGHT = 960;
-
 function checkReel(plan: Plan): Plan {
   const { item, spec } = plan;
   const [ref, ...rest] = item.media;
@@ -61,8 +58,9 @@ function checkReel(plan: Plan): Plan {
   const { video } = spec.media;
   if (video === undefined) throw permanent('media_type_unsupported');
   const { width, height } = ref;
+  const { minWidth = 0, minHeight = 0 } = video;
   if (width !== undefined && height !== undefined) {
-    if (width < REEL_MIN_WIDTH || height < REEL_MIN_HEIGHT) throw permanent('resolution_too_low');
+    if (width < minWidth || height < minHeight) throw permanent('resolution_too_low');
   }
   checkVideoFile(video, ref);
   return plan;

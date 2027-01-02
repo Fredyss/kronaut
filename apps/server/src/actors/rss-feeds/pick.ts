@@ -1,4 +1,4 @@
-import { accountPostType, type DraftMedia, validate } from '@kronaut/compose';
+import { accountPostType, type DraftMedia, takesMedia } from '@kronaut/compose';
 import type { PostTypeSpec } from '@kronaut/core';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 
@@ -33,9 +33,8 @@ export function publishTypeFor(
 ): string | null {
   const manifest = providers.get(channel.provider)?.manifest;
   if (manifest === undefined) return null;
-  const items = [{ role: 'main' as const, text: '', media }];
-  const type = manifest.postTypes.find(
-    ({ id }) => validate(manifest, id, items, channel.capabilities).length === 0,
+  const type = manifest.postTypes.find(({ id }) =>
+    takesMedia(manifest, id, media, channel.capabilities),
   );
   return type?.id ?? null;
 }

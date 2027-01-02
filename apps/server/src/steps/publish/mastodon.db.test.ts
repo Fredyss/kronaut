@@ -245,8 +245,8 @@ describe('mastodon publishing end to end', () => {
     expect(await destination(seeded)).toMatchObject({
       state: 'failed',
       state_reason: 'permanent_error',
-      last_error_code: 'preflight_invalid',
-      last_error_message: 'text_too_long',
+      last_error_code: 'text_too_long',
+      last_error_message: 'preflight_invalid',
     });
     expect(calls).toEqual([]);
   });

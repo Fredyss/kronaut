@@ -24,8 +24,9 @@ export type PinterestSettings = z.infer<typeof pinterestSettings>;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WRITES_PER_MINUTE = 100;
 
-const description: readonly TextLimit[] = [{ counting: 'utf16', max: 800 }];
-const altText = { supported: true, required: false, maxLength: 500 };
+export const DESCRIPTION_MAX = 800;
+const description: readonly TextLimit[] = [{ counting: 'utf16', max: DESCRIPTION_MAX }];
+const altText = { supported: true, required: false, maxLength: 500, counting: 'utf16' } as const;
 
 // Pinterest refuses a Pin whose images together pass this size.
 export const PIN_MAX_TOTAL_BYTES = 8_000_000;

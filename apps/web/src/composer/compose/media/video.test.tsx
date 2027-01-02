@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { type Call, channel, jpeg, mount, pickFiles, warmComposer } from '../testing.tsx';
-import { checkVideo, type VideoMeta } from './video-rules.ts';
+import { checkTotal, checkVideo, type VideoMeta, videoIssueLine } from './video-rules.ts';
 
 vi.mock('../content/editor.tsx', async () => ({
   default: (await import('../testing.tsx')).MockEditor,
@@ -27,6 +27,8 @@ const REEL = {
   media: mediaOf('instagram', 'reel'),
   text: [{ counting: 'graphemes', max: 2200 }],
   maxLinks: null,
+  maxHashtags: null,
+  maxMentions: null,
   imageAspect: null,
   video: {
     mimes: ['video/mp4'],
@@ -36,6 +38,8 @@ const REEL = {
     aspect: { min: { width: 9, height: 16 }, max: { width: 16, height: 9 } },
     maxFrameRate: null,
     maxPixels: null,
+    minWidth: null,
+    minHeight: null,
     cover: null,
   },
 };
@@ -45,6 +49,8 @@ const THREADS_VIDEO = {
   media: mediaOf('threads', 'video'),
   text: [{ counting: 'threads', max: 500 }],
   maxLinks: 5,
+  maxHashtags: null,
+  maxMentions: null,
   imageAspect: null,
   video: {
     mimes: ['video/mp4'],
@@ -54,6 +60,8 @@ const THREADS_VIDEO = {
     aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
     maxFrameRate: null,
     maxPixels: null,
+    minWidth: null,
+    minHeight: null,
     cover: null,
   },
 };
@@ -63,6 +71,8 @@ const MASTODON_VIDEO = {
   media: mediaOf('mastodon', 'video'),
   text: [{ counting: 'graphemes', max: 500 }],
   maxLinks: null,
+  maxHashtags: null,
+  maxMentions: null,
   imageAspect: null,
   video: {
     mimes: ['video/mp4'],
@@ -72,6 +82,8 @@ const MASTODON_VIDEO = {
     aspect: null,
     maxFrameRate: 30,
     maxPixels: 2_073_600,
+    minWidth: null,
+    minHeight: null,
     cover: null,
   },
 };
@@ -81,6 +93,8 @@ const LINKEDIN_VIDEO = {
   media: mediaOf('linkedin', 'video'),
   text: [{ counting: 'utf16', max: 3000 }],
   maxLinks: null,
+  maxHashtags: null,
+  maxMentions: null,
   imageAspect: null,
   video: {
     mimes: ['video/mp4'],
@@ -90,6 +104,8 @@ const LINKEDIN_VIDEO = {
     aspect: null,
     maxFrameRate: null,
     maxPixels: null,
+    minWidth: null,
+    minHeight: null,
     cover: null,
   },
 };
@@ -387,5 +403,36 @@ describe('video pixel cap', () => {
     expect(checkVideo(rules, meta({ width: null, frameRate: null }))).toEqual([
       { code: 'media_metadata_missing' },
     ]);
+  });
+
+  it('flags a side below the least the network takes, and says so', () => {
+    const least = { ...rules, maxPixels: null, minWidth: 540, minHeight: 960 };
+    expect(checkVideo(least, meta({ width: 540, height: 960 }))).toEqual([]);
+    for (const sides of [
+      { width: 539, height: 960 },
+      { width: 540, height: 959 },
+    ]) {
+      const [issue, ...others] = checkVideo(least, meta(sides));
+      expect([issue?.code, others]).toEqual(['resolution_too_low', []]);
+      if (issue) expect(videoIssueLine(issue, 'Facebook', 'en')).toContain('Facebook');
+    }
+  });
+});
+
+describe('the size of all files together', () => {
+  const media = { ...mediaOf('discord', 'message'), maxTotalBytes: 30_000_000 };
+  const video = { mime: 'video/mp4', bytes: 20_000_000, width: 1080, height: 1920 };
+  const meta: VideoMeta = { ...video, durationMs: 12_000, frameRate: 30 };
+  const image = (size: number) => ({ type: 'image/png', size, width: 1, height: 1 });
+
+  it('counts the images beside a video', () => {
+    expect(checkTotal(media, [image(4_000_000), image(6_000_000)], meta)).toEqual([]);
+    const [issue] = checkTotal(media, [image(4_000_000), image(6_000_001)], meta);
+    expect(issue).toEqual({
+      code: 'media_total_too_large',
+      limit: 30_000_000,
+      actual: 30_000_001,
+    });
+    if (issue) expect(videoIssueLine(issue, 'Discord', 'en')).toContain('30 MB');
   });
 });
