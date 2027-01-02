@@ -4,6 +4,7 @@ import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { RECONNECTED } from '../../access/channels/retention-rules.ts';
 import { profileText } from '../../base/providers/profile-text.ts';
 import { channelReconnectedEvent } from '../../identity/webhooks/channel-events.ts';
 import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
@@ -132,7 +133,7 @@ async function persistConnection(
       actor_kind: 'user',
       actor_id: input.userId,
       surface: 'ui',
-      action: previous === null ? 'channel.connected' : 'channel.reconnected',
+      action: previous === null ? 'channel.connected' : RECONNECTED,
       resource_kind: 'social_account',
       resource_id: id,
       social_account_ids: [id],

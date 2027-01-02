@@ -6,6 +6,7 @@ export const DISCONNECTED_CREDENTIAL_DAYS = 30;
 export const GRANT_REVOKED = 'grant_revoked';
 export const DATA_DELETION_REQUESTED = 'data_deletion_requested';
 export const DATA_DELETED = 'channel.data_deleted';
+export const RECONNECTED = 'channel.reconnected';
 // The task runs daily; the margin keeps the purge inside the policy deadline despite the run interval plus one missed run or the day it takes to flag a dead grant.
 const PURGE_MARGIN_DAYS = 2;
 

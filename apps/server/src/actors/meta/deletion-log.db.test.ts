@@ -10,6 +10,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { RECONNECTED } from '../../access/channels/retention-rules.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
 import { createTestUser, provisionTestWorkspace } from '../../base/http/testing.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
@@ -175,6 +176,25 @@ async function deletedDaysAgo(id: string, ...days: number[]): Promise<void> {
     const entry = { workspaceId, requestId: randomUUID(), deletedAt: daysAgo(day) };
     await log.note({ kind: 'channel.data_deleted', ...entry, channelIds: [id] });
   }
+}
+
+async function connectedAgain({ id }: Seeded): Promise<void> {
+  await root.withActor(SYSTEM, (trx) =>
+    trx
+      .insertInto('audit_events')
+      .values({
+        workspace_id: workspaceId,
+        actor_kind: 'user',
+        actor_id: randomUUID(),
+        surface: 'ui',
+        action: RECONNECTED,
+        resource_kind: 'social_account',
+        resource_id: id,
+        outcome: 'ok',
+        correlation_id: randomUUID(),
+      })
+      .execute(),
+  );
 }
 
 function kronaut(...args: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -345,6 +365,35 @@ describe('kronaut deletions list', () => {
     expect(out).toContain(`${commandFor(old.id)}  # unconfirmed, check first`);
     expect(out).not.toMatch(new RegExp(`${recent.id} .*so long ago`));
     expect(out).toContain(`${commandFor(recent.id)}\n`);
+  });
+});
+
+describe('kronaut deletions list, for a channel connected again after the restore', () => {
+  it('asks to check first, and says that the command removes the new connection', async () => {
+    const [mine, before] = [await channel(), await channel()];
+    await deletedDaysAgo(mine.id, 5);
+    await connectedAgain(mine);
+    await connectedAgain(before);
+    await deletedDaysAgo(before.id, 0);
+    const out = await list();
+    expect(out).toMatch(
+      new RegExp(`${mine.id} .*connected again since: .*from the backup may still be`),
+    );
+    expect(out).toContain(`${commandFor(mine.id)}  # unconfirmed, check first`);
+    expect(out).not.toMatch(new RegExp(`${before.id} .*connected again since`));
+    expect(out).toContain(`${commandFor(before.id)}\n`);
+  });
+
+  it('goes by the latest deletion, and says too when that is older than the audit log', async () => {
+    const [again, old] = [await channel(), await channel()];
+    await connectedAgain(again);
+    await deletedDaysAgo(again.id, 9, 0);
+    await deletedDaysAgo(old.id, 401);
+    await connectedAgain(old);
+    const out = await list();
+    expect(out).toContain(`${commandFor(again.id)}\n`);
+    expect(out).toMatch(new RegExp(`${old.id} .*connected again since: .*deleted so long ago`));
+    expect(out).toContain(`${commandFor(old.id)}  # unconfirmed, check first`);
   });
 });
 

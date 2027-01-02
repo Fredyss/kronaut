@@ -44,6 +44,8 @@
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
 /** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_Channel_ReconnectedInputs */
+/** @typedef {{}} Deletions_Channel_Reconnected_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -341,6 +343,14 @@ export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) =>
 
 export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`tak dávno, že to databáze už nemusí vědět: ověřte, jestli kanál mezitím někdo znovu nepřipojil`)
+};
+
+export const deletions_channel_reconnected = /** @type {(inputs: Deletions_Channel_ReconnectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`mezitím znovu připojený: příkaz odstraní i nové připojení; stará data ze zálohy tam ještě mohou být`)
+};
+
+export const deletions_channel_reconnected_old = /** @type {(inputs: Deletions_Channel_Reconnected_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`mezitím znovu připojený: příkaz odstraní i nové připojení; smazáno tak dávno, že to databáze už nemusí vědět, takže tam možná nic starého nezůstalo`)
 };
 
 export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {

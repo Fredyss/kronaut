@@ -44,6 +44,8 @@
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
 /** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
 /** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_Channel_ReconnectedInputs */
+/** @typedef {{}} Deletions_Channel_Reconnected_OldInputs */
 /** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
@@ -340,6 +342,14 @@ export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) =>
 
 export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`so long ago that the database may have forgotten it: check whether it was connected again since`)
+};
+
+export const deletions_channel_reconnected = /** @type {(inputs: Deletions_Channel_ReconnectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`connected again since: the command also removes the new connection; old data from the backup may still be there`)
+};
+
+export const deletions_channel_reconnected_old = /** @type {(inputs: Deletions_Channel_Reconnected_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`connected again since: the command also removes the new connection; deleted so long ago that the database may have forgotten it, so perhaps nothing old is left`)
 };
 
 export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {
