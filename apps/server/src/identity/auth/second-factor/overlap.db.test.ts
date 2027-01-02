@@ -13,8 +13,11 @@ import {
   PASSWORD,
   type TestInstance,
 } from '../../../base/http/testing.ts';
+import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
+import { issueResetToken } from '../one-time-tokens/reset-token.ts';
 import { hashPassword } from '../password.ts';
+import { NEVER_RESTORED } from '../testing.ts';
 import { addTestFactor, useTestSeed } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
@@ -71,6 +74,7 @@ async function expectNoSession(userId: string, response: Response): Promise<void
 beforeAll(async () => {
   test = await startTestDatabase();
   root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
   db = createDatabase({ connectionString: test.appUrl });
   brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
@@ -141,6 +145,34 @@ describe('the time a code is judged at (AUTH-06)', () => {
     );
     expect(response.status).toBe(status);
     await expectNoSession(id, response);
+  });
+
+  it.each([
+    { left: 'ended', wait: 15, status: 400 },
+    { left: 'a minute left', wait: 14, status: 200 },
+  ])('is when the account is free for a password link too: $left', async ({ wait, status }) => {
+    const label = `slow-link-${wait}`;
+    const id = await createTestUser(db, label);
+    const { password_hash: passwordHash } = await root.withActor(CLI, (trx) =>
+      trx
+        .selectFrom('users')
+        .select('password_hash')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow(),
+    );
+    const state = { passwordHash, restored: NEVER_RESTORED, now: NOW };
+    const token = issueResetToken(instance.deps.keys.reset, { userId: id, ...state });
+    const response = await whileHeld(
+      root,
+      (trx) => trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute(),
+      () => post('password', { token, password: 'a brand new passphrase' }),
+      () => {
+        now = NOW.add({ minutes: wait });
+      },
+    );
+    expect(response.status).toBe(status);
+    now = NOW;
+    expect((await login(label)).status).toBe(status === 200 ? 401 : 200);
   });
 
   it('is when the account is free for a password alone too', async () => {

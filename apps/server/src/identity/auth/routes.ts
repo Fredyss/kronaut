@@ -11,7 +11,7 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http
 import { deleteAfter } from '../../base/workspaces/open.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { accessReviewDue } from './access-review/due.ts';
-import { requireSession } from './events.ts';
+import { requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
 import {
   RESET_TOKEN_MAX_LENGTH,
@@ -19,7 +19,6 @@ import {
   verifyResetToken,
 } from './one-time-tokens/reset-token.ts';
 import { restoreMark } from './one-time-tokens/restore-mark.ts';
-import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
 import { setSessionCookie } from './open-session.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
 import { revokeSession } from './revoke-sessions.ts';
@@ -109,18 +108,24 @@ function bindLogout(deps: AuthDeps) {
   });
 }
 
+interface Reset {
+  readonly userId: string;
+  readonly token: string;
+  readonly password: string;
+}
+
 // Answers the token of the session that a new account gets with its first password.
 async function resetPassword(
   trx: TenantDb,
   deps: AuthDeps,
   arrived: RequestContext,
-  { verified, password }: { readonly verified: VerifiedToken; readonly password: string },
+  { userId, token, password }: Reset,
 ): Promise<string | null> {
-  const { userId } = verified;
   const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
-  if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  const link = verifyResetToken(deps.keys.reset, token, underLock(deps, arrived).now);
+  if (account === null || link === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
-  if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  if (!binding.equals(link.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const result = await replacePassword(trx, deps, arrived, { account, password, way: 'link' });
   if (result.kind === 'lost') throw new HttpError('invalid_request', INVALID_RESET_LINK);
   return result.firstSession;
@@ -128,13 +133,15 @@ async function resetPassword(
 
 function bindPasswordReset(deps: AuthDeps) {
   return bindRoute(passwordResetRoute, async ({ body }, ctx) => {
+    // Judged again under the lock. A link that is over already never waits for it.
     const verified = verifyResetToken(deps.keys.reset, body.token, ctx.now);
     if (verified === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-    const token = await deps.db.withActor({ kind: 'user', id: verified.userId }, (trx) =>
-      resetPassword(trx, deps, ctx, { verified, password: body.password }),
+    const { userId } = verified;
+    const session = await deps.db.withActor({ kind: 'user', id: userId }, (trx) =>
+      resetPassword(trx, deps, ctx, { ...body, userId }),
     );
-    if (token !== null) setSessionCookie(ctx, token);
-    return { body: { setup: token !== null } };
+    if (session !== null) setSessionCookie(ctx, session);
+    return { body: { setup: session !== null } };
   });
 }
 
