@@ -6,10 +6,12 @@ import { COLD } from '../../composer/compose/testing.tsx';
 beforeEach(() => vi.resetModules());
 afterEach(cleanup);
 
-async function openLinkIn(language: string): Promise<void> {
+async function openLinkIn(language: string) {
   const { start } = await import('./testing.tsx');
-  start('/review#good-token').state.language = language;
+  const started = start('/review#good-token');
+  started.state.language = language;
   await screen.findByText('Spring sale', {}, COLD);
+  return started;
 }
 
 it('turns to the language of the link once its texts are there', async () => {
@@ -25,6 +27,23 @@ it('keeps the first language when the reviewer goes back to it', async () => {
   await screen.findByText('Comments');
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(document.documentElement.lang).toBe('en');
+});
+
+it.each([
+  ['sk', null],
+  ['en', 'en'],
+])('is in %s under a second link, in Slovak, after %j was picked', async (last, pick) => {
+  const { state, router } = await openLinkIn('cs');
+  await screen.findByText('Komentáře');
+  if (pick !== null) {
+    fireEvent.change(screen.getByLabelText('Jazyk'), { target: { value: pick } });
+    await screen.findByText('Comments');
+  }
+  state.links = { 'good-second': { language: 'sk', text: 'Zimný výpredaj' } };
+  act(() => router.history.push('/review#good-second'));
+  await screen.findByText('Zimný výpredaj');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(document.documentElement.lang).toBe(last);
 });
 
 it.each([

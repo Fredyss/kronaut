@@ -1,17 +1,24 @@
 import { reviewComment } from '@kronaut/sdk';
 import { Button, Label, Textarea } from '@kronaut/ui';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
-import { commentKey, useDraft } from './drafts.ts';
+import { clearSent, keptKey, useDraft } from './drafts.ts';
+import { Retryable } from './retryable.tsx';
 import {
   commentsKey,
-  commentsPage,
+  commentsQuery,
   type ReviewComment,
   reasonOf,
+  refreshPosts,
   refreshReview,
 } from './reviewer-queries.ts';
 
@@ -46,11 +53,20 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const fieldId = useId();
-  const [draft, setDraft] = useDraft(commentKey(postId));
+  const key = keptKey('comment', postId);
+  const [draft, setDraft] = useDraft(key);
+  // The form can be rebuilt while its comment is on its way, so the state of the last one isn't kept in the form.
+  const last = useMutationState({ filters: { mutationKey: [key] } }).at(-1);
+  const isSending = last?.status === 'pending';
   const send = useMutation({
+    mutationKey: [key],
     mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
     meta: { authAttempt: true },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey(postId) }),
+    onMutate: () => key,
+    onSuccess: (_sent, body, sentKey) => {
+      clearSent(sentKey, body);
+      return queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
+    },
     onError: (error) => {
       if (errorStatus(error) === 401) void refreshReview(queryClient);
     },
@@ -58,10 +74,9 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const body = draft.trim();
-    if (body === '') return;
-    send.mutate(body, { onSuccess: () => setDraft('') });
+    if (body !== '') send.mutate(body);
   };
-  const problem = send.error === null ? null : sendProblem(send.error);
+  const problem = last?.status === 'error' ? sendProblem(last.error) : null;
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
       <Label htmlFor={fieldId}>{m.review_comment_label()}</Label>
@@ -79,8 +94,8 @@ function CommentForm({ postId }: { readonly postId: string }) {
           {problem}
         </p>
       )}
-      <Button type="submit" size="sm" disabled={send.isPending} className="self-start">
-        {send.isPending ? m.review_comment_sending() : m.review_comment_submit()}
+      <Button type="submit" size="sm" disabled={isSending} className="self-start">
+        {isSending ? m.review_comment_sending() : m.review_comment_submit()}
       </Button>
     </form>
   );
@@ -93,22 +108,18 @@ interface CommentsProps {
 
 export function Comments({ postId, canComment }: CommentsProps) {
   const client = useApiClient();
-  const comments = useInfiniteQuery({
-    queryKey: commentsKey(postId),
-    queryFn: ({ pageParam }) => commentsPage(client, postId, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
-    meta: { authAttempt: true },
-  });
+  const queryClient = useQueryClient();
+  const comments = useInfiniteQuery(commentsQuery(client, postId));
   const items = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  // The post can have left the link, and then its comments can't be read: the posts tell.
+  const retry = () => {
+    void comments.refetch();
+    void refreshPosts(queryClient);
+  };
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-medium text-sm">{m.review_comments_title()}</h3>
-      {comments.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {m.review_comments_failed()}
-        </p>
-      ) : null}
+      {comments.isError ? <Retryable text={m.review_comments_failed()} onRetry={retry} /> : null}
       {comments.isSuccess && items.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.review_comments_empty()}</p>
       ) : null}

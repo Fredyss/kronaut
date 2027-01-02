@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
-import { CODE_DRAFT, CODE_SENT, useDraft } from './drafts.ts';
+import { CODE_DRAFT, CODE_SENT, sameLink, useDraft } from './drafts.ts';
 import { canDecideNow, type ReviewSession, reasonOf, refreshReview } from './reviewer-queries.ts';
 
 function sendProblem(reason: string): string {
@@ -41,7 +41,10 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
   const send = useMutation({
     mutationFn: () => reviewCode({ client }),
     meta: { authAttempt: true },
-    onSuccess: () => setSentFlag('1'),
+    onMutate: sameLink,
+    onSuccess: (_sent, _nothing, isSameLink) => {
+      if (isSameLink()) setSentFlag('1');
+    },
     onError: (error) => {
       if (reasonOf(error) === 'locked' || errorStatus(error) === 401)
         void refreshReview(queryClient);
@@ -50,7 +53,9 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
   const verify = useMutation({
     mutationFn: (value: string) => reviewVerify({ client, body: { code: value } }),
     meta: { authAttempt: true },
-    onSuccess: () => {
+    onMutate: sameLink,
+    onSuccess: (_verified, _code, isSameLink) => {
+      if (!isSameLink()) return;
       setSentFlag('');
       setCode('');
     },

@@ -6,8 +6,9 @@
   "review_language": "Language",
   "review_opening": "Opening your review link…",
   "review_closed_title": "This review link doesn't work",
-  "review_closed_body": "It may have expired or been revoked. Ask the person who sent it to you for a new one.",
+  "review_closed_body": "Open the link from your message again. If that doesn't help, it may have expired or been revoked, so ask the person who sent it to you for a new one.",
   "review_load_failed": "The posts couldn't be loaded.",
+  "review_refresh_failed": "This page couldn't be refreshed, so it may be out of date.",
   "review_retry": "Try again",
   "review_empty": "There are no posts left to review in this link.",
   "review_post_count": [

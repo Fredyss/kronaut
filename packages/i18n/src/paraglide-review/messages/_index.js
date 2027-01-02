@@ -59,6 +59,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Outside_ApprovalInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
+/** @typedef {{}} Review_Refresh_FailedInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
 /** @typedef {{}} Review_Request_ChangesInputs */
@@ -128,7 +129,7 @@ export const review_approve = /** @type {((inputs?: Review_ApproveInputs, option
 /**
 * | output |
 * | --- |
-* | "It may have expired or been revoked. Ask the person who sent it to you for a new one." |
+* | "Open the link from your message again. If that doesn't help, it may have expired or been revoked, so ask the person who sent it to you for a new one." |
 *
 * @param {Review_Closed_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -951,6 +952,21 @@ export const review_post_count = /** @type {((inputs: Review_Post_CountInputs, o
 	if (locale === "sk") return __sk.review_post_count(inputs)
 	if (locale === "cs") return __cs.review_post_count(inputs)
 	return __en.review_post_count(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This page couldn't be refreshed, so it may be out of date." |
+*
+* @param {Review_Refresh_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_refresh_failed = /** @type {((inputs?: Review_Refresh_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Refresh_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_refresh_failed(inputs)
+	if (locale === "cs") return __cs.review_refresh_failed(inputs)
+	return __en.review_refresh_failed(inputs)
 });
 /**
 * | output |

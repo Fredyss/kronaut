@@ -1,9 +1,10 @@
 import { reviewDecide } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import { m } from '../../i18n/review.ts';
+import { keptKey } from './drafts.ts';
 import { type Choice, isProblem, type Outcome, outcomeText, problemOf } from './outcome.ts';
 import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
 
@@ -121,12 +122,17 @@ function Notes({ approval }: { readonly approval: ReviewApproval }) {
 export function Decision({ approval, verified, locked, outcome, onOutcome }: DecisionProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = [keptKey('decision', approval.requestId)];
+  // The page can be rebuilt while a decision is on its way.
+  const isDeciding = useIsMutating({ mutationKey: key }) > 0;
   const decide = useMutation({
+    mutationKey: key,
     mutationFn: (decision: Choice) =>
       reviewDecide({ client, path: { requestId: approval.requestId }, body: { decision } }),
     meta: { authAttempt: true },
-    onSuccess: (_result, choice) => onOutcome({ requestId: approval.requestId, kind: choice }),
-    onError: (error) => onOutcome({ requestId: approval.requestId, kind: problemOf(error) }),
+    onMutate: () => (kind: Outcome['kind']) => onOutcome({ requestId: approval.requestId, kind }),
+    onSuccess: (_result, choice, tell) => tell(choice),
+    onError: (error, _choice, tell) => tell?.(problemOf(error)),
     onSettled: () => refreshReview(queryClient),
   });
   const problem = problemShown(approval, outcome, verified);
@@ -141,7 +147,7 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
           {outcomeText({ requestId: approval.requestId, kind: decided })}
         </p>
       )}
-      {problem === null || decide.isPending ? null : (
+      {problem === null || isDeciding ? null : (
         <p role="alert" className="text-destructive text-sm">
           {outcomeText(problem)}
         </p>
@@ -152,11 +158,11 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
         <>
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
           <Choices
-            disabled={!verified || decide.isPending}
+            disabled={!verified || isDeciding}
             approvable={canApprove(approval)}
             onChoose={(choice) => decide.mutate(choice)}
           />
-          {decide.isPending ? <Note text={m.review_deciding()} /> : null}
+          {isDeciding ? <Note text={m.review_deciding()} /> : null}
         </>
       )}
     </section>

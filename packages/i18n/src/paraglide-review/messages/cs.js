@@ -57,6 +57,7 @@
 /** @typedef {{}} Review_Outside_ApprovalInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
+/** @typedef {{}} Review_Refresh_FailedInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
 /** @typedef {{}} Review_Request_ChangesInputs */
@@ -91,7 +92,7 @@ export const review_approve = /** @type {(inputs: Review_ApproveInputs) => Local
 };
 
 export const review_closed_body = /** @type {(inputs: Review_Closed_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Možná vypršela jeho platnost nebo byl zrušen. Požádejte toho, kdo vám ho poslal, o nový.`)
+	return /** @type {LocalizedString} */ (`Otevřete odkaz ze zprávy ještě jednou. Pokud to nepomůže, možná vypršela jeho platnost nebo byl zrušen, proto požádejte toho, kdo vám ho poslal, o nový.`)
 };
 
 export const review_closed_title = /** @type {(inputs: Review_Closed_TitleInputs) => LocalizedString} */ () => {
@@ -316,6 +317,10 @@ export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) =>
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} příspěvky`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} příspěvku`);
 	return /** @type {LocalizedString} */ (`${i?.count} příspěvků`)
+};
+
+export const review_refresh_failed = /** @type {(inputs: Review_Refresh_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stránku se nepodařilo obnovit, takže nemusí být aktuální.`)
 };
 
 export const review_reject = /** @type {(inputs: Review_RejectInputs) => LocalizedString} */ () => {

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { m } from '../../i18n/review.ts';
+import { keptKey } from './drafts.ts';
 import { reasonOf } from './reviewer-queries.ts';
 
 export type Choice = 'approve' | 'reject' | 'request_changes';
@@ -44,7 +45,7 @@ export function problemOf(error: unknown): Problem {
 }
 
 function outcomeKey(postId: string) {
-  return ['review', 'outcome', postId] as const;
+  return ['review', 'outcome', keptKey('outcome', postId)] as const;
 }
 
 // A decision can close the request, so the refetched post no longer carries it; the cache, unlike component state, survives the remount a language switch causes.

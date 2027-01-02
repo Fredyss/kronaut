@@ -1,5 +1,4 @@
-import { Button } from '@kronaut/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
@@ -9,36 +8,38 @@ import { useFormat } from '../../base/locale/format.ts';
 import { m as appText, type Locale, loadLocale } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m } from '../../i18n/review.ts';
-import { dropToken, heldToken } from './drafts.ts';
+import { dropLink, heldLink } from './drafts.ts';
 import { PostCard } from './post-card.tsx';
+import { Retryable } from './retryable.tsx';
 import {
   canDecideNow,
   openQuery,
   postsQuery,
   type ReviewSession,
+  refreshReview,
   sessionQuery,
   tokenFrom,
 } from './reviewer-queries.ts';
 import { VerifyPanel } from './verify-panel.tsx';
 
-// A switch builds the page again, so these outlive it: the link's language comes once per page load, and not at all when
-// the reviewer has picked one before its texts were there.
-let startedIn: Locale | null = null;
-let linkLanguageApplied = false;
+// A switch builds the page again, so these outlive it: the language the page turned to by itself, and whether the
+// reviewer has picked another one. From then on no link changes it.
+let ownLanguage: Locale | null = null;
+let picked = false;
 
 function useLinkLanguage(session: ReviewSession | undefined): void {
   const { locale, choose } = useLocale();
   const language = session?.language ?? null;
   useEffect(() => {
-    startedIn ??= locale;
-    if (startedIn !== locale) linkLanguageApplied = true;
-    if (language === null || linkLanguageApplied) return;
+    ownLanguage ??= locale;
+    if (ownLanguage !== locale) picked = true;
+    if (language === null || language === locale || picked) return;
     let live = true;
     loadLocale(language).then(
       () => {
         if (!live) return;
-        linkLanguageApplied = true;
-        if (language !== locale) choose(language);
+        ownLanguage = language;
+        choose(language);
       },
       () => undefined,
     );
@@ -48,24 +49,44 @@ function useLinkLanguage(session: ReviewSession | undefined): void {
   }, [language, locale, choose]);
 }
 
-function useOpenedSession() {
-  const client = useApiClient();
+function useArrivedLink() {
   const location = useLocation();
   const router = useRouter();
-  const [token] = useState(() => heldToken(tokenFrom(location.hash)));
+  const arrived = tokenFrom(location.hash);
+  const [link, setLink] = useState(() => heldLink(arrived));
+  const [seen, setSeen] = useState(arrived);
+  if (arrived !== seen) {
+    setSeen(arrived);
+    if (arrived !== null) setLink(heldLink(arrived));
+  }
   useEffect(() => {
     if (location.hash !== '') router.history.replace(location.pathname);
   }, [location.hash, location.pathname, router]);
-  const open = useQuery({ ...openQuery(client, token ?? ''), enabled: token !== null });
-  const ready = token === null || open.isSuccess;
+  return link;
+}
+
+interface SessionRead {
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+}
+
+function useOpenedSession() {
+  const client = useApiClient();
+  const link = useArrivedLink();
+  const open = useQuery(openQuery(client, link));
+  const ready = link === null || open.isSuccess;
   useEffect(() => {
-    if (open.isSuccess || isUnauthenticated(open.error)) dropToken();
-  }, [open.isSuccess, open.error]);
+    if (open.isSuccess) dropLink();
+  }, [open.isSuccess]);
   const session = useQuery({ ...sessionQuery(client), enabled: ready, retry: false });
-  const closed = isUnauthenticated(open.error) || isUnauthenticated(session.error);
+  const closed = isUnauthenticated(open.error) || (ready && session.data === null);
+  const current = ready ? (session.data ?? undefined) : undefined;
   const openFailed = open.isError && !closed;
   const retryOpen = () => void open.refetch();
-  return { session, closed, openFailed, retryOpen, opening: token !== null && open.isPending };
+  // Read here on every render, because a query only tells its component about what that has read before.
+  const read: SessionRead = { isError: session.isError, isFetching: session.isFetching };
+  const opening = !ready && open.isPending;
+  return { session, read, current, closed, openFailed, retryOpen, opening };
 }
 
 function Header({ session }: { readonly session: ReviewSession | undefined }) {
@@ -104,30 +125,36 @@ function Message({ title, body }: { readonly title?: string; readonly body: stri
   );
 }
 
-function Retryable({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
+function Outdated() {
+  const queryClient = useQueryClient();
   return (
-    <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-destructive text-sm">{text}</p>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        {m.review_retry()}
-      </Button>
-    </div>
+    <Retryable text={m.review_refresh_failed()} onRetry={() => void refreshReview(queryClient)} />
   );
 }
 
-function Posts({ session }: { readonly session: ReviewSession }) {
+function Posts({ session, read }: { readonly session: ReviewSession; readonly read: SessionRead }) {
   const client = useApiClient();
   const posts = useQuery(postsQuery(client));
-  if (posts.isPending) return <Message body={appText.loading()} />;
-  if (posts.isError) {
+  if (posts.data === undefined) {
+    if (!posts.isError) return <Message body={appText.loading()} />;
     return <Retryable text={m.review_load_failed()} onRetry={() => void posts.refetch()} />;
   }
-  if (posts.data.length === 0) return <Message body={m.review_empty()} />;
+  // What a refused read means is known once the session has answered.
+  const outdated = read.isError || (posts.isError && !read.isFetching) ? <Outdated /> : null;
+  if (posts.data.length === 0) {
+    return (
+      <>
+        {outdated}
+        <Message body={m.review_empty()} />
+      </>
+    );
+  }
   const verified = canDecideNow(session, Date.now());
   const deciding =
     session.canDecide && posts.data.some((post) => post.approval?.policyAllows === true);
   return (
     <>
+      {outdated}
       {deciding ? <VerifyPanel session={session} /> : null}
       <p className="text-muted-foreground text-sm">
         {m.review_post_count({ count: posts.data.length })}
@@ -150,21 +177,23 @@ function Posts({ session }: { readonly session: ReviewSession }) {
 }
 
 function Body({ state }: { readonly state: ReturnType<typeof useOpenedSession> }) {
-  const { session, closed, openFailed, retryOpen, opening } = state;
+  const { session, read, current, closed, openFailed, retryOpen, opening } = state;
   if (closed) return <Message title={m.review_closed_title()} body={m.review_closed_body()} />;
   if (openFailed) return <Retryable text={m.review_open_failed()} onRetry={retryOpen} />;
   if (opening) return <Message body={m.review_opening()} />;
-  if (session.isError) return <Message body={m.review_load_failed()} />;
-  if (session.data === undefined) return <Message body={appText.loading()} />;
-  return <Posts session={session.data} />;
+  if (current) return <Posts session={current} read={read} />;
+  if (session.isError) {
+    return <Retryable text={m.review_load_failed()} onRetry={() => void session.refetch()} />;
+  }
+  return <Message body={appText.loading()} />;
 }
 
 export function ReviewPage() {
   const state = useOpenedSession();
-  useLinkLanguage(state.session.data);
+  useLinkLanguage(state.current);
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-6 p-6">
-      <Header session={state.session.data} />
+      <Header session={state.current} />
       <Body state={state} />
     </main>
   );

@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
+
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { clearDrafts } from './drafts.ts';
-import { failure, start, verify } from './testing.tsx';
+import { failure, refetch, start, startFailing, verify } from './testing.tsx';
 
 afterEach(() => {
   cleanup();
@@ -14,6 +15,8 @@ warmUp(async () => {
   start('/review#good-token');
   await screen.findByText('Spring sale', {}, COLD);
 });
+
+const OUTDATED = "This page couldn't be refreshed, so it may be out of date.";
 
 describe('the review page', () => {
   it('trades the token for a cookie, drops it from the URL and shows the post', async () => {
@@ -141,6 +144,39 @@ describe('the review page', () => {
     expect(screen.queryByText('You asked for changes to this post.')).toBeNull();
   });
 
+  describe('while a decision is on its way', () => {
+    async function approving(before: (state: ReturnType<typeof start>['state']) => void) {
+      const started = start('/review#good-token');
+      before(started.state);
+      await verify();
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const path = '/v1/review/approval-requests/apr_1/decisions';
+      started.state.held = { path, until: promise };
+      fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0] as HTMLElement);
+      await waitFor(() => expect(started.state.held).toBeNull());
+      return { ...started, answer: resolve };
+    }
+
+    it('another post can be decided on', async () => {
+      await approving((state) => {
+        state.another = true;
+      });
+      const disabled = screen
+        .getAllByRole<HTMLButtonElement>('button', { name: 'Approve' })
+        .map((button) => button.disabled);
+      expect(disabled).toEqual([true, false]);
+    });
+
+    it('a new request on the post is not called approved by its answer', async () => {
+      const { state, queryClient, answer } = await approving(() => undefined);
+      Object.assign(state, { requestId: 'apr_2', decision: null });
+      await refetch(queryClient, 'posts');
+      answer();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+      expect(screen.queryByText('You approved this post.')).toBeNull();
+    });
+  });
+
   it('sends a comment and lists it under the post', async () => {
     start('/review#good-token');
     const field = await screen.findByLabelText('Add a comment');
@@ -223,7 +259,7 @@ describe('the review page', () => {
     state.openFailures = 1;
     await screen.findByText(/couldn't be opened right now/);
     fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'sk' } });
-    await screen.findByText('Spring sale');
+    await screen.findByText('Spring sale', {}, COLD);
   });
 
   it('keeps the code and a comment draft across a language switch', async () => {
@@ -262,6 +298,144 @@ describe('the review page', () => {
     state.cookie = false;
     fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
     await screen.findByText("This review link doesn't work");
+  });
+
+  it.each([
+    ['posts', ['review', 'posts']],
+    ['comments', ['review', 'comments']],
+  ])(
+    'shows the dead-link message when reading the %s again finds the link ended',
+    async (_, queryKey) => {
+      const { state, queryClient } = start('/review#good-token');
+      await screen.findByText('Spring sale');
+      state.cookie = false;
+      await act(() => queryClient.refetchQueries({ queryKey }));
+      await screen.findByText("This review link doesn't work");
+    },
+  );
+
+  it('shows the dead-link message when Try again finds the link ended', async () => {
+    const { state } = startFailing('/v1/review/posts');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    Object.assign(state, { cookie: false, failing: null });
+    fireEvent.click(again);
+    await screen.findByText("This review link doesn't work");
+  });
+
+  it.each(['posts', 'session'])('loads the page on Try again after the %s failed', async (part) => {
+    const { state } = startFailing(`/v1/review/${part}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    state.failing = null;
+    fireEvent.click(again);
+    await screen.findByText('Spring sale');
+  });
+
+  it.each(['session', 'posts'])(
+    'keeps the posts when the %s could not be read again, and says so until it could',
+    async (part) => {
+      const { state, queryClient } = startFailing('');
+      await screen.findByText('Spring sale');
+      state.failing = `/v1/review/${part}`;
+      await refetch(queryClient, part);
+      await screen.findByText(OUTDATED);
+      expect(screen.getByText('Spring sale')).toBeDefined();
+      state.failing = null;
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(screen.queryByText(OUTDATED)).toBeNull());
+      expect(screen.getByText('Spring sale')).toBeDefined();
+    },
+  );
+
+  it('says so when the code went through but the page could not be read again', async () => {
+    const { state } = startFailing('');
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    const code = await screen.findByLabelText('Code from the email');
+    fireEvent.change(code, { target: { value: '123456' } });
+    state.failing = '/v1/review/session';
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByText(OUTDATED);
+    state.failing = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Approve' }).disabled).toBe(
+        false,
+      );
+    });
+  });
+
+  it('says so when a read was refused and the page can not tell why', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    Object.assign(state, { cookie: false, failing: '/v1/review/session' });
+    await refetch(queryClient, 'posts');
+    await screen.findByText(OUTDATED);
+  });
+
+  it('waits for the session before it says anything about a refused read', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    const { promise, resolve } = Promise.withResolvers<void>();
+    Object.assign(state, { cookie: false, held: { path: '/v1/review/session', until: promise } });
+    await refetch(queryClient, 'posts');
+    await waitFor(() => expect(state.held).toBeNull());
+    expect(screen.queryByText(OUTDATED)).toBeNull();
+    resolve();
+    await screen.findByText("This review link doesn't work");
+  });
+
+  it('asks for the session again only when a read was refused', async () => {
+    const { state, queryClient, calls } = startFailing('');
+    await screen.findByText('Spring sale');
+    state.failing = '/v1/review/posts';
+    await refetch(queryClient, 'posts');
+    expect(calls.filter((call) => call === 'GET /v1/review/session')).toHaveLength(1);
+  });
+
+  it('asks for the session once when several reads find the link ended together', async () => {
+    const { state, queryClient, calls } = start('/review#good-token');
+    await screen.findByText('Spring sale');
+    await screen.findByText('No comments yet.');
+    state.cookie = false;
+    await act(() =>
+      Promise.all(['posts', 'comments'].map((part) => refetch(queryClient, part))).then(() => {}),
+    );
+    await screen.findByText("This review link doesn't work");
+    expect(calls.filter((call) => call === 'GET /v1/review/session')).toHaveLength(2);
+  });
+
+  it('keeps saying that the link has ended when the next read fails for another reason', async () => {
+    const { state, queryClient } = startFailing('');
+    await screen.findByText('Spring sale');
+    state.cookie = false;
+    await refetch(queryClient, 'session');
+    await screen.findByText("This review link doesn't work");
+    expect(screen.queryByText(/these posts are shared with you until/)).toBeNull();
+    state.cookie = true;
+    state.failing = '/v1/review/session';
+    await refetch(queryClient, 'session');
+    await expect(screen.findByText('Spring sale', {}, { timeout: 200 })).rejects.toThrow();
+    expect(screen.getByText("This review link doesn't work")).toBeDefined();
+  });
+
+  it('offers to read the comments again beside those on screen', async () => {
+    const { state, queryClient } = startFailing('');
+    fireEvent.change(await screen.findByLabelText('Add a comment'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
+    await screen.findByText('Hi', { selector: 'p' });
+    state.failing = '/v1/review/posts/pst_1/comments';
+    await refetch(queryClient, 'comments');
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByText('Hi', { selector: 'p' })).toBeDefined();
+  });
+
+  it('reads the comments and the posts on Try again after the comments failed', async () => {
+    const { state } = startFailing('/v1/review/posts/pst_1/comments');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    const reads = state.reads;
+    state.failing = null;
+    fireEvent.click(again);
+    await screen.findByText('No comments yet.');
+    await waitFor(() => expect(state.reads).toBe(reads + 1));
   });
 
   it.each([
