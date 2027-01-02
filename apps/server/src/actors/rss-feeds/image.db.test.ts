@@ -19,6 +19,7 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { enqueueFeedCheck } from '../../infrastructure/jobs/jobs.ts';
+import { advisoryLock, whileHeld } from '../../testing/lock-wait.ts';
 import { checkFeed } from './check.ts';
 import {
   clearFeeds,
@@ -30,6 +31,7 @@ import {
   feedId,
   feedServer,
   itemRows,
+  queueSlots,
   rssOf,
 } from './testing.ts';
 
@@ -270,6 +272,19 @@ describe('channels per item', () => {
       ]),
     );
     expect(byChannel).toHaveLength(2);
+  });
+
+  it('takes the queues of all its channels before it posts, also of one that cannot take the first item', async () => {
+    for (const channel of [textChannel, imageChannel]) await queueSlots(channel, [[1, '12:00']]);
+    feeds.reply({ body: rssOf([]) });
+    const feed = await createdFeed({ channelIds: [textChannel, imageChannel], mode: 'queue' });
+    await whileHeld(
+      owner,
+      advisoryLock(`queue:${decodePublicId('socialAccount', imageChannel)}`),
+      () => check(feed, rssOf(entries('queues', 1))),
+      async () => expect(await itemRows(feed.id)).toEqual([]),
+    );
+    expect(await itemRows(feed.id)).toMatchObject([{ outcome: 'scheduled' }]);
   });
 
   it('skips an item no channel can take', async () => {

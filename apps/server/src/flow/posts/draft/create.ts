@@ -12,7 +12,7 @@ import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.t
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import type { DraftRouteDeps, TakenStills } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
-import { holdMedia, momentsIn, takesMoments } from './cover.ts';
+import { momentsIn, takesMoments } from './cover.ts';
 import { DestinationsInput, insertDestinations, resolveDestinations } from './destinations.ts';
 import { ItemsInput, resolveItems } from './items.ts';
 import {
@@ -20,6 +20,7 @@ import {
   insertVariants,
   place,
   resolveVariants,
+  resolvingContent,
   VariantsInput,
 } from './variants.ts';
 
@@ -75,16 +76,15 @@ export async function insertDraft(
 ): Promise<string> {
   const { workspaceId, body } = spec;
   const details: IssueDetail[] = [];
-  const had = spec.copiedMedia ?? new Set<string>();
-  const resolving = { trx, workspaceId, details, had, stills: spec.stills };
+  const resolving = { trx, workspaceId, details, stills: spec.stills };
   const listed = body.destinations ?? [];
   const { destinations, units } = await resolveDestinations(resolving, providers, listed, {
     ignore: spec.ignoreGroupPicks,
   });
   spec.authorize(units);
-  await holdMedia(resolving, body);
-  const items = await resolveItems(resolving, body.items, 'body.items');
-  const variants = await resolveVariants(resolving, body.variants ?? [], listed);
+  const content = await resolvingContent(resolving, body, spec.copiedMedia ?? new Set());
+  const items = await resolveItems(content, body.items, 'body.items');
+  const variants = await resolveVariants(content, body.variants ?? [], listed);
   if (items === null || details.length > 0) throw unprocessable(details);
   const { id: postId } = await trx
     .insertInto('posts')

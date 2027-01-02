@@ -11,11 +11,8 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
-import {
-  holdOriginals,
-  type OriginalState,
-} from '../../../records/original-availability/original.ts';
-import type { Resolving } from '../deps.ts';
+import type { OriginalState } from '../../../records/original-availability/original.ts';
+import type { Resolving, ResolvingItems } from '../deps.ts';
 import { CoverInput, resolveCover } from './cover.ts';
 
 const DOC_MAX_BYTES = 65536;
@@ -55,6 +52,15 @@ interface ResolvedMedia {
   readonly assetId: string;
   readonly altText: string | null;
   readonly coverId: string | null;
+}
+
+export function mediaIn(items: ItemsBody): string[] {
+  return items
+    .flatMap((item) => item.media ?? [])
+    .flatMap(({ mediaId, cover }) =>
+      cover != null && 'mediaId' in cover ? [mediaId, cover.mediaId] : [mediaId],
+    )
+    .flatMap((mediaId) => decodePublicId('media', mediaId) ?? []);
 }
 
 export interface ResolvedItem {
@@ -101,21 +107,17 @@ function mediaIssue(original: OriginalState | null | undefined, has: boolean): s
 }
 
 async function resolveMedia(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   item: ItemBody,
   path: string,
 ): Promise<ResolvedItem['media']> {
-  const { trx, workspaceId, details, had } = resolving;
-  const refs = item.media ?? [];
-  const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
-  const known = ids.filter((id) => id !== null);
-  const originals = await holdOriginals(trx, workspaceId, known);
+  const { details, had, originals } = resolving;
   const media: ResolvedMedia[] = [];
-  for (const [index, ref] of refs.entries()) {
-    const id = ids[index] ?? null;
+  for (const [index, ref] of (item.media ?? []).entries()) {
+    const id = decodePublicId('media', ref.mediaId);
     const at = `${path}.media.${index}`;
     const original = id === null ? undefined : originals.get(id);
-    const code = mediaIssue(original, id !== null && had?.has(id) === true);
+    const code = mediaIssue(original, id !== null && had.has(id));
     if (code !== null) details.push({ path: `${at}.mediaId`, code });
     else if (id !== null) {
       const coverId = await resolveCover(resolving, ref.cover, id, `${at}.cover`);
@@ -155,7 +157,7 @@ function checkDelays({ details }: Resolving, items: ItemsBody, path: string): vo
 }
 
 export async function resolveItems(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   items: ItemsBody,
   path: string,
 ): Promise<ResolvedItem[] | null> {

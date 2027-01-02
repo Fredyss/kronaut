@@ -114,7 +114,7 @@ function ownRecent(accountId: string, since: Date) {
 }
 
 // Locks the post too, so a key's edit can't land between the copy's reads of its text and of its agent mark.
-export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) {
+export function nextOfPool(trx: TenantDb, scope: ChannelScope, tried: readonly string[]) {
   const { accountId } = scope;
   const since = toDate(scope.now.subtract({ hours: REUSE_DAYS * 24 }));
   return trx
@@ -127,6 +127,7 @@ export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) 
     .where('e.workspace_id', '=', scope.workspaceId)
     .where('e.state', '=', 'active')
     .where('p.deleted_at', 'is', null)
+    .where(sql<boolean>`e.post_id <> all(${tried})`)
     .where(sql<boolean>`not ${ownerWaits('e')}`)
     .where(onChannel(accountId))
     .where(sql<boolean>`not ${usedSince(accountId, since)}`)
@@ -135,13 +136,13 @@ export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) 
     .orderBy(sql`last_used nulls first`)
     .orderBy('p.created_at')
     .orderBy('p.id')
-    .limit(limit)
+    .limit(1)
     .forUpdate(['e', 'p'])
     .skipLocked()
-    .execute();
+    .executeTakeFirst();
 }
 
-export type PoolRow = Awaited<ReturnType<typeof eligiblePool>>[number];
+export type PoolRow = NonNullable<Awaited<ReturnType<typeof nextOfPool>>>;
 
 export function untilOf(now: Temporal.Instant): Temporal.Instant {
   return now.add(Temporal.Duration.from({ hours: 24 }));

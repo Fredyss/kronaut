@@ -12,6 +12,7 @@ import { originalOf } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
 import { MediaError, type MediaErrorCode } from './errors.ts';
 import { lockStorageKeys } from './key-lock.ts';
+import { holdPicturesOf } from './labelled.ts';
 import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
 import type { IsStored } from './same-file.ts';
 import { type ImageFormat, type SniffedImage, sniffImage } from './sniff/sniff.ts';
@@ -172,11 +173,12 @@ async function reuseImage(
     .select([...MEDIA_ASSET_COLUMNS, 'ai_locked', 'deleted_at'])
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '=', key)
-    // Not FOR UPDATE: a draft that uses the image holds its row, and may be waiting for this key.
+    // Not FOR UPDATE, which would wait for every draft that uses the image.
     .forNoKeyUpdate()
     .executeTakeFirstOrThrow();
   const there = existing.deleted_at === null && originalOf(existing) === 'stored';
   if (there && !aiGenerated) return toMediaAssetDto(existing);
+  if (aiGenerated) await holdPicturesOf(trx, workspaceId, existing.id);
   const restored = await trx
     .updateTable('media_assets')
     .set({
