@@ -2,7 +2,6 @@ import { Button } from '@kronaut/ui';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import { m as composeText } from '../../i18n/compose.ts';
 import type { KeptPost } from './submit/submit-error.ts';
 
 function rememberFocus(): () => void {
@@ -26,9 +25,9 @@ function wordsOf(kept: KeptPost | null) {
         confirm: m.post_discard_confirm(),
       }
     : {
-        title: composeText.compose_leave_title(),
-        body: composeText.compose_leave_body(),
-        confirm: composeText.compose_leave_confirm(),
+        title: m.post_leave_title(),
+        body: m.post_leave_body(),
+        confirm: m.post_leave_confirm(),
       };
 }
 
@@ -69,7 +68,7 @@ function Question({ guard: { kept, keep: onKeep, leave, open } }: { readonly gua
           </Button>
           {postId === null ? null : (
             <Button type="button" variant="outline" onClick={() => open(postId)}>
-              {composeText.compose_open_post()}
+              {m.post_leave_open()}
             </Button>
           )}
           <Button type="button" variant="destructive" onClick={leave}>

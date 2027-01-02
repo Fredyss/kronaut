@@ -98,9 +98,6 @@
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
-/** @typedef {{}} Compose_Leave_BodyInputs */
-/** @typedef {{}} Compose_Leave_ConfirmInputs */
-/** @typedef {{}} Compose_Leave_TitleInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
@@ -599,18 +596,6 @@ export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Gro
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Keep as draft`)
-};
-
-export const compose_leave_body = /** @type {(inputs: Compose_Leave_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut may already have saved this post, and scheduled or published it if you asked for that. Leaving doesn't undo that. What you've changed since then isn't saved.`)
-};
-
-export const compose_leave_confirm = /** @type {(inputs: Compose_Leave_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Leave`)
-};
-
-export const compose_leave_title = /** @type {(inputs: Compose_Leave_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Leave this post?`)
 };
 
 export const compose_main_only = /** @type {(inputs: Compose_Main_OnlyInputs) => LocalizedString} */ (i) => {

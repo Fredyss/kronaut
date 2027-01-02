@@ -98,9 +98,6 @@
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
-/** @typedef {{}} Compose_Leave_BodyInputs */
-/** @typedef {{}} Compose_Leave_ConfirmInputs */
-/** @typedef {{}} Compose_Leave_TitleInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
@@ -607,18 +604,6 @@ export const compose_issue_group_changed = /** @type {(inputs: Compose_Issue_Gro
 
 export const compose_keep_draft = /** @type {(inputs: Compose_Keep_DraftInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ponechať ako koncept`)
-};
-
-export const compose_leave_body = /** @type {(inputs: Compose_Leave_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut už možno tento príspevok uložil, a ak ste to chceli, aj naplánoval alebo uverejnil. Zavretím sa to nezruší. To, čo ste odvtedy zmenili, sa neuloží.`)
-};
-
-export const compose_leave_confirm = /** @type {(inputs: Compose_Leave_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zavrieť`)
-};
-
-export const compose_leave_title = /** @type {(inputs: Compose_Leave_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zavrieť tento príspevok?`)
 };
 
 export const compose_main_only = /** @type {(inputs: Compose_Main_OnlyInputs) => LocalizedString} */ (i) => {

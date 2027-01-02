@@ -566,6 +566,10 @@
   "post_discard_body": "To, co jste zatím napsali, se neuloží.",
   "post_discard_confirm": "Zahodit",
   "post_discard_keep": "Pokračovat v úpravách",
+  "post_leave_title": "Zavřít tento příspěvek?",
+  "post_leave_body": "Kronaut už možná tento příspěvek uložil, a pokud jste to chtěli, i naplánoval nebo zveřejnil. Zavřením se to nezruší. To, co jste od té doby změnili, se neuloží.",
+  "post_leave_confirm": "Zavřít",
+  "post_leave_open": "Otevřít příspěvek",
   "post_delete_forbidden": "Vaše role nemůže zrušit čekající kanály tohoto příspěvku, takže ho nemůžete smazat. Požádejte editora nebo administrátora.",
   "post_delete_unconfirmed": [
     {

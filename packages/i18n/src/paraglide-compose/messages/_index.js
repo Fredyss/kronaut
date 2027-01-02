@@ -100,9 +100,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Insert_Saved_TextInputs */
 /** @typedef {{}} Compose_Issue_Group_ChangedInputs */
 /** @typedef {{}} Compose_Keep_DraftInputs */
-/** @typedef {{}} Compose_Leave_BodyInputs */
-/** @typedef {{}} Compose_Leave_ConfirmInputs */
-/** @typedef {{}} Compose_Leave_TitleInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
@@ -1687,51 +1684,6 @@ export const compose_keep_draft = /** @type {((inputs?: Compose_Keep_DraftInputs
 	if (locale === "sk") return __sk.compose_keep_draft(inputs)
 	if (locale === "cs") return __cs.compose_keep_draft(inputs)
 	return __en.compose_keep_draft(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Kronaut may already have saved this post, and scheduled or published it if you asked for that. Leaving doesn't undo that. What you've changed since then isn'..." |
-*
-* @param {Compose_Leave_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_leave_body = /** @type {((inputs?: Compose_Leave_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Leave_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_leave_body(inputs)
-	if (locale === "cs") return __cs.compose_leave_body(inputs)
-	return __en.compose_leave_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Leave" |
-*
-* @param {Compose_Leave_ConfirmInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_leave_confirm = /** @type {((inputs?: Compose_Leave_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Leave_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_leave_confirm(inputs)
-	if (locale === "cs") return __cs.compose_leave_confirm(inputs)
-	return __en.compose_leave_confirm(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Leave this post?" |
-*
-* @param {Compose_Leave_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_leave_title = /** @type {((inputs?: Compose_Leave_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Leave_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_leave_title(inputs)
-	if (locale === "cs") return __cs.compose_leave_title(inputs)
-	return __en.compose_leave_title(inputs)
 });
 /**
 * | output |
