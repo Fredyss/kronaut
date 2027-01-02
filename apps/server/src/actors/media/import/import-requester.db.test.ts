@@ -157,14 +157,39 @@ const assets = () =>
     trx.selectFrom('media_assets').select('id').execute(),
   );
 
-it.each([
-  ['an image', () => pngFixture({ width: 31, height: 37 })],
-  ['a video', async () => mp4()],
-])('saves nothing of %s when the key ends during the download', async (_, body) => {
-  const key = await newKey();
-  const started = await startImport(fx, fx.a, { auth: key.auth });
+const BODIES = {
+  'an image': () => pngFixture({ width: 31, height: 37 }),
+  'a video': async () => mp4(),
+};
+
+const ENDS: Record<string, () => Promise<{ auth: Auth; happens: () => Promise<unknown> }>> = {
+  'the key was revoked': async () => {
+    const { id, auth } = await newKey();
+    return { auth, happens: () => endGrant(id, 'revoked_at') };
+  },
+  'the member may only read now': async () => {
+    const { id, auth } = await newMember();
+    return { auth, happens: () => setRole(id) };
+  },
+  'the member was removed': async () => {
+    const { id, auth } = await newMember();
+    return { auth, happens: () => remove(id) };
+  },
+  'the workspace was closed': async () => {
+    const { auth } = await newMember();
+    return { auth, happens: () => closeWorkspace(true) };
+  },
+};
+
+const DURING = Object.entries(BODIES).flatMap(([what, body]) =>
+  Object.entries(ENDS).map(([why, requester]) => ({ what, why, body, requester })),
+);
+
+it.each(DURING)('saves nothing of $what when $why during the download', async (given) => {
+  const { auth, happens } = await given.requester();
+  const started = await startImport(fx, fx.a, { auth });
   const before = await assets();
-  const http = whileFetching(await body(), () => endGrant(key.id, 'revoked_at'));
+  const http = whileFetching(await given.body(), happens);
   expect(await run(http, started)).toBe('failed');
   expect(http.urls).toEqual([LINK]);
   expect(await importRow(fx.db, started.job)).toMatchObject({
