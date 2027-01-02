@@ -78,7 +78,7 @@ function Header({ session }: { readonly session: ReviewSession | undefined }) {
         <p className="font-semibold text-muted-foreground text-sm">{appText.app_name()}</p>
         <h1 className="font-semibold text-2xl tracking-tight">{m.review_title()}</h1>
         {date === null ? null : (
-          <p className="text-muted-foreground text-sm">
+          <p className="wrap-anywhere text-muted-foreground text-sm">
             {session?.inviteeName
               ? m.review_greeting({ name: session.inviteeName, date })
               : m.review_intro({ date })}

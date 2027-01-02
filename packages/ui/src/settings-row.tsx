@@ -17,8 +17,8 @@ export function SettingsRow({ label, description, children }: SettingsRowProps) 
   const ids = description === undefined ? { id } : { id, 'aria-describedby': descriptionId };
   const labelClass = 'font-medium text-sm';
   return (
-    <div className="group/row flex items-center justify-between gap-4 px-6 py-4">
-      <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="group/row flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4">
+      <div className="wrap-break-word flex min-w-0 flex-[1_1_min-content] flex-col gap-0.5">
         {typeof children === 'function' ? (
           <label
             htmlFor={id}
@@ -35,7 +35,7 @@ export function SettingsRow({ label, description, children }: SettingsRowProps) 
           </p>
         )}
       </div>
-      <div className="flex min-w-0 shrink-0 justify-end text-sm">
+      <div className="flex min-w-0 max-w-full shrink-0 justify-end text-sm">
         {typeof children === 'function' ? children(ids) : children}
       </div>
     </div>

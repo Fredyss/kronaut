@@ -39,7 +39,7 @@ export function NotificationsBell({ workspaceId }: { readonly workspaceId: strin
   }).data;
   const { open, toggle, close, root, button, panelId } = useDisclosure();
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="sm:relative">
       <Button
         ref={button}
         variant="ghost"
@@ -61,7 +61,7 @@ export function NotificationsBell({ workspaceId }: { readonly workspaceId: strin
       {open ? (
         <div
           id={panelId}
-          className="absolute right-0 z-40 mt-2 flex max-h-[70svh] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-md"
+          className="absolute top-full right-4 z-40 mt-2 flex max-h-[70svh] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-md sm:top-auto sm:right-0"
         >
           <Suspense fallback={<p className="text-muted-foreground text-sm">{m.loading()}</p>}>
             <Panel workspaceId={workspaceId} onDone={close} />

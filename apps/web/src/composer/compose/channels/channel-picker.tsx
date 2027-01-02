@@ -81,10 +81,10 @@ function BrandGroup({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3">
-        <h3 className="font-medium text-sm">{name}</h3>
+        <h3 className="min-w-0 font-medium text-sm">{name}</h3>
         <button
           type="button"
-          className="rounded-sm text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:no-underline disabled:opacity-50"
+          className="shrink-0 rounded-sm text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:no-underline disabled:opacity-50"
           disabled={picker.disabled || selectable.length === 0}
           aria-label={
             all

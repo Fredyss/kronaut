@@ -18,12 +18,12 @@ export function SignatureToggle({ state, channel, pending }: SignatureToggleProp
       <input
         id={id}
         type="checkbox"
-        className="size-4"
+        className="size-4 shrink-0"
         checked={!state.skipped.has(channel.id)}
         disabled={pending}
         onChange={(event) => state.setSkipped(channel.id, !event.currentTarget.checked)}
       />
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="wrap-anywhere text-sm">
         {composeText.compose_add_signature({ name: signature.name })}
       </label>
     </div>

@@ -89,14 +89,14 @@ describe('the notice about a deletion', () => {
     );
 
   it.each([
-    ['en', en, 'January 9, 2027 at 12:30 AM'],
-    ['sk', sk, '9. januára 2027 o 0:30'],
-    ['cs', cs, '9. ledna 2027 v 0:30'],
+    ['en', en, 'January 9, 2055 at 12:30 AM'],
+    ['sk', sk, '9. januára 2055 o 0:30'],
+    ['cs', cs, '9. ledna 2055 v 0:30'],
   ] as const)('says until when it can be undone (%s)', async (locale, text, date) => {
     await query(sql`update users set ui_locale = ${locale} where id = ${userId}`);
     await owner.withActor({ kind: 'cli' }, async (trx) => {
       await sql`set local session_replication_role = replica`.execute(trx);
-      await sql`update workspaces set deletion_requested_at = '2027-01-01T23:30:00Z'
+      await sql`update workspaces set deletion_requested_at = '2055-01-01T23:30:00Z'
                  where id = ${workspaceId}`.execute(trx);
     });
     await notice();

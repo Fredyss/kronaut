@@ -28,7 +28,7 @@ import { openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { advanceSeries } from './advance.ts';
 
 const logger = pino({ level: 'silent' });
-const START = Temporal.Instant.from('2027-01-04T06:00:00Z');
+const START = Temporal.Instant.from('2055-01-04T06:00:00Z');
 let test: TestDatabase;
 let now = START;
 
@@ -71,11 +71,11 @@ async function handToKey(grantId: string): Promise<void> {
 
 async function secondOccurrence(grantId?: string): Promise<string> {
   const response = await scheduleCall(await create(ownerAuth, draft()), {
-    ...{ mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ },
+    ...{ mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ },
     repeat: { freq: 'daily' },
   });
   expect(response.status).toBe(200);
-  now = Temporal.Instant.from('2027-01-05T08:30:00Z');
+  now = Temporal.Instant.from('2055-01-05T08:30:00Z');
   if (grantId !== undefined) await handToKey(grantId);
   await advanceSeries({ db, logger, providers, now: () => now });
   await advanceSeries({ db, logger, providers, now: () => now });
@@ -141,11 +141,11 @@ describe('the audit log of a series step', () => {
 
   it('names the system when a request ends because its time passed', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    const schedule = { scheduleLocal: '2027-01-11T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-11T11:00', scheduleTz: TZ };
     const created = await create(ownerAuth, draft());
     const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
     const requestId = decodePublicId('approvalRequest', (await openRequestOf(post)).id);
-    now = Temporal.Instant.from('2027-01-11T10:00:00Z');
+    now = Temporal.Instant.from('2055-01-11T10:00:00Z');
     await advanceSeries({ db, logger, providers, now: () => now });
     const rows = await owner.withActor(SYSTEM, (trx) =>
       trx
@@ -172,7 +172,7 @@ describe('the audit log of a series step', () => {
 
 async function repeating(repeat: object): Promise<PostDto> {
   const response = await scheduleCall(await create(ownerAuth, draft()), {
-    ...{ mode: 'instant', scheduleLocal: '2027-01-05T09:00', scheduleTz: TZ },
+    ...{ mode: 'instant', scheduleLocal: '2055-01-05T09:00', scheduleTz: TZ },
     repeat,
   });
   expect(response.status).toBe(200);
@@ -230,7 +230,7 @@ describe('the audit log of a series that starts', () => {
 
   it('names who asked for an approval with a repeat', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
-    const schedule = { scheduleLocal: '2027-01-11T11:00', scheduleTz: TZ };
+    const schedule = { scheduleLocal: '2055-01-11T11:00', scheduleTz: TZ };
     const created = await create(ownerAuth, draft());
     const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
     expect(await seriesTrail(post)).toEqual([startedBy(ownerId, post, 'FREQ=DAILY')]);
@@ -242,7 +242,7 @@ describe('the audit log of a series that starts', () => {
     const unscheduled = await call('POST', `posts/${post.id}/unschedule`, ownerAuth, body);
     expect(unscheduled.status).toBe(200);
     const again = await scheduleCall((await unscheduled.json()) as PostDto, {
-      ...{ mode: 'instant', scheduleLocal: '2027-01-06T09:00', scheduleTz: TZ },
+      ...{ mode: 'instant', scheduleLocal: '2055-01-06T09:00', scheduleTz: TZ },
       repeat: { freq: 'weekly', byDay: ['we'] },
     });
     expect(again.status).toBe(409);
@@ -261,13 +261,13 @@ describe('the audit log of a series that starts', () => {
 describe('the audit log of a series that ends by itself', () => {
   it.each([
     ['count_reached', { freq: 'daily', count: 1 }],
-    ['until_passed', { freq: 'daily', until: '2027-01-05' }],
+    ['until_passed', { freq: 'daily', until: '2055-01-05' }],
   ])('names the system and %s, once', async (reason, repeat) => {
     const post = await repeating(repeat);
-    await advanceAt('2027-01-05T07:00:00Z');
+    await advanceAt('2055-01-05T07:00:00Z');
     expect((await seriesTrail(post)).map((row) => row.action)).toEqual(['series.started']);
-    await advanceAt('2027-01-05T08:30:00Z');
-    await advanceAt('2027-01-05T08:35:00Z');
+    await advanceAt('2055-01-05T08:30:00Z');
+    await advanceAt('2055-01-05T08:35:00Z');
     expect((await seriesTrail(post)).slice(1)).toEqual([endedFor(reason)]);
   });
 
@@ -281,7 +281,7 @@ describe('the audit log of a series that ends by itself', () => {
         .executeTakeFirst(),
     );
     expect(numUpdatedRows).toBe(1n);
-    await advanceAt('2027-01-04T06:05:00Z');
+    await advanceAt('2055-01-04T06:05:00Z');
     expect((await seriesTrail(post)).slice(1)).toEqual([endedFor('occurrences_deleted')]);
   });
 });

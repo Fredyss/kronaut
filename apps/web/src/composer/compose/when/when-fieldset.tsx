@@ -119,7 +119,7 @@ function QueueLines({ id, queue, all }: QueueLinesProps) {
   return (
     <ul
       id={id}
-      className="flex w-full flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs leading-normal"
+      className="wrap-anywhere flex w-full flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs leading-normal"
     >
       {shown.map((entry) => (
         <QueueLine key={entry.channel.id} entry={entry} />

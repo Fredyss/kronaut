@@ -49,7 +49,7 @@ export function KeyStandingApprovals({
   });
   if (rows.length === 0) return null;
   return (
-    <div className="flex basis-full flex-col gap-2">
+    <div className="flex min-w-0 basis-full flex-col gap-2">
       {rows.map(({ approval, title }) => (
         <StandingApprovalRow
           key={approval.id}

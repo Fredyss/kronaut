@@ -95,7 +95,7 @@ export function EvergreenSection({ workspaceId, post, channels, format, editable
       {data === undefined || data.recent.length === 0 ? null : (
         <>
           <h2 className="font-medium">{postText.evergreen_copies()}</h2>
-          <ul className="flex flex-col gap-1">
+          <ul className="wrap-anywhere flex flex-col gap-1">
             {data.recent.map((copy) => {
               const text = postText.evergreen_copy({
                 channel: channels.get(copy.channelId)?.displayName ?? copy.channelId,
