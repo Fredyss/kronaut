@@ -1,7 +1,12 @@
-import type { ScopeUnit } from '@kronaut/core';
+import { decodePublicId, type ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { type CurrentPost, lockCurrent, lockDestinations } from '../../access/post-access/locks.ts';
+import {
+  type CurrentPost,
+  type LockedDestination,
+  lockCurrent,
+  lockDestinations,
+} from '../../access/post-access/locks.ts';
 import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { hidesGroups } from '../../base/http/grant-scopes.ts';
@@ -31,13 +36,29 @@ interface RowTurn {
   readonly env: ImportEnv;
   readonly locked: CurrentPost;
   readonly units: readonly ScopeUnit[];
+  readonly stored: readonly LockedDestination[];
+}
+
+// A refusal counts the destinations as the saved post lists them, and the caller knows only the order of the row.
+function inRowOrder(err: unknown, { destinations }: ImportRowBody, { stored }: RowTurn): unknown {
+  if (!(err instanceof HttpError) || err.details === undefined) return err;
+  const sent = (index: number) =>
+    destinations.findIndex(
+      ({ accountId, publishType }) =>
+        publishType === stored[index]?.publish_type &&
+        decodePublicId('socialAccount', accountId) === stored[index]?.social_account_id,
+    );
+  const details = err.details.map((detail) => ({
+    ...detail,
+    path: detail.path.replace(/(?<=^destinations\.)\d+/, (index) => `${sent(Number(index))}`),
+  }));
+  return new HttpError(err.code, err.message, { details });
 }
 
 async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
-  const { env, locked, units } = turn;
+  const { env, locked, units, stored } = turn;
   const { ctx, providers, workspaceId } = env;
   const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
-  const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = { ...schedule, expectedVersion: locked.version };
   await scheduleLocked(
     trx,
@@ -45,7 +66,7 @@ async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) 
       ...{ providers, now: ctx.now, workspaceId, locked, permission, body },
       ...{ via: ctx.via, requestId: ctx.requestId },
     },
-    rows,
+    stored,
   );
 }
 
@@ -65,6 +86,26 @@ async function requestRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
   });
 }
 
+async function scheduleOrRequest(
+  trx: TenantDb,
+  turn: RowTurn,
+  schedule: RowSchedule,
+  index: number,
+): Promise<RowOutcome> {
+  const point = sql.raw(`import_schedule_${index}`);
+  await sql`savepoint ${point}`.execute(trx);
+  try {
+    await scheduleRow(trx, turn, schedule);
+    await sql`release savepoint ${point}`.execute(trx);
+    return 'scheduled';
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.code !== 'approval_required') throw err;
+    await sql`rollback to savepoint ${point}`.execute(trx);
+    await requestRow(trx, turn, schedule);
+    return 'requested';
+  }
+}
+
 export async function importRow(
   trx: TenantDb,
   env: ImportEnv,
@@ -80,17 +121,13 @@ export async function importRow(
     authorize: (units) => ctx.authorize('posts:draft', { workspaceId, units }),
   });
   const locked = await lockCurrent(trx, workspaceId, postId);
-  const turn = { env, locked, units: await postUnits(trx, workspaceId, locked) };
-  const point = sql.raw(`import_schedule_${index}`);
-  await sql`savepoint ${point}`.execute(trx);
+  const turn = {
+    ...{ env, locked, units: await postUnits(trx, workspaceId, locked) },
+    stored: await lockDestinations(trx, workspaceId, postId),
+  };
   try {
-    await scheduleRow(trx, turn, row.schedule);
-    await sql`release savepoint ${point}`.execute(trx);
-    return { outcome: 'scheduled', postId };
+    return { outcome: await scheduleOrRequest(trx, turn, row.schedule, index), postId };
   } catch (err) {
-    if (!(err instanceof HttpError) || err.code !== 'approval_required') throw err;
-    await sql`rollback to savepoint ${point}`.execute(trx);
-    await requestRow(trx, turn, row.schedule);
-    return { outcome: 'requested', postId };
+    throw inRowOrder(err, row, turn);
   }
 }

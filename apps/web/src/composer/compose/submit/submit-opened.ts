@@ -8,7 +8,7 @@ import { rescheduleBody, reschedulePost } from '../../../records/posts/reschedul
 import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
 import { keyedWrite, refresh, type SaveSession } from './save-session.ts';
-import { SubmitError, type SubmitStep, type SubmitTarget } from './submit-error.ts';
+import { SubmitError, type SubmitStep, type SubmitTarget, savedTargets } from './submit-error.ts';
 
 type Targets = readonly SubmitTarget[];
 
@@ -133,12 +133,7 @@ interface Move {
   readonly input: ComposeInput;
 }
 
-async function reschedule(
-  s: SaveSession,
-  post: Post,
-  move: Move,
-  accounts: Targets,
-): Promise<Post> {
+async function reschedule(s: SaveSession, post: Post, move: Move): Promise<Post> {
   const { scheduleLocal, scheduleTz } = move.when;
   const target = { scheduleLocal, scheduleTz };
   const { consent } = consentBody(post, move.input.consent, 'scheduled');
@@ -154,7 +149,7 @@ async function reschedule(
     );
   } catch (error) {
     if (needsApproval(error)) s.refusedMove = scheduleLocal;
-    throw new SubmitError('schedule', error, accounts);
+    throw new SubmitError('schedule', error, savedTargets(post));
   }
 }
 
@@ -162,7 +157,6 @@ export async function moveOpened(
   s: SaveSession,
   input: ComposeInput,
   fingerprint: string,
-  accounts: Targets,
 ): Promise<Post | null> {
   const { when, request, consent } = input;
   const current = s.draft;
@@ -172,6 +166,6 @@ export async function moveOpened(
   if (sameWhen(current.post, when) && !(repicked && when.mode === 'instant')) return current.post;
   if (when.mode !== 'instant') return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;
-  current.post = await reschedule(s, current.post, { when, input }, accounts);
+  current.post = await reschedule(s, current.post, { when, input });
   return current.post;
 }
