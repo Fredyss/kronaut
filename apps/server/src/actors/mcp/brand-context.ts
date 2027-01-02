@@ -1,9 +1,8 @@
-import { storedDoc, toPlainText } from '@kronaut/compose';
 import * as z from 'zod';
 import type { RouteReply } from '../../base/http/request.ts';
 import { BRAND_PARTS, type BrandContextResult } from './results.ts';
 import type { Invoke, ToolArgs } from './tool.ts';
-import { untrusted } from './untrusted.ts';
+import { untrusted, untrustedDoc } from './untrusted.ts';
 
 type Part = (typeof BRAND_PARTS)[number];
 
@@ -112,16 +111,14 @@ export async function gatherBrandContext(invoke: Invoke): Promise<RouteReply> {
   return { status: 200, body: { ...body, omitted }, replayed: false };
 }
 
-function plain(saved: SavedText) {
-  return untrusted('post', toPlainText(storedDoc(saved.doc)));
-}
-
 function signaturesOf(groupChannels: readonly Channel[], savedTexts: readonly SavedText[]) {
   return savedTexts.flatMap((saved) => {
     const channelIds = groupChannels
       .filter((channel) => channel.signature?.id === saved.id)
       .map((channel) => channel.id);
-    return channelIds.length === 0 ? [] : [{ id: saved.id, text: plain(saved), channelIds }];
+    return channelIds.length === 0
+      ? []
+      : [{ id: saved.id, text: untrustedDoc(saved.doc), channelIds }];
   });
 }
 
@@ -204,7 +201,7 @@ export function brandContext(body: unknown): Context {
       : {
           templates: parts.savedTexts
             .filter((saved) => saved.channelCount === 0)
-            .map((saved) => ({ id: saved.id, text: plain(saved) })),
+            .map((saved) => ({ id: saved.id, text: untrustedDoc(saved.doc) })),
         }),
     omitted: gathered.omitted,
   };
