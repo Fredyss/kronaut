@@ -17,6 +17,7 @@ import { badStatus, classifyImportFailure, refuseImport } from './import-failure
 import { exactParts } from './import-parts.ts';
 import { type ClaimedImport, claimImport, failImport, markImportDone } from './import-store.ts';
 import { importVideo } from './import-video.ts';
+import { requireRequester } from './requester.ts';
 
 export const MEDIA_IMPORT_EGRESS: EgressPolicy = {
   allowedHosts: 'any',
@@ -58,6 +59,7 @@ async function importImage(
     ),
   );
   await deps.db.withTenant(workspaceId, claim.actor, async (trx) => {
+    await requireRequester(trx, workspaceId, claim.actor);
     const recorder = await workerRecorder(trx, workspaceId, claim.actor);
     const target = { workspaceId, aiGenerated: claim.aiGenerated, recorder };
     const asset = await ingestImage(trx, deps.store, target, prepared);
