@@ -11,7 +11,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
-import { clearSent, commentKey, useDraft } from './drafts.ts';
+import { clearSent, keptKey, useDraft } from './drafts.ts';
 import { Retryable } from './retryable.tsx';
 import {
   commentsKey,
@@ -53,7 +53,7 @@ function CommentForm({ postId }: { readonly postId: string }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const fieldId = useId();
-  const key = commentKey(postId);
+  const key = keptKey('comment', postId);
   const [draft, setDraft] = useDraft(key);
   // The form can be rebuilt while its comment is on its way, so the state of the last one isn't kept in the form.
   const last = useMutationState({ filters: { mutationKey: [key] } }).at(-1);

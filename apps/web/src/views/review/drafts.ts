@@ -17,9 +17,9 @@ let arrivals = 0;
 let latest: string | null = null;
 let links = 0;
 
-// Comments stay for the same link, but another one can belong to somebody else.
-export function commentKey(postId: string): string {
-  return `comment:${links}:${postId}`;
+// Comments and decisions stay for the same link, but another one can belong to somebody else.
+export function keptKey(kind: 'comment' | 'decision' | 'outcome', id: string): string {
+  return `${kind}:${links}:${id}`;
 }
 
 // A code belongs to the session that asked for it, and every opening starts a new one.
@@ -34,7 +34,7 @@ export function heldLink(fromHash: string | null): HeldLink | null {
   return held;
 }
 
-// For an answer that comes late: whether the page still shows the link that was there when it was asked for.
+// For an answer about a code that comes late: whether the page is still in the opening it was asked for in.
 export function sameLink(): () => boolean {
   const then = arrivals;
   return () => then === arrivals;

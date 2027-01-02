@@ -87,6 +87,52 @@ it.each([
   },
 );
 
+describe('a decision while the same link is opened again', () => {
+  async function decideThenReopen(decideError: Response | null) {
+    const { state, router, opens } = start('/review#good-token');
+    await verify();
+    state.decideError = decideError;
+    const { promise, resolve } = Promise.withResolvers<void>();
+    state.held = { path: DECISIONS, until: promise };
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(state.held).toBeNull());
+    act(() => router.history.push('/review#good-token'));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    return resolve;
+  }
+
+  it('is still on its way, and says when it failed', async () => {
+    const answer = await decideThenReopen(failure(500, 'internal'));
+    await screen.findByText('Saving…');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Reject' }).disabled).toBe(true);
+    answer();
+    await screen.findByText("Your decision wasn't saved. Try again.");
+  });
+
+  it('says what was decided when that closed the request', async () => {
+    const answer = await decideThenReopen(null);
+    answer();
+    await screen.findByText('You rejected this post.');
+  });
+
+  it('keeps what an answer said before the link is open again', async () => {
+    const { state, router, opens, queryClient } = start('/review#good-token');
+    await verify();
+    const opened = Promise.withResolvers<void>();
+    const decided = Promise.withResolvers<void>();
+    state.held = { path: DECISIONS, until: decided.promise };
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(state.held).toBeNull());
+    state.held = { path: '/v1/review/open', until: opened.promise };
+    act(() => router.history.push('/review#good-token'));
+    await waitFor(() => expect(opens).toHaveLength(2));
+    decided.resolve();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    opened.resolve();
+    await screen.findByText('You rejected this post.');
+  });
+});
+
 it('offers the choices of the new link after a decision under the one before', async () => {
   const { state, router } = start('/review#good-token');
   state.links = { 'good-second': { text: 'Winter sale' } };

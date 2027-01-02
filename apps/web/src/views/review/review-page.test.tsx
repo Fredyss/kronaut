@@ -144,6 +144,39 @@ describe('the review page', () => {
     expect(screen.queryByText('You asked for changes to this post.')).toBeNull();
   });
 
+  describe('while a decision is on its way', () => {
+    async function approving(before: (state: ReturnType<typeof start>['state']) => void) {
+      const started = start('/review#good-token');
+      before(started.state);
+      await verify();
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const path = '/v1/review/approval-requests/apr_1/decisions';
+      started.state.held = { path, until: promise };
+      fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0] as HTMLElement);
+      await waitFor(() => expect(started.state.held).toBeNull());
+      return { ...started, answer: resolve };
+    }
+
+    it('another post can be decided on', async () => {
+      await approving((state) => {
+        state.another = true;
+      });
+      const disabled = screen
+        .getAllByRole<HTMLButtonElement>('button', { name: 'Approve' })
+        .map((button) => button.disabled);
+      expect(disabled).toEqual([true, false]);
+    });
+
+    it('a new request on the post is not called approved by its answer', async () => {
+      const { state, queryClient, answer } = await approving(() => undefined);
+      Object.assign(state, { requestId: 'apr_2', decision: null });
+      await refetch(queryClient, 'posts');
+      answer();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+      expect(screen.queryByText('You approved this post.')).toBeNull();
+    });
+  });
+
   it('sends a comment and lists it under the post', async () => {
     start('/review#good-token');
     const field = await screen.findByLabelText('Add a comment');

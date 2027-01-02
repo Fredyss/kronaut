@@ -36,8 +36,9 @@ export function tokenFrom(hash: string): string | null {
   return token === '' || token.includes('=') ? null : token;
 }
 
-function isOfLink({ queryKey }: { readonly queryKey: readonly unknown[] }): boolean {
-  return queryKey[0] === REVIEW_KEY[0] && queryKey[1] !== 'open';
+// What a decision led to is kept by link already, and can arrive before the same link is open again.
+function isOfSession({ queryKey }: { readonly queryKey: readonly unknown[] }): boolean {
+  return queryKey[0] === REVIEW_KEY[0] && queryKey[1] !== 'open' && queryKey[1] !== 'outcome';
 }
 
 // Each link that arrives is opened, also one that this page had before: another can have taken its place since, or its
@@ -47,7 +48,7 @@ export function openQuery(client: Client, link: HeldLink | null) {
     queryKey: [...REVIEW_KEY, 'open', link?.arrival ?? null],
     queryFn: async ({ client: queryClient, signal }) => {
       await reviewOpen({ client, body: { token: link?.token ?? '' }, signal });
-      void queryClient.resetQueries({ predicate: isOfLink });
+      void queryClient.resetQueries({ predicate: isOfSession });
       return true;
     },
     enabled: link !== null,
