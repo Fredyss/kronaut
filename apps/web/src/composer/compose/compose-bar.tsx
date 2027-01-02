@@ -57,7 +57,7 @@ interface SubmitRowProps {
 
 function SubmitRow({ label, disabled, describedBy, onRequest, waiting }: SubmitRowProps) {
   return (
-    <div className="flex flex-wrap gap-2 max-md:w-full">
+    <div className="flex flex-wrap gap-2 max-md:w-full md:justify-end">
       {onRequest === undefined ? null : (
         <Button
           type="button"

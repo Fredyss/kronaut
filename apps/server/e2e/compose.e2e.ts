@@ -286,3 +286,24 @@ test('keeps the publish time readable beside the TikTok note on a tablet', async
   for (const label of [en.compose_date({}), en.compose_time({})])
     await expect(page.getByLabel(label, { exact: true })).toBeInViewport({ ratio: 1 });
 });
+
+test('keeps both buttons at the right edge when a post needs approval', async ({ page }) => {
+  const date = Temporal.Now.plainDateISO(TIME_ZONE).add({ days: 9 }).toString();
+  const error = { code: 'approval_required', message: 'Needs approval' };
+  await page.route('**/schedule', (route) => route.fulfill({ status: 403, json: { error } }));
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(appUrl('/compose'));
+  await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Ask first');
+  await page.getByRole('checkbox', { name: CHANNEL.displayName }).check();
+  await page.getByRole('radio', { name: en.compose_schedule({}) }).check();
+  await page.getByLabel(en.compose_date({}), { exact: true }).fill(date);
+  await page.getByLabel(en.compose_time({}), { exact: true }).fill('11:00');
+  const submit = page.getByRole('button', { name: en.compose_schedule({}) });
+  await submit.click();
+  const ask = page.getByRole('button', { name: en.compose_request_approval({}) });
+  await expect(ask).toBeVisible();
+  const [above, below] = [await ask.boundingBox(), await submit.boundingBox()];
+  const rightOf = (box: typeof above) => Math.round((box?.x ?? 0) + (box?.width ?? 0));
+  expect(below?.y).toBeGreaterThan(above?.y ?? 0);
+  expect(rightOf(below)).toBe(rightOf(above));
+});
