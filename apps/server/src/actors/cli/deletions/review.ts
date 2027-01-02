@@ -1,14 +1,16 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { deleteAfter, isOpen } from '../../base/workspaces/open.ts';
-import type { LogHead } from '../../infrastructure/deletion-log/log.ts';
+import { deleteAfter, isOpen } from '../../../base/workspaces/open.ts';
+import type { LogHead } from '../../../infrastructure/deletion-log/log.ts';
 import type {
   LoggedDeletion,
   LoggedErasure,
+  LoggedWipe,
   ReadLogs,
-} from '../../infrastructure/deletion-log/read.ts';
-import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
+} from '../../../infrastructure/deletion-log/read.ts';
+import { isErasedAddress } from '../../../infrastructure/review-link/erased.ts';
+import { type ChannelBack, channelsBack } from './channels.ts';
 
 export interface Receipt {
   readonly kind: string;
@@ -42,6 +44,7 @@ export interface DeletionsReview {
   readonly receipts: readonly Receipt[];
   readonly closed: readonly ClosedWorkspace[];
   readonly back: readonly BackAgain[];
+  readonly channels: readonly ChannelBack[];
   readonly reviewers: readonly ReviewerBack[];
   readonly logIncomplete: boolean;
 }
@@ -153,8 +156,10 @@ export async function reviewDeletions(
   const { receipts, pending, logId } = await fromOperator(operator, since);
   const deletions: LoggedDeletion[] = [];
   const reviewers: ReviewerBack[] = [];
+  const wipes: LoggedWipe[] = [];
   for (const entry of logs.entries) {
     if (entry.kind === 'reviewer.erased') reviewers.push(...(await reviewersBack(app, entry)));
+    else if (entry.kind === 'channel.data_deleted') wipes.push(entry);
     else deletions.push(entry);
   }
   const byWorkspace = Map.groupBy(deletions, ({ workspaceId }) => workspaceId);
@@ -175,6 +180,7 @@ export async function reviewDeletions(
       undo: undoState(byWorkspace.get(id) ?? []),
     })),
     back,
+    channels: await channelsBack(app, wipes),
     reviewers: oncePerReviewer(reviewers),
     logIncomplete: incomplete(logs.heads, logs.live, logId),
   };

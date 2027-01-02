@@ -215,6 +215,10 @@ const STEPS: Steps = {
     }),
     answer: { changed: 1 },
   },
+  'meta.empty_channel': {
+    input: (me) => ({ ...channelOf(me, 'facebook'), requestId: randomUUID() }),
+    answer: { changed: 1 },
+  },
   'channel.disconnect': {
     input: (me) => ({ ...channelOf(me, 'telegram'), who: me.who }),
     answer: { result: 'disconnected' },

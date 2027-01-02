@@ -24,6 +24,15 @@ export interface ReviewerEntry {
   readonly reviewLinkIds: readonly string[];
 }
 
+// Written after the deletion, so the line stands for itself and no second one confirms it.
+export interface ChannelEntry {
+  readonly kind: 'channel.data_deleted';
+  readonly workspaceId: string;
+  readonly requestId: string;
+  readonly deletedAt: string;
+  readonly channelIds: readonly string[];
+}
+
 export type DeletionEntry = WorkspaceEntry | ReviewerEntry;
 
 export interface LogHead {
@@ -31,13 +40,17 @@ export interface LogHead {
   readonly afterImport: boolean;
 }
 
-type WrittenEntry = DeletionEntry & { readonly entry: string; readonly at: string };
+type WrittenEntry = (DeletionEntry | ChannelEntry) & {
+  readonly entry: string;
+  readonly at: string;
+};
 
 export type RecordEntry = (entry: DeletionEntry) => Promise<void>;
 
 export interface DeletionLog {
   readonly path: string;
   ensure(options?: { readonly afterImport: boolean }): Promise<LogHead | null>;
+  note(entry: ChannelEntry): Promise<void>;
   logged<T>(action: (record: RecordEntry) => Promise<T>): Promise<T>;
 }
 
@@ -155,16 +168,21 @@ export function deletionLogIn(dataDir: string, logger: Logger): DeletionLog {
     }
   };
 
+  const append = async (id: string, entry: DeletionEntry | ChannelEntry): Promise<void> => {
+    await ensure();
+    await appendText(path, textOf({ entry: id, at: at(), ...entry }));
+  };
+
   return {
     path,
     ensure,
+    note: (entry) => append(randomUUID(), entry),
     async logged(action) {
       const entry = randomUUID();
       let written: 'no' | 'failed' | 'yes' = 'no';
       const record: RecordEntry = async (deletion) => {
         written = 'failed';
-        await ensure();
-        await appendText(path, textOf({ entry, at: at(), ...deletion }));
+        await append(entry, deletion);
         written = 'yes';
       };
       const state = () => written;

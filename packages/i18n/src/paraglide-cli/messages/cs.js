@@ -28,6 +28,12 @@
 /** @typedef {{}} Broker_Review_Server_AppsInputs */
 /** @typedef {{}} Broker_Review_ShortenersInputs */
 /** @typedef {{}} Broker_Review_WebhooksInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_DoneInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Channel_Delete_PlanInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Channel_Id_InvalidInputs */
+/** @typedef {{}} Channel_ModeInputs */
+/** @typedef {{}} Channel_NoneInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Channel_Not_Of_MetaInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -36,6 +42,9 @@
 /** @typedef {{}} Deletions_BackInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
 /** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{ id: NonNullable<unknown>, provider: NonNullable<unknown>, workspaceId: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ChannelInputs */
+/** @typedef {{}} Deletions_Channel_OldInputs */
+/** @typedef {{}} Deletions_ChannelsInputs */
 /** @typedef {{}} Deletions_ClosedInputs */
 /** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
@@ -270,6 +279,30 @@ export const broker_review_webhooks = /** @type {(inputs: Broker_Review_Webhooks
 	return /** @type {LocalizedString} */ (`Webhooky podle serveru, na který jdou (celou adresu ukazuje Nastavení → Webhooky):`)
 };
 
+export const channel_delete_done = /** @type {(inputs: Channel_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`server teď maže, co má ze sítě ${i?.provider} o kanálu ${i?.id}. Až skončí, \`kronaut deletions list\` už kanál neuvede.`)
+};
+
+export const channel_delete_plan = /** @type {(inputs: Channel_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz by smazal, co má Kronaut ze sítě ${i?.provider} o kanálu ${i?.id}: tokeny, jméno, čísla a odkazy na příspěvky. Kanál se odpojí, příspěvky zůstanou. Nejde to vrátit zpět. Pokud to chcete udělat, přidejte --yes.`)
+};
+
+export const channel_id_invalid = /** @type {(inputs: Channel_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`ID kanálu musí být UUID nebo začínat na ${i?.prefix}`)
+};
+
+export const channel_mode = /** @type {(inputs: Channel_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadejte \`channel delete-data\``)
+};
+
+export const channel_none = /** @type {(inputs: Channel_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento pracovní prostor nemá kanál s tímto ID`)
+};
+
+export const channel_not_of_meta = /** @type {(inputs: Channel_Not_Of_MetaInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz znovu smaže údaje kanálu na síti Mety a ${i?.provider} mezi ně nepatří`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`toto client id už na tomto serveru používá vlastní aplikace pracovního prostoru`)
 };
@@ -300,6 +333,18 @@ export const deletions_back_deleted = /** @type {(inputs: Deletions_Back_Deleted
 
 export const deletions_back_requested = /** @type {(inputs: Deletions_Back_RequestedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.id}, o smazání požádáno ${i?.date}`)
+};
+
+export const deletions_channel = /** @type {(inputs: Deletions_ChannelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id} (${i?.provider}) v ${i?.workspaceId}, smazáno ${i?.date}`)
+};
+
+export const deletions_channel_old = /** @type {(inputs: Deletions_Channel_OldInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tak dávno, že to databáze už nemusí vědět: ověřte, jestli kanál mezitím někdo znovu nepřipojil`)
+};
+
+export const deletions_channels = /** @type {(inputs: Deletions_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály, které jsou zpět, i když Meta požádala o smazání jejich údajů:`)
 };
 
 export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {
