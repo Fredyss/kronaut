@@ -195,7 +195,7 @@ describe('channel notifications', () => {
   it('notifies owners and admins once when an active account flips to needs_reauth', async () => {
     const seeded = await seedBy(creatorId);
     const flag = () =>
-      db.withTenant(workspaceId, SYSTEM, (trx) =>
+      fixture.brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
         flagAccount(trx, {
           workspaceId,
           socialAccountId: seeded.accountId,

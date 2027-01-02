@@ -45,7 +45,7 @@ const CREDENTIAL_READERS = new Set([
   'server/broker/webhooks',
   'server/broker-steps/refresh',
   'server/infrastructure/credentials',
-  'server/records/short-links',
+  'server/broker-steps/shorten',
   'server/actors/cli',
 ]);
 const ROUTE_FILE = /[/-]routes\.ts$/;

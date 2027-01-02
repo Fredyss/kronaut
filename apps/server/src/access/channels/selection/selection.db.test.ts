@@ -14,6 +14,7 @@ import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import {
   admin,
   app,
+  asBroker,
   asOwner,
   BASE,
   begin,
@@ -218,7 +219,7 @@ describe('connect selection', () => {
     const ids = connected.map((id) => decodePublicId('socialAccount', id));
     expect(new Set(ids)).toEqual(new Set(rows.map((row) => row.id)));
 
-    const credential = await asOwner((trx) =>
+    const credential = await asBroker((trx) =>
       loadCredential(trx, keyring, {
         workspaceId,
         socialAccountId: rows[0]?.id ?? '',

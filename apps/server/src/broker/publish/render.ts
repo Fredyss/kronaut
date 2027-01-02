@@ -1,13 +1,13 @@
 import { type DraftItem, replaceLinks, type ValidationIssue, validate } from '@kronaut/compose';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
+import { readyLinks } from '../../broker-steps/shorten/links.ts';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
 import {
   draftItems,
   publishItems,
   type ResolvedDestination,
 } from '../../records/frozen-content/snapshot.ts';
-import { readyLinks } from '../../records/short-links/links.ts';
 
 export interface RenderSource {
   readonly resolved: ResolvedDestination;

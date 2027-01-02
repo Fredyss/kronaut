@@ -11,7 +11,7 @@ export const MASTODON_HOST = 'social.example.org';
 
 // The network repeats the secret it just got in the name it answers with.
 const ECHO = `Kronaut ${ACCESS}`;
-const GRAPH = 'https://graph.facebook.com/v26.0';
+export const GRAPH = 'https://graph.facebook.com/v26.0';
 const DISCORD = 'https://discord.com/api';
 const PAGE = { id: '71', name: ECHO, access_token: ACCESS, tasks: ['CREATE_CONTENT'] };
 

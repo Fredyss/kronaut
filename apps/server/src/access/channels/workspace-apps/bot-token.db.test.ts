@@ -16,6 +16,7 @@ import {
   admin,
   adminId,
   app,
+  asBroker,
   asOwner,
   BASE,
   broker,
@@ -100,7 +101,7 @@ async function botAppId(): Promise<string> {
 
 async function openedToken(): Promise<string | undefined> {
   const id = await botAppId();
-  const stored = await asOwner((trx) =>
+  const stored = await asBroker((trx) =>
     loadProviderApp(trx, keyring, { id }, { publicBaseUrl: BASE }),
   );
   return stored?.app.botToken;
@@ -127,7 +128,7 @@ afterAll(async () => {
 describe('saving a bot token', () => {
   it('saves nothing for a person who lost the right during the call', async () => {
     const saved = () =>
-      asOwner(async (trx) => ({
+      asBroker(async (trx) => ({
         apps: await trx.selectFrom('provider_apps').selectAll().orderBy('id').execute(),
         audits: await trx.selectFrom('audit_events').select('id').orderBy('id').execute(),
       }));

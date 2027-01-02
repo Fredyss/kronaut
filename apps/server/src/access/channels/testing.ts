@@ -35,7 +35,8 @@ const GOOD_ASSERTION = 'header.payload.good';
 
 export let db: Database;
 let operator: Database;
-let brokerDb: Database;
+// The only login that may read or write what is sealed.
+export let brokerDb: Database;
 export let root: Database;
 export let keyring: Keyring;
 export let app: Hono;
@@ -113,10 +114,14 @@ export function asOwner<T>(fn: (trx: TenantDb) => Promise<T>): Promise<T> {
   return db.withTenant(workspaceId, { kind: 'user', id: ownerId }, fn);
 }
 
+export function asBroker<T>(fn: (trx: TenantDb) => Promise<T>): Promise<T> {
+  return brokerDb.withTenant(workspaceId, SYSTEM, fn);
+}
+
 export const permitted = { tenant: asOwner };
 
 export async function snapshot(providerAccountId: string) {
-  return await asOwner(async (trx) => {
+  return await asBroker(async (trx) => {
     const account = await trx
       .selectFrom('social_accounts')
       .select(['id', 'status'])
