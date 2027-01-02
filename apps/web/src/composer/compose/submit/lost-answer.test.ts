@@ -347,6 +347,20 @@ describe('a new post whose state refused a save', () => {
     expect(steps).toEqual(['read', 'read']);
   });
 
+  it('stays out of date when an edit finds out that it went out', async () => {
+    const { client, post, steps, refuse } = fakeServer();
+    const submit = createSubmitter(client, 'ws_1');
+    const save = (text: string, when: ComposeWhen) => submit(input(text, { when }));
+    refuse.schedule = 422;
+    await save('Hello', MONDAY).catch(() => undefined);
+    Object.assign(post, { publishSummary: 'completed_all', version: post.version + 1 });
+    const stopped = { cause: { name: 'EarlierTryError' } };
+    await expect(save('Edited', MONDAY)).rejects.toMatchObject(stopped);
+    steps.length = 0;
+    await expect(save('Hello', DRAFT)).rejects.toMatchObject(stopped);
+    expect(steps).toEqual(['read']);
+  });
+
   it('gets the text of the form again when it is a draft', async () => {
     const { save, steps, post } = await refusedOnce();
     Object.assign(post, { publishSummary: 'draft', version: 5, text: 'by someone else' });

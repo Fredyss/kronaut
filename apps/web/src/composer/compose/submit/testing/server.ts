@@ -16,7 +16,8 @@ const SCHEDULE_MODES: Record<string, string> = {
 
 function newPost() {
   const unscheduled = { scheduleMode: 'unscheduled', scheduleLocal: '', scheduleTz: '' };
-  return { ...opened('draft', 1), ...unscheduled, text: '' };
+  const post = { ...opened('draft', 1), ...unscheduled, text: '' };
+  return Object.defineProperty(post, 'items', { enumerable: true, get: () => post.text });
 }
 
 type FakePost = ReturnType<typeof newPost>;

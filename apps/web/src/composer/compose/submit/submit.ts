@@ -134,7 +134,10 @@ async function patchDraft(
     } catch (error) {
       if (!isStaleVersion(error) || attempt > 0 || s.opened) throw error;
       post = await refresh(s, post);
-      if (!canChange(s, post, true)) throw new EarlierTryError(post.id);
+      if (!canChange(s, post, true)) {
+        s.stale = true;
+        throw new EarlierTryError(post.id);
+      }
     }
   }
 }

@@ -166,15 +166,15 @@
   - **A save that got no answer:** it may have gone through, or may still be running, so the composer doesn't call a later save done on its own copy of the post.
     - The same save again sends the same request under its key, so it answers what the first one did.
     - On a new post, any other save reads the post first and goes on from what it is, as in the table. So does the save after one that the post's state refused.
-    - On an opened post, "Keep as draft" and the time the post already has read it too, also after a refused schedule or move. Anything else is sent on the version that was opened, so the server refuses it when the first save went through or someone else changed the post, and the composer offers to reload.
+    - On an opened post, "Keep as draft" and the time the post already has read it too, also after a refused schedule or move, or once the server has refused because the post changed. Anything else is sent on the version that was opened, so the server refuses it when the first save went through or someone else changed the post, and the composer offers to reload.
 
     | The post is | What the save does |
     |---|---|
     | a draft | writes the draft again, so a request that is still running is refused, then schedules if asked to; an opened post only on the version that was opened, and without naming its content or channels when nothing in them changed, because an edit that names the channels drops the canceled ones |
-    | an opened post that someone else made a draft or edited | nothing for "Keep as draft" without a change, and the page shows their version; anything else is refused, and the composer offers to reload |
+    | an opened post that someone else changed: its content is another, or it has a new version that no request without an answer explains | on a draft nothing for "Keep as draft" without a change, and the page shows their version; anything else is refused, and the composer offers to reload |
     | scheduled as chosen | nothing, or the same schedule again while a request may still be running |
     | scheduled otherwise | like any scheduled post: a new fixed time goes through `reschedule`, the rest unschedules first |
-    | in review | changed content withdraws the request; without a change it stops |
+    | in review | changed content withdraws the request; without a change it stops, unless an opened post is as it was and no request is without an answer: then it is saved as usual |
     | going out, published or canceled; on a new post also in a series, which the first save started | stops |
 
     When it stops, nothing was changed: the composer says so and links to the post.

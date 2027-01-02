@@ -186,15 +186,20 @@ describe('keeping a draft after a schedule that may have committed', () => {
   });
 
   it('reads only once, and not at all without a pending schedule', async () => {
-    const { submit, lines } = harness('draft', ({ line }) =>
-      line.endsWith('/schedule') ? timedOut() : undefined,
-    );
+    const { submit, lines } = harness('draft', ({ line }) => {
+      if (line.endsWith('/schedule')) return timedOut();
+      return line.startsWith('GET') ? Response.json(opened('draft')) : undefined;
+    });
     await submit(input('Hello', { when: { mode: 'draft' } }));
     expect(lines()).toEqual([]);
     await submit(input('Hello')).catch(() => undefined);
     await submit(input('Hello', { when: { mode: 'draft' } }));
     await submit(input('Hello', { when: { mode: 'draft' } }));
-    expect(lines()).toEqual([`POST ${POST_PATH}/schedule`, `GET ${POST_PATH}`]);
+    expect(lines()).toEqual([
+      `POST ${POST_PATH}/schedule`,
+      `GET ${POST_PATH}`,
+      `PATCH ${POST_PATH}`,
+    ]);
   });
 });
 

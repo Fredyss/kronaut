@@ -14,7 +14,8 @@ function repeatsLost(s: SaveSession, post: Post, { when, ...input }: ComposeInpu
 function mustRead(s: SaveSession, post: Post, input: ComposeInput, changed: boolean): boolean {
   const { when } = input;
   if (s.opened) {
-    return s.keys.schedule !== null && (when.mode === 'draft' || sameWhen(post, when));
+    const isSure = s.keys.schedule === null && !s.stale;
+    return !isSure && (when.mode === 'draft' || sameWhen(post, when));
   }
   if (s.stale || post.publishSummary === 'in_review') return true;
   return s.lost !== null && (changed || !repeatsLost(s, post, input));
@@ -31,12 +32,25 @@ export function canChange(
   return publishSummary === 'draft' || publishSummary === 'scheduled';
 }
 
-// An edit is a version of its own. So is a way into the schedule and one out of it, and a move is both. A post with more
-// versions than it took to come here was edited.
-function hasContentOf({ version, publishSummary }: Post, before: Post): boolean {
+function contentOf({ items, variants, destinations }: Post): string {
+  const channels = destinations.map((d) => [
+    [d.accountId, d.publishType, d.variant, d.sourceGroupId],
+    [d.settings, d.deliveryMode, d.skipSignature],
+  ]);
+  return JSON.stringify([items, variants, channels]);
+}
+
+function hasContentOf(post: Post, before: Post): boolean {
+  return contentOf(post) === contentOf(before);
+}
+
+// A way into the schedule is a version, one out of it too, and a move is both. Only a request in doubt can have taken
+// them, so any other new version is someone else's.
+function isOurs({ lost }: SaveSession, post: Post, before: Post): boolean {
   const out = isScheduled(before) ? 1 : 0;
-  const back = publishSummary === 'draft' ? 0 : 1;
-  return version <= before.version + out + back;
+  const back = post.publishSummary === 'draft' ? 0 : 1;
+  const most = lost === null ? 0 : out + back;
+  return post.version <= before.version + most && hasContentOf(post, before);
 }
 
 // A new post gets the content of the form again unless it surely has it. A draft gets it in any case, because a request
@@ -46,14 +60,26 @@ function settleNew(before: SavedDraft, post: Post): SavedDraft {
   return { fingerprint: isKept ? before.fingerprint : '', post };
 }
 
+// The server refuses a request that was sent for an older version.
+function mayStillRun({ lost }: SaveSession, post: Post, before: Post): boolean {
+  return lost !== null && post.version === before.version;
+}
+
 // An opened post that someone else changed keeps the version it was opened on, so the server refuses to write over it.
 function settleOpened(s: SaveSession, before: SavedDraft, post: Post): SavedDraft {
   const isDraft = post.publishSummary === 'draft';
-  if (hasContentOf(post, before.post)) {
-    return { fingerprint: before.fingerprint, post, overdue: isDraft && s.lost !== null };
+  if (isOurs(s, post, before.post)) {
+    const overdue = isDraft && mayStillRun(s, post, before.post);
+    return { fingerprint: before.fingerprint, post, overdue };
   }
   const opened = { fingerprint: '', post: before.post };
   return isDraft ? { ...opened, fingerprint: before.fingerprint, theirs: post } : opened;
+}
+
+// Nothing is in doubt, so an opened post in review is saved as it would be without the read.
+function isUntouched(s: SaveSession, post: Post, before: Post): boolean {
+  if (!s.opened || s.lost !== null) return false;
+  return post.version === before.version && post.publishSummary === before.publishSummary;
 }
 
 // A write that got no answer may have gone through, so the copy here can't say what the post is.
@@ -70,11 +96,11 @@ export async function settlePending(
   const post = await refresh(s, current.post).catch((error: unknown) => {
     throw new SubmitError('unschedule', error, accounts);
   });
-  if (!canChange(s, post, changed)) {
+  if (!isUntouched(s, post, current.post) && !canChange(s, post, changed)) {
     throw new SubmitError('schedule', new EarlierTryError(post.id), accounts);
   }
   s.keys.schedule = null;
-  if (post.version > current.post.version) s.lost = null;
   s.draft = s.opened ? settleOpened(s, current, post) : settleNew(current, post);
+  if (!mayStillRun(s, post, current.post)) s.lost = null;
   s.stale = s.draft.post !== post;
 }
